@@ -27,8 +27,9 @@ CollideCode CollideSweptSphereAndTriangle(
 
     const cdc::Vector3 e1 = tri.v1 - tri.v0;
     const cdc::Vector3 e2 = tri.v2 - tri.v0;
-    cdc::Vector3 triNorm;
-    cdc::Cross3(&triNorm, e1, e2);
+    cdc::Vector3 rawNorm;
+    cdc::Cross3(&rawNorm, e1, e2);
+    cdc::Vector3 triNorm = rawNorm;
     triNorm.Normalize3();
 
     const float planeOffset = cdc::Dot3(triNorm, tri.v0);
@@ -39,10 +40,10 @@ CollideCode CollideSweptSphereAndTriangle(
         return NO_HIT;
     }
 
-    const float denom = -cdc::Dot3(triNorm, dir);
+    const float denom = -cdc::Dot3(rawNorm, dir);
     if (denom > 0.0f) {
         const cdc::Vector3 p = sphere.x - tri.v0 - triNorm * sphere.radius;
-        const float numer = cdc::Dot3(triNorm, p);
+        const float numer = cdc::Dot3(rawNorm, p);
         if (numer >= 0.0f && numer <= denom) {
             cdc::Vector3 pCrossDir;
             cdc::Cross3(&pCrossDir, p, dir);

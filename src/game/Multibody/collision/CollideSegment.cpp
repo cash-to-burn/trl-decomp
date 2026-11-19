@@ -37,19 +37,20 @@ CollideCode CollideSegmentAndSphere(
     const MSphere& sphere)
 {
     const cdc::Vector3 m = start - sphere.x;
-    const float c = cdc::Dot3(m, m) - sphere.radius * sphere.radius;
-    if (c <= 0.0f) {
+    const double c = static_cast<double>(cdc::Dot3(m, m)) -
+                     static_cast<double>(sphere.radius) * static_cast<double>(sphere.radius);
+    if (c < 0.0) {
         return HIT_INSIDE;
     }
 
-    const float b = cdc::Dot3(m, dir);
-    const float a = cdc::Dot3(dir, dir);
-    const float discr = b * b - a * c;
-    if (discr < 0.0f || a <= 0.0f) {
+    const double b = static_cast<double>(cdc::Dot3(m, dir));
+    const double a = static_cast<double>(cdc::Dot3(dir, dir));
+    const float discr = static_cast<float>(b * b - a * c);
+    if (discr < 0.0f || a == 0.0) {
         return NO_HIT;
     }
 
-    const float lambda = (-b - std::sqrt(discr)) / a;
+    const float lambda = static_cast<float>((-b - std::sqrt(static_cast<double>(discr))) / a);
     if (lambda < 0.0f || lambda > *t) {
         return NO_HIT;
     }
@@ -208,11 +209,11 @@ CollideCode CollideSegmentAndCapsule(
         return NO_HIT;
     }
 
-    const float radSq = radius * radius;
-    const float c = cdc::Dot3(ao, ao) - aoDotAxis * aoDotAxis - radSq;
-    const float a = cdc::Dot3(dir, dir) - dDotAxis * dDotAxis;
+    const double radSq = static_cast<double>(radius) * static_cast<double>(radius);
+    const double c = static_cast<double>(cdc::Dot3(ao, ao)) -
+                     static_cast<double>(aoDotAxis) * static_cast<double>(aoDotAxis) - radSq;
 
-    if (c <= 0.0f) {
+    if (c < 0.0) {
         float clampedProj = aoDotAxis;
         if (clampedProj > len) {
             clampedProj = len;
@@ -222,7 +223,7 @@ CollideCode CollideSegmentAndCapsule(
         }
 
         const cdc::Vector3 delta = ao - axis * clampedProj;
-        if (cdc::Dot3(delta, delta) <= radSq) {
+        if (static_cast<double>(cdc::Dot3(delta, delta)) < radSq) {
             *t = 0.0f;
             return HIT_INSIDE;
         }
@@ -233,17 +234,21 @@ CollideCode CollideSegmentAndCapsule(
         return CollideSegmentAndSphere(t, normal, start, dir, capSphere);
     }
 
+    const float a = static_cast<float>(
+        static_cast<double>(cdc::Dot3(dir, dir)) -
+        static_cast<double>(dDotAxis) * static_cast<double>(dDotAxis));
     if (std::fabs(a) == 0.0f) {
         return NO_HIT;
     }
 
-    const float b = cdc::Dot3(ao, dir) - aoDotAxis * dDotAxis;
-    const float discr = b * b - a * c;
-    if (discr < 0.0f) {
+    const double b = static_cast<double>(cdc::Dot3(ao, dir)) -
+                     static_cast<double>(aoDotAxis) * static_cast<double>(dDotAxis);
+    const double discr = b * b - static_cast<double>(a) * static_cast<double>(static_cast<float>(c));
+    if (discr < 0.0) {
         return NO_HIT;
     }
 
-    const float lambda = (-b - std::sqrt(discr)) / a;
+    const float lambda = static_cast<float>((-b - std::sqrt(discr)) / static_cast<double>(a));
     const float hitProj = aoDotAxis + lambda * dDotAxis;
 
     if (hitProj < 0.0f || hitProj > len) {
@@ -258,8 +263,8 @@ CollideCode CollideSegmentAndCapsule(
     }
 
     *t = lambda;
-    const cdc::Vector3 hitOffset = ao + dir * lambda;
-    *normal = hitOffset - axis * hitProj;
+    const cdc::Vector3 hitOffset = (start + dir * lambda) - capA;
+    *normal = hitOffset - axis * cdc::Dot3(hitOffset, axis);
     normal->Normalize3();
     return HIT;
 }
