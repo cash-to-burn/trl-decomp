@@ -244,6 +244,31 @@ struct InstanceList {
 };
 static_assert(sizeof(InstanceList) == 0x114, "InstanceList size mismatch");
 
+// PDB: InstanceHandle (size: 0x08, TI: 0x5f69)
+struct InstanceHandle {
+    BaseInstance* instance;                 // 0x00
+    int instanceID;                         // 0x04
+
+    InstanceHandle() : instance(nullptr), instanceID(0) {}
+    explicit InstanceHandle(BaseInstance* inst)
+        : instance(inst), instanceID(inst ? inst->instanceID : 0) {}
+
+    void Set(BaseInstance* inst)
+    {
+        instance = inst;
+        instanceID = inst ? inst->instanceID : 0;
+    }
+
+    Instance* Get() const
+    {
+        if (instance && instance->instanceID == instanceID) {
+            return static_cast<Instance*>(instance);
+        }
+        return nullptr;
+    }
+};
+static_assert(sizeof(InstanceHandle) == 0x08, "InstanceHandle size mismatch");
+
 // Globals
 extern InstanceList gInstanceList;                      // 0x010c59e0 (PDB: ?gInstanceList@@3UInstanceList@@A)
 extern Instance gInstancePool[207];                     // 0x010c5e50 (PDB: ?gInstancePool@@3PAUInstance@@A)

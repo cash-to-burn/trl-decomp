@@ -214,6 +214,9 @@ struct alignas(16) Quat : public Vector {
         w = c;
     }
 
+    // 0x005defa0 (PDB: 0x005e19d0 / ?Build@Quat@cdc@@QAEXABVVector3@2@0@Z)
+    inline void Build(const Vector3& from, const Vector3& to);
+
     // 0x005de8d0 (PDB: 0x005e1300 / ?Rotate@Quat@cdc@@QBE?AVVector3@2@ABV32@@Z)
     inline Vector3 Rotate(const Vector3& v) const
     {
@@ -228,6 +231,26 @@ struct alignas(16) Quat : public Vector {
             v.z + qw * tz + (qx * ty - qy * tx),
             0.0f
         );
+    }
+
+    // 0x005dcda0 (PDB: 0x005df7d0 / ?ConvertToAxisAngle@Quat@cdc@@QBEXPAVVector3@2@PAM@Z)
+    inline void ConvertToAxisAngle(Vector3* axis, float* angle) const
+    {
+        float c = w;
+        if (c < -1.0f) {
+            c = -1.0f;
+        } else if (c > 1.0f) {
+            c = 1.0f;
+        }
+        const float halfAngle = std::acos(c);
+        const float s = std::sin(halfAngle);
+        *angle = halfAngle + halfAngle;
+        if (s == 0.0f) {
+            *axis = Vector3::Make(0.0f, 0.0f, 0.0f);
+        } else {
+            const float invS = 1.0f / s;
+            *axis = Vector3::Make(x * invS, y * invS, z * invS);
+        }
     }
 
     // 0x005dd040 (PDB: 0x005dfa70 / ?IsValid@Quat@cdc@@QBE_NXZ)
@@ -382,6 +405,14 @@ struct alignas(16) Matrix {
         col3.z = t.z;
     }
 
+    // 0x00419540
+    inline void SetCol0(const Vector3& c0)
+    {
+        col0.x = c0.x;
+        col0.y = c0.y;
+        col0.z = c0.z;
+    }
+
     // 0x00419590
     inline void SetCol1(const Vector3& c1)
     {
@@ -461,6 +492,16 @@ struct alignas(16) Matrix {
     // 0x005decb0 (PDB: 0x005e16e0 / ?Build_XYZOrder@Matrix@cdc@@QAEAAV12@ABVEuler@2@@Z)
     Matrix& Build_XYZOrder(const Euler& euler);
 
+    // 0x0051d560 (PDB: 0x0051f090 / ??XMatrix@cdc@@QAEAAV01@M@Z)
+    inline Matrix& operator*=(float s)
+    {
+        col0 *= s;
+        col1 *= s;
+        col2 *= s;
+        col3 *= s;
+        return *this;
+    }
+
     // 0x005de940 (PDB: 0x005e1370 / ?Build@Matrix@cdc@@QAEXABVQuat@2@@Z)
     inline void Build(const Quat& q)
     {
@@ -508,6 +549,41 @@ inline void Quat::Build(const Matrix& mat)
         }
     }
     Normalize();
+}
+
+inline void Quat::Build(const Vector3& from, const Vector3& to)
+{
+    const Vector3 u0 = from.UnitVec3();
+    const Vector3 u1 = to.UnitVec3();
+    const float dot = Dot3(u0, u1);
+    if (dot >= 1.0f) {
+        x = 0.0f;
+        y = 0.0f;
+        z = 0.0f;
+        w = 1.0f;
+        return;
+    }
+
+    Vector3 c;
+    Cross3(&c, u0, u1);
+    const float cLenSq = Dot3(c, c);
+    if (dot < -0.999999f || cLenSq < 1.0e-12f) {
+        Vector3 ortho;
+        Cross3(&ortho, u0, std::fabs(u0.x) < 0.9f ? Vector3::Make(1.0f, 0.0f, 0.0f) : Vector3::Make(0.0f, 1.0f, 0.0f));
+        ortho.Normalize3();
+        x = ortho.x;
+        y = ortho.y;
+        z = ortho.z;
+        w = 0.0f;
+        return;
+    }
+
+    const float s = std::sqrt((1.0f + dot) * 2.0f);
+    const float invS = 1.0f / s;
+    x = c.x * invS;
+    y = c.y * invS;
+    z = c.z * invS;
+    w = s * 0.5f;
 }
 
 // 0x005dd7d0 (PDB: 0x005e0200 / ?Mul3x3@cdc@@YA?AVVector@1@ABVMatrix@1@ABV21@@Z)

@@ -1114,6 +1114,26 @@ Original Module: `f:\tr7\game\camera\cameraSpline.c` (`0x00488130`–`0x0048a17c
 
 ---
 
+### Multibody ParticleString, Ragdoll & Vehicle (`src/game/Multibody/`)
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `ParticleString` (`ParticleString`, `~ParticleString`, `Init`, `AddCollisionPlane`, `GetCollisionPlanes`, `Perturb`, `Explosion`, `Wind`, `Kick`, `SetAnimated`, `ClearAnimated`, `GetFloatingPoint1`, `GetFloatingPoint2`, `Relocate`, `Step`, `CorrectPositions`, LCP solver helpers) | `0x0051b8a0..0x0051d080`, `0x00556870..0x005569a0` / `0x0051d3d0..0x0051ebb0`, `0x00558960..0x00558a90` | [x] Done | `ParticleString.cpp` |
+| `Ragdoll` (`Ragdoll`, `~Ragdoll`, `Init`, `Process`, `Explosion`, `Impulse`, bone/joint setup & pose synchronization) | `0x0051d120..0x0051db6f` / `0x0051ec50..0x0051f69f` | [x] Done | `Ragdoll.cpp` |
+| `Vehicle` (`IgnoreChassis`, `WheelJointDestroyed`, `Vehicle` lifecycle, chassis/wheel setup, suspension/steering/drive step) | `0x0051db70..0x0051f480+` / `0x0051f6a0..0x00520fb0+` | [x] Done | `Vehicle.cpp` |
+- **Structs & Headers Added/Updated**: `ParticleString.h` (`ParticleStringParameters` `0x34`, `ParticleString` `0x2630`), `Ragdoll.h` & `game/ragdoll.h` (`Ragdoll` `0xb70`), `Vehicle.h` (`Vehicle`), `Math.h` (`Quat::Build(from, to)`, `Quat::ConvertToAxisAngle`, `Matrix::operator*=`, `Matrix::SetCol0`).
+
+---
+
+### Physics Client, CharacterProxy & Rope (`src/game/Physics/`)
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `MultibodyClient` (near/contact/limit/destruction callbacks, `MULTIBODY_*` system init/step/queries/body/geometry management, `AnimatedGeoms`, `PhysicsSoundSystem` bridge) | `0x00551950..0x00556780+` / `0x00553950..0x00558870+` | [x] Done | `MultibodyClient.cpp` |
+| `CharacterProxy` (`CharacterProxy` lifecycle, capsule/contact probe step, contact filtering & pushback integration) | `0x0054ff00..0x00551940` / `0x00551f00..0x00553940` | [x] Done | `CharacterProxy.cpp` |
+| `Rope` (`Rope`, `~Rope`, `Init`, `Clear`, `EmergencyCleanUp`, `InitParticleString`, `AddCollisionPlane`, `GetEndPoint1/2`, `GetBottomPoint`, `GetRopeGeometry`, `GetDistanceFromTop`, `GetMarkupEndPoints`, `AttachClimber`, `DetachClimber`, `BeginPump`/`EndPump`/`Climb`/`Rotate`/`Perturb`/`Wind`/`Kick`, `Draw`, `SetGrappler`, `UpdateUniversal`, `Relocate`, `DisconnectAnchor1/2`, `GetClimberLinearVelocity`, `GetClimberHeadingSpeed`, `Process`, `RopeJointDestroyedCallback`) | `0x005569d0..0x00559298` / `0x00558ac0..0x0055b388` | [x] Done | `Rope.cpp` |
+- **Structs & Headers Added/Updated**: `MultibodyClient.h` (`PhysCollideGameData`, `GameplayGameData`, `HBox` `0x40`, `GeometryClientData` `0x10`, `AnimatedGeoms`), `Geometry.h` (`Geometry::Flags`), `CharacterProxy.h` (`CharacterContact` `0x50`, `CharacterProxy` `0x710`), `Rope.h` (`RopeRenderParameters` `0x14`, `RopeParameters` `0x80`, `Climber` `0x60`, `Rope` `0x27e0`), `instance.h` (`InstanceHandle` `0x08`); removed temporary stubs in `instncg2.cpp`.
+
+---
+
 ## Next Targets in Execution Queue
-1. **Multibody System & Remaining Core (`src/game/Multibody/src/` & `src/game/Physics/`)**:
-   - Vehicle/bike, and `Physics.obj` handlers
+1. **Remaining Game Physics & World Interaction (`src/game/Physics/` & `src/game/`)**:
+   - `PhysicsSoundSystem` (`src/game/sound/` / `PhysicsSound.obj`), grapple/rope gameplay callers, and remaining world/AI/object handlers

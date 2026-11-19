@@ -1,3 +1,4 @@
+#include "game/Physics/CharacterProxy.h"
 #include "game/g2/instncg2.h"
 #include "game/g2/quatg2.h"
 #include "game/anim/anim.h"
@@ -19,16 +20,6 @@ extern void freeScratchAddr(int size);                                          
 extern void TRANS_BuildWeightedMatrix(cdc::Matrix* dst, cdc::Matrix* src1, cdc::Matrix* src2, float weight); // 0x00402e90 (PDB: 0x00403400)
 extern void TRANS_ApplyWeightedOffset(cdc::Matrix* dst, cdc::Matrix* src, cdc::Vector3* offset, float weight); // 0x00402f90 (PDB: 0x00403500)
 extern void CLOTH_UpdateAllCloth(Instance* inst);                                                           // 0x00435730 (PDB: 0x00436a70)
-
-struct AnimatedGeoms {
-    void UpdateGeomTransforms(BaseInstance* inst);                                                          // 0x005561e0 (PDB: 0x005582d0)
-};
-
-struct CharacterProxy {
-    void SetZRotation(float rotZ);                                                                          // 0x005502a0 (PDB: 0x005522a0)
-    void SetPosition(const cdc::Vector3& pos);                                                              // 0x005502b0 (PDB: 0x005522b0)
-    void MoveToNewSettings();                                                                               // 0x00551940 (PDB: 0x00553940)
-};
 
 // Size: 0x08 (TI: 0x65d1)
 class CinematicHandlerHost {

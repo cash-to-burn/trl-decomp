@@ -19,6 +19,19 @@ public:
         None = 4
     };
 
+    enum Flags {
+        NO_COLLIDE = 0,
+        COLLIDE_MESH = 1,
+        COLLIDE_GEOMETRY = 2,
+        COLLIDE_PROBES = 4,
+        CHECK_MESH_TUNNEL = 8,
+        CHECK_GEOMETRY_TUNNEL = 16,
+        CHECK_MESH_TUNNEL_ALWAYS = 32,
+        PHANTOM = 64,
+        DEFAULT_FLAGS = 15,
+        CHECK_ALL = 31
+    };
+
     // 0x00508790 (PDB: 0x0050a260 / ?GetType@Geometry@@QBE?AW4Type@1@XZ)
     Type GetType() const;
 
