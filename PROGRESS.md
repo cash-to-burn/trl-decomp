@@ -1165,6 +1165,19 @@ Original Module: `f:\tr7\game\player\steering.cpp` (`steering.obj`, `6,395 B`, 1
 | `ProcessMovement` | `0x005b8d10` / `0x005bb680` | [x] Done | `steering.cpp` |
 - **Structs, Enums & Globals Added/Updated**: `FilteredInput` (`0x120`, with `FilteredInput::Stick` `0x28`), `ControlMode` (`0x50`), `AnimFrameRange` (`0x06`), `DPadZone`, `InputSystem` (`0x28`), `InputSystem::Axis` (`0x0c`), `InputActionMapper` (`0x14`), `InputActionMapper::ActionResult` (`0x18`), `INPUTAXIS`, `INPUTACTION`, `G2AnimControllerTypeEnum`, `OldRazielData` swim/turn/`RootSegment`/`VertPole` fields, `Player::puppetRotToPoint` (`+0x7e0`) & `swimPitchRate` (`+0x824`), `cdc::Limit360`, `cdc::Limit180` (`0x0042b890`), `cdc::RotZ` (`0x005de4f0`), globals `adjustmentTable` (`0x011187d0`), `adjustmentMaxSpeed` (`0x011187d4`), `targetRot` (`0x011187e0`), `currentRot` (`0x011187f0`), `cycleColorIdx` (`0x01118800`).
 
+### Priority 1 (Batch 3) — Core State Machine, Message Queue & List (`src/game/state.h`, `src/game/state.cpp`, `src/game/List.h`, `src/game/List.cpp`, `src/cdc/cdcSys/Allocator.h`)
+Original Modules: `f:\tr7\game\state.cpp` (`state.obj`, `6,050 B`, 78 procs; PDB -> Retail shift: `-0x19c0`) and `f:\tr7\game\List.cpp` (`List.obj`, `199 B`, 3 procs; PDB -> Retail shift: `-0x16e0`)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `LIST_InsertFunc`, `LIST_DeleteFunc`, `LIST_GetFunc` | `0x0045b990..0x0045ba64` / `0x0045d070..0x0045d144` | [x] Done | `List.cpp` |
+| `StateObj` (`~StateObj`, `MessageHandler`, `Process`, `Entry`, `Exit`, inline state-ID & super/sub/top accessors) | `0x00469350..0x004693a2` / `0x0046ad10..0x0046ad51`, `0x0055d060` | [x] Done | `state.cpp` |
+| `CIRC_Alloc` (`circBuf[32768]` `0x010f0f30`, `circWhere` `0x00f15a6c`) | `0x00469420` / `0x0046add0` | [x] Done | `state.cpp` |
+| All 41 Event/Message Payload Builders (`SetContactNotifyData`, `SetMonsterHitData`, `SetMarkerData`, `SetMonsterGrabbedData`, `SetMonsterAlarmData`, `SetMonsterNoticeData`, `SetObjectData`, `SetObjectDataI`, `SetPositionData`, `SetPositionDataV4f`, `SetPositionAtData`, `SetLookAtData`, `SetPhysicsGravityData`, `SetPhysicsEdgeData`, `SetPhysicsSwimData`, `SetPhysicsDropOffData`, `SetAnimationControllerDoneData`, `EvtSetAnimationInstanceSwitchData`, `SetModifiableStimulusData`, `SetWaterLevelData`, `SetWaterCurrentData`, `SetElectrificationData`, `SetObjectSoundData`, `SetControlInitIdleData`, `SetControlSaveDataData`, `EvtSetActionPlayHostAnimationData`, `GenericPlayHostAnimationData`, `SetCollideForceData`, `SetObjectEngagementData`, `SetMonsterAttackWaveData`, `SetObjectChuckableCollideData`, `SetObjectChuckableThrowData`, `SetFlammableSpreadData`, `SetMonsterSetPieceData`, `SetVectorData`, `GetVectorData`, `SetEnemyPanicData`, `SetAnimationExData`, `SetEnemyCollideWithPlayerData`, `SetMonsterHitObjectData`, `SetSenseTargetKilledData`, `SetObjectBulletStrikeData`, `SetObjectTargetMissedData`, `SetExternalForceData`) | `0x00469460..0x0046a18c`, `0x0046a420` / `0x0046ae10..0x0046bb3c`, `0x0046bdd0` | [x] Done | `state.cpp` |
+| `MessageQueue` (`QueueEntry::Create`, `Push`, `Purge`, `PushUnique`) & C wrappers (`InitMessageQueue`, `PurgeMessageQueue`, `DeMessageQueue`, `EnMessageQueue`, `EnMessageQueueData`, `PurgeMessageQueueMessage`) | `0x004693d0`, `0x0046a190..0x0046a5b2` / `0x0046ad80`, `0x0046bb40..0x0046bf62` | [x] Done | `state.cpp` |
+| `StateMachine` (`GetStateHistory`, `CreateStatePools`, `AllocState`, `AllocSubState`, `SetInitState`, `PushSubState`, `PopSubState`, `SwitchSubStates`, `InitStates`, `~StateMachine`, `FlushStates`, `SwitchStates`) & `cdc::List<StateMachine::StateNode>` (`Destruct`, `push_back`) | `0x004693b0`, `0x0046a5c0..0x0046ac8b`, `0x005f3320` / `0x0046ad60`, `0x0046bf70..0x0046c63d`, `0x005f6150` | [x] Done | `state.cpp` / `Allocator.h` |
+- **Structs, Enums & Classes Added/Updated**: `cdc::Allocator` (`0x10`, exact 18-slot vtable), `cdc::FixedAllocator` (`0x28`), `cdc::Alloc`, `cdc::List<T>` (`0x04`), `NodeType` (`0x08`), `Message` (`0x08`), `MessageQueue` (`0x08`, `MQFlags`, `QueueEntry` `0x10`), polymorphic `StateObj` (`0x14`), `StateMachine` (`0x4c`, `StateNode` `0x08`), `State` (`0x34`), `DamageCategory`, `EventAnimInfo` (`0x18`), all 37 `ev*Data` structs with PDB `static_assert`s; upgraded `PlayerSM` in `player.h` to inherit `StateMachine` directly and added `InterpoBlend::ChangePlayerState` (`0x00585fb0`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1174,19 +1187,19 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 18 | 188,694 B | 1 (`player.obj`) | **483,035 B** |
+| **1** | Player State Machine & Actions | 17 | 182,644 B | 1 (`player.obj`) | **476,985 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
-| — | *Supporting Runtime, Audio, Input & Platform* | 43 | 99,556 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,323 B* |
+| — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`483,035 B` remaining — 18 TODO + 1 partial; 5 Batch 1–2 modules completed)
+#### Priority 1: Player State Machine & Actions (`476,985 B` remaining — 17 TODO + 1 partial; 6 Batch 1–3 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
   - `game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)
-  - `game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)
+  - ~~`game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)~~ `[DONE — Batch 3]`
   - ~~`game/player/steering.obj` (`6,395 B`, 15 procs)~~ `[DONE — Batch 2]`
   - ~~`game/player/NativePlayer.obj` (`3,073 B`, 64 procs)~~ `[DONE — Batch 1]`
   - ~~`game/player/control.obj` (`2,251 B`, 12 procs)~~ `[DONE — Batch 1]`
@@ -1237,5 +1250,5 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 #### Supporting Runtime, Audio, Input & Platform (`130,323 B` combined — Lower Modding Priority)
 - **Audio & Music (`59,233 B`, 21 objs)**: `game/pc/snd/MultiplexStream.obj` (`7,459 B`), `game/sound/dynsfx.obj` (`7,033 B`), `game/sound/PhysicsSound.obj` (`6,314 B`), `game/sound/sfxprog.obj` (`4,694 B`), `game/sound/music/{musscript,musmidi,musbank,musplay}.obj` (`16,727 B`), `cdcSound` (`7,618 B`: `revmodel.obj`, `snd.obj`, `deADPCM.obj`, `comb.obj`, `allpass.obj`), plus 9 smaller `game/sound/*.obj` (`9,388 B`)
 - **Input & Rumble (`27,594 B`)**: `game/input/{InputRemapDevice,InputActionMapper,InputSystem,input}.obj` (`14,634 B`), `game/padshock/padshock.obj` (`4,320 B`), `game/pc/D3D/inpsku.obj` (`8,640 B`, `[PARTIAL — pcinput.cpp]`)
-- **Core `cdcSys` / `cdcMath` / `cdcFile` & Misc (`21,369 B`)**: `cdcMath.obj` (`9,813 B`), `cdcSys/{Heap,Trace,WinHeap,RCObject,CRCCheck,Random,Assert}.obj` (`6,220 B`), `cdcFile/{MSFileSystem,MSDebugFiles,MSFileSources,DebugFileSystem}.obj` (`4,013 B`), `game/pc/FailAbort.obj` (`1,053 B`), `game/local/localstr.obj` (`411 B`), `game/List.obj` (`199 B`), `game/pc/psxmath.obj` (`160 B`), `game/MultiFileSystem.obj` (`48 B`)
+- **Core `cdcSys` / `cdcMath` / `cdcFile` & Misc (`21,170 B`)**: `cdcMath.obj` (`9,813 B`), `cdcSys/{Heap,Trace,WinHeap,RCObject,CRCCheck,Random,Assert}.obj` (`6,220 B`), `cdcFile/{MSFileSystem,MSDebugFiles,MSFileSources,DebugFileSystem}.obj` (`4,013 B`), `game/pc/FailAbort.obj` (`1,053 B`), `game/local/localstr.obj` (`411 B`), ~~`game/List.obj` (`199 B`)~~ `[DONE — Batch 3]`, `game/pc/psxmath.obj` (`160 B`), `game/MultiFileSystem.obj` (`48 B`)
 - **Partial Camera Remainder**: `game/Camera/Camera.obj` (`22,127 B`, `[PARTIAL — remaining mode/update helpers in src/game/camera/camera.cpp]`)

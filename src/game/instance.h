@@ -5,6 +5,7 @@
 
 #include "common.h"
 #include "cdc/runtime/cdcMath/Math.h"
+#include "game/List.h"
 #include "game/obtable.h"
 
 // Forward declarations
@@ -31,14 +32,6 @@ struct StreamUnit;
 namespace cdc {
     class ISceneEntity;
 }
-
-// Doubly-linked list node
-// 0x5aa4 in PDB / size: 0x8 (8 bytes)
-struct NodeType {
-    NodeType* prev;                         // 0x00
-    NodeType* next;                         // 0x04
-};
-static_assert(sizeof(NodeType) == 0x8, "NodeType size mismatch");
 
 // 0x5e35 in PDB / size: 0x100 (256 bytes)
 struct BaseInstance {

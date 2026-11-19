@@ -570,7 +570,7 @@ int ProcessMovement(Instance* instance)
         if (gPlayerSM->fInp.IsStandardGround()) {
             const cdc::Vector3 center = cdc::Vector3::Make(0.0f, 0.0f, 600.0f, 0.0f);
             if (gPlayerSM->fInp.m_stick.mag != 0.0f &&
-                gPlayerSM->stateMachine.activeState->state->m_topState->m_stateID != ID_HangState) {
+                gPlayerSM->m_pState->state->m_topState->m_stateID != ID_HangState) {
                 {
                     const cdc::Vector3 offset = cdc::Vector3::Make(10.0f, 0.0f, 0.0f, 0.0f);
                     const cdc::Vector3 start = center + offset;

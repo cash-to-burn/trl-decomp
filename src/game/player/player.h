@@ -4,6 +4,7 @@
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/instance.h"
 #include "game/gameloop.h"
+#include "game/state.h"
 #include "game/player/markup.h"
 #include "game/player/playerforcemanager.h"
 #include <cstddef>
@@ -172,15 +173,6 @@ enum VehicleType {
     ForkliftVehicleType = 2,
 };
 
-// Size: 0x14 bytes (TI: 0x64ad)
-struct StateObj {
-    /* 0x00 */ void* vtable;
-    /* 0x04 */ int m_stateID;
-    /* 0x08 */ StateObj* m_superState;
-    /* 0x0c */ StateObj* m_subState;
-    /* 0x10 */ StateObj* m_topState;
-};
-
 // Size: 0x18 bytes (TI: 0x64d6)
 struct BasePlayerState : public StateObj {
     /* 0x14 */ PlayerData* mPlayer;
@@ -220,36 +212,6 @@ struct VehicleObjProp {
     /* 0x00 */ uint8_t objProp[0x08];
     /* 0x08 */ unsigned int vehicleType;
     /* 0x0c */ uint8_t rest[0x8c - 0x0c];
-};
-
-// Size: 0x08 bytes (TI: 0x64ed)
-struct MessageQueue {
-    void* head;
-    void* tail;
-};
-
-struct State;
-
-// Size: 0x4c bytes (TI: 0x685a)
-struct StateMachine {
-    /* 0x00 */ void* vtable;
-    /* 0x04 */ State* activeState;
-    /* 0x08 */ uint8_t pad08[0x4c - 0x08];
-};
-
-// Size: 0x34 bytes (52 bytes, TI: 0x6974)
-struct State {
-    /* 0x000 */ StateObj* state;
-    /* 0x004 */ StateObj* laststate;
-    /* 0x008 */ StateMachine* stateMachine;
-    /* 0x00c */ MessageQueue Event;
-    /* 0x014 */ MessageQueue Defer;
-    /* 0x01c */ int Data1;
-    /* 0x020 */ int Data2;
-    /* 0x024 */ int vanimIndex;
-    /* 0x028 */ AnimBlend* vanim;
-    /* 0x02c */ int frame;
-    /* 0x030 */ int anim;
 };
 
 // Size: 0x38 bytes (56 bytes, TI: 0x6521)
@@ -760,28 +722,23 @@ struct alignas(16) PlayerData {
 };
 
 // Size: 0x510 bytes (1296 bytes, TI: 0x6b3b)
-struct alignas(16) PlayerSM {
-    /* 0x000 */ StateMachine stateMachine;      // StateMachine base (0x4c bytes)
+struct alignas(16) PlayerSM : public StateMachine {
     /* 0x04c */ FastTraversal fastTrav;         // 0x08 bytes
     /* 0x054 */ uint8_t pad054[0x0c];
     /* 0x060 */ FilteredInput fInp;             // FilteredInput (0x120 bytes)
     /* 0x180 */ ForceManager forceManager;      // 0x280 bytes
     /* 0x400 */ int mMaxSize;
     /* 0x404 */ PlayerData* mPlayer;
-    /* 0x408 */ void* aStateCreateFunc[64];     // 0x100 bytes
+    /* 0x408 */ StateCreateFunc aStateCreateFunc[64]; // 0x100 bytes
     /* 0x508 */ uint8_t pad508[0x08];
 };
 
 // Exact memory layout static assertions against PDB
-static_assert(sizeof(StateObj) == 0x14, "StateObj size mismatch");
 static_assert(sizeof(BasePlayerState) == 0x18, "BasePlayerState size mismatch");
 static_assert(sizeof(TopLevelPlayerState) == 0x38, "TopLevelPlayerState size mismatch");
 static_assert(sizeof(FastTraversal) == 0x08, "FastTraversal size mismatch");
 static_assert(sizeof(VehicleObjProp) == 0x8c, "VehicleObjProp size mismatch");
 static_assert(offsetof(VehicleObjProp, vehicleType) == 0x08, "VehicleObjProp::vehicleType offset mismatch");
-static_assert(sizeof(StateMachine) == 0x4c, "StateMachine size mismatch");
-static_assert(sizeof(MessageQueue) == 0x08, "MessageQueue size mismatch");
-static_assert(sizeof(State) == 0x34, "State size mismatch");
 static_assert(sizeof(CharacterState) == 0x38, "CharacterState size mismatch");
 static_assert(sizeof(HealthSystem) == 0x0c, "HealthSystem size mismatch");
 static_assert(sizeof(SplashSystem) == 0x14, "SplashSystem size mismatch");
@@ -813,12 +770,10 @@ static_assert(offsetof(Player, vehicle) == 0xd04, "Player::vehicle offset mismat
 static_assert(offsetof(Player, currentSupportFoot) == 0xd20, "Player::currentSupportFoot offset mismatch");
 static_assert(sizeof(PlayerData) == 0x1070, "PlayerData size mismatch");
 static_assert(sizeof(PlayerSM) == 0x510, "PlayerSM size mismatch");
-static_assert(offsetof(PlayerSM, fastTrav) == 0x4c, "PlayerSM::fastTrav offset mismatch");
-static_assert(offsetof(PlayerSM, fInp) == 0x60, "PlayerSM::fInp offset mismatch");
-static_assert(offsetof(PlayerSM, forceManager) == 0x180, "PlayerSM::forceManager offset mismatch");
 
 struct InterpoBlend {
     int16_t GetDesiredAnimation(int16_t animId);                       // 0x00562480 (PDB: 0x005645a0)
+    bool ChangePlayerState(int stateID, int animIdx, bool force);      // 0x00585fb0 (PDB: 0x00588640)
     int16_t BeginAnimationWithoutAnimBlend(int16_t animId, bool mirror); // 0x00587730 (PDB: 0x00589dc0)
 };
 

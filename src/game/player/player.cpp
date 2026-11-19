@@ -83,7 +83,7 @@ void RazielProcess(Instance* instance, GameTracker* gameTracker) {
     s_timeScale *= gPlayer->timeMultMultiplier;
 
     // Handle active player state machine tick
-    if (gPlayerSM && gPlayerSM->stateMachine.activeState && instance->matrix) {
+    if (gPlayerSM && gPlayerSM->m_pState && instance->matrix) {
         // Player state machine processing (full RazielProcess pending player.obj decompilation)
     }
 

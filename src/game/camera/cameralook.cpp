@@ -285,7 +285,7 @@ void CAMERA_AimAssist(cdc::Euler* outRot)
     float bestDistSq = -1.0f;
     Instance* viewerInst = nullptr;
 
-    int stateID = gPlayerSM->stateMachine.activeState->state->m_topState->m_stateID;
+    int stateID = gPlayerSM->m_pState->state->m_topState->m_stateID;
     if (stateID == 0x20) {
         eyePos = theCamera.core.position;
         viewerInst = s_playerInstance;
@@ -756,7 +756,7 @@ void CAMERA_AccurateAimProcess(Camera* camera)
 void CAMERA_TurretProcess(Camera* camera)
 {
     PlayerProp* prop = reinterpret_cast<PlayerProp*>(s_playerInstance->data);
-    TurretState* tState = reinterpret_cast<TurretState*>(gPlayerSM->stateMachine.activeState->state);
+    TurretState* tState = reinterpret_cast<TurretState*>(gPlayerSM->m_pState->state);
     Instance* turretInst = gPlayer->engagedList[23].instance;
     TurretProp* tProp = reinterpret_cast<TurretProp*>(turretInst->data);
     TurretData* tData = reinterpret_cast<TurretData*>(turretInst->extraData);

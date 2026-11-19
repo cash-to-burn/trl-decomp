@@ -663,7 +663,7 @@ void CameraStackProcessPlayerState(void)
 {
     int prevMovementMode = theCameraStack.CurrentMovementMode;
     int refreshNeeded = 0;
-    StateObj* topState = gPlayerSM->stateMachine.activeState->state->m_topState;
+    StateObj* topState = gPlayerSM->m_pState->state->m_topState;
 
     PlayerMarkupCamInfo info = PLAYER_GetBestMarkupCam();
     MarkUpBox* mub = info.mub;

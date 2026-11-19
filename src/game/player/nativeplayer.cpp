@@ -138,7 +138,7 @@ void NativePlayer::DebugFlag(VirtualMachine* vm)
 void NativePlayer::GetUseFlairMove(VirtualMachine* vm)
 {
     TopLevelPlayerState* top =
-        static_cast<TopLevelPlayerState*>(gPlayerSM->stateMachine.activeState->state->m_topState);
+        static_cast<TopLevelPlayerState*>(gPlayerSM->m_pState->state->m_topState);
     vm->PushBool(top->mUseFlairMove);
 }
 
@@ -158,7 +158,7 @@ void NativePlayer::GetDetachOutcome(VirtualMachine* vm)
 void NativePlayer::IsSurfaceBraced(VirtualMachine* vm)
 {
     TopLevelPlayerState* top =
-        static_cast<TopLevelPlayerState*>(gPlayerSM->stateMachine.activeState->state->m_topState);
+        static_cast<TopLevelPlayerState*>(gPlayerSM->m_pState->state->m_topState);
     bool retval = (top->mHangType == HANG_BRACED);
 
     Instance* playerInst = static_cast<Instance*>(g_gameTracker.playerInstance);
@@ -174,7 +174,7 @@ void NativePlayer::IsSurfaceBraced(VirtualMachine* vm)
 void NativePlayer::GetPullupSurface(VirtualMachine* vm)
 {
     TopLevelPlayerState* top =
-        static_cast<TopLevelPlayerState*>(gPlayerSM->stateMachine.activeState->state->m_topState);
+        static_cast<TopLevelPlayerState*>(gPlayerSM->m_pState->state->m_topState);
     int surface = static_cast<int>(top->mPullupSurface);
 
     Instance* playerInst = static_cast<Instance*>(g_gameTracker.playerInstance);
@@ -535,7 +535,7 @@ void NativePlayer::Random(VirtualMachine* vm)
 // 0x005b4170 (PDB: 0x005b6a80)
 void NativePlayer::IsParallelToPrimitive(VirtualMachine* vm)
 {
-    const int stateID = gPlayerSM->stateMachine.activeState->state->m_topState->m_stateID;
+    const int stateID = gPlayerSM->m_pState->state->m_topState->m_stateID;
     if (stateID == ID_HorizPoleState) {
         const bool retval = HorizPoleState::IsParallel();
         vm->PushBool(retval);
