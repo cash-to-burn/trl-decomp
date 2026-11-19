@@ -19,3 +19,7 @@ file(GLOB_RECURSE SOURCES
 )
 
 add_library(trl_decomp_core STATIC ${SOURCES})
+
+if (MINGW)
+    add_subdirectory(hook)
+endif()
