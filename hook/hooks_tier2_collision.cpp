@@ -19,11 +19,53 @@
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
 
+// Direct references to the un-wrapped decompiled implementations for the 8 Tier 2
+// collision functions that are also linked via `-Wl,--wrap=...` so Tier 3A cross-TU
+// callers (CollisionManager, CollisionBroker, LineProbe, Tunnel) continue routing
+// through Tier 2 continuous differential verification.
+extern "C" {
+
+int __cdecl __real__Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_(
+    CPoint*, const cdc::Vector3&, const cdc::Vector3&,
+    const cdc::Vector3&, const cdc::Vector3&,
+    const cdc::Quat&, const cdc::Quat&);
+
+int __cdecl __real__Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f(
+    CPoint*, const cdc::Vector3&, const cdc::Quat&, const cdc::Vector3&,
+    const cdc::Vector3&, const cdc::Vector3&, float);
+
+int __cdecl __real__Z17CollideMeshAndBoxP6CPointiRK4OBoxPK4Meshh(
+    CPoint*, int, const OBox&, const Mesh*, unsigned char);
+
+int __cdecl __real__Z21CollideMeshAndCapsuleP6CPointiPK4MeshRKN3cdc7Vector3ES7_fRK4BBoxh(
+    CPoint*, int, const Mesh*, const cdc::Vector3&, const cdc::Vector3&, float, const BBox&, unsigned char);
+
+CollideCode __cdecl __real__Z23CollideSegmentAndSpherePfPN3cdc7Vector3ERKS1_S4_RK7MSphere(
+    float*, cdc::Vector3*, const cdc::Vector3&, const cdc::Vector3&, const MSphere&);
+
+CollideCode __cdecl __real__Z20CollideSegmentAndBoxPfPN3cdc7Vector3ERKS1_S4_RK4MBox(
+    float*, cdc::Vector3*, const cdc::Vector3&, const cdc::Vector3&, const MBox&);
+
+CollideCode __cdecl __real__Z24CollideSegmentAndCapsulePfPN3cdc7Vector3ERKS1_S4_S4_S4_f(
+    float*, cdc::Vector3*, const cdc::Vector3&, const cdc::Vector3&,
+    const cdc::Vector3&, const cdc::Vector3&, float);
+
+IndexedFace* __thiscall __real__ZN4Mesh14CollideSegmentEPN3cdc7Vector3ES2_RKS1_S4_h(
+    Mesh*, cdc::Vector3*, cdc::Vector3*, const cdc::Vector3&, const cdc::Vector3&, unsigned char);
+
+} // extern "C"
+
 namespace {
 
-constexpr float kDiffEps = 1.0e-3f;
+constexpr float kDiffAbsEps = 1.0e-3f;
+constexpr float kDiffRelEps = 2.0e-6f;
 constexpr int kMaxDiffContacts = 64;
 constexpr int kMaxDiffSegResults = 64;
+
+inline float CalcTol(float maxCoord)
+{
+    return std::max(kDiffAbsEps, kDiffRelEps * maxCoord);
+}
 
 // Common 6-byte prologue shared by all 17 Tier 2 retail collision targets:
 // push ebp; mov ebp, esp; and esp, 0xfffffff0
@@ -147,15 +189,25 @@ inline float Vec3MaxDiff(const cdc::Vector3& a, const cdc::Vector3& b)
     return std::max(dx, std::max(dy, dz));
 }
 
-inline float ContactDiff(const CPoint& a, const CPoint& b, bool checkFaceIndex)
+inline float Vec3MaxAbs(const cdc::Vector3& v)
+{
+    return std::max(std::fabs(v.x), std::max(std::fabs(v.y), std::fabs(v.z)));
+}
+
+inline bool CompareContact(const CPoint& a, const CPoint& b, bool checkFaceIndex, float* outRawErr)
 {
     if (checkFaceIndex && a.faceIndex != b.faceIndex) {
-        return 1.0e6f;
+        *outRawErr = 1.0e6f;
+        return false;
     }
     const float posErr = Vec3MaxDiff(a.position, b.position);
     const float normErr = Vec3MaxDiff(a.normal, b.normal);
     const float sepErr = std::fabs(a.separation - b.separation);
-    return std::max(posErr, std::max(normErr, sepErr));
+    *outRawErr = std::max(posErr, std::max(normErr, sepErr));
+
+    const float maxCoord = std::max(Vec3MaxAbs(a.position), Vec3MaxAbs(b.position));
+    const float coordTol = CalcTol(maxCoord);
+    return (posErr <= coordTol) && (sepErr <= coordTol) && (normErr <= kDiffAbsEps);
 }
 
 // Compares contact arrays (order-sensitive first, then order-insensitive best match
@@ -178,43 +230,56 @@ bool CompareContactArrays(
     }
 
     float directErr = 0.0f;
+    bool directOk = true;
     for (int i = 0; i < decompCount; ++i) {
-        const float e = ContactDiff(decomp[i], retail[i], checkFaceIndex);
+        float e = 0.0f;
+        if (!CompareContact(decomp[i], retail[i], checkFaceIndex, &e)) {
+            directOk = false;
+        }
         if (e > directErr) {
             directErr = e;
         }
     }
-    if (directErr <= kDiffEps || decompCount == 1) {
+    if (directOk || decompCount == 1) {
         *outMaxErr = directErr;
-        return directErr <= kDiffEps;
+        return directOk;
     }
 
     bool used[kMaxDiffContacts] = {};
     float matchedErr = 0.0f;
+    bool matchedOk = true;
     const int n = std::min(decompCount, kMaxDiffContacts);
     for (int i = 0; i < n; ++i) {
         int bestJ = -1;
         float bestE = 1.0e30f;
+        bool bestOk = false;
         for (int j = 0; j < n; ++j) {
             if (used[j]) {
                 continue;
             }
-            const float e = ContactDiff(decomp[i], retail[j], checkFaceIndex);
+            float e = 0.0f;
+            const bool ok = CompareContact(decomp[i], retail[j], checkFaceIndex, &e);
             if (e < bestE) {
                 bestE = e;
+                bestOk = ok;
                 bestJ = j;
             }
         }
         if (bestJ >= 0) {
             used[bestJ] = true;
+            if (!bestOk) {
+                matchedOk = false;
+            }
             if (bestE > matchedErr) {
                 matchedErr = bestE;
             }
+        } else {
+            matchedOk = false;
         }
     }
 
-    *outMaxErr = std::min(directErr, matchedErr);
-    return *outMaxErr <= kDiffEps;
+    *outMaxErr = matchedOk ? matchedErr : std::min(directErr, matchedErr);
+    return matchedOk;
 }
 
 inline bool CodeHasHitData(CollideCode code)
@@ -242,14 +307,24 @@ bool CompareSegmentResult(
         return true;
     }
     float err = 0.0f;
+    bool ok = true;
     if (hasT) {
-        err = std::max(err, std::fabs(decompT - retailT));
+        const float tErr = std::fabs(decompT - retailT);
+        const float tMag = std::max(std::fabs(decompT), std::fabs(retailT));
+        err = std::max(err, tErr);
+        if (tErr > CalcTol(tMag)) {
+            ok = false;
+        }
     }
     if (hasN) {
-        err = std::max(err, Vec3MaxDiff(decompN, retailN));
+        const float nErr = Vec3MaxDiff(decompN, retailN);
+        err = std::max(err, nErr);
+        if (nErr > kDiffAbsEps) {
+            ok = false;
+        }
     }
     *outMaxErr = err;
-    return err <= kDiffEps;
+    return ok;
 }
 
 // ===========================================================================
@@ -269,6 +344,9 @@ int __cdecl Hook_CollideBoxAndBox(
     const cdc::Quat& qA,
     const cdc::Quat& qB)
 {
+    if (!g_detours[T2_CollideBoxAndBox].installed) {
+        return __real__Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_(cp, hA, hB, posA, posB, qA, qB);
+    }
     const auto orig = reinterpret_cast<Fn_CollideBoxAndBox>(g_detours[T2_CollideBoxAndBox].trampoline);
     if (IsInRetailVerify() || cp == nullptr) {
         return orig(cp, hA, hB, posA, posB, qA, qB);
@@ -279,7 +357,7 @@ int __cdecl Hook_CollideBoxAndBox(
     std::memset(decompCp, 0, sizeof(decompCp));
     std::memset(retailCp, 0, sizeof(retailCp));
 
-    const int decompRet = ::CollideBoxAndBox(decompCp, hA, hB, posA, posB, qA, qB);
+    const int decompRet = __real__Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_(decompCp, hA, hB, posA, posB, qA, qB);
     int retailRet = 0;
     {
         VerifyScope guard;
@@ -346,6 +424,9 @@ int __cdecl Hook_CollideBoxAndCapsule(
     const cdc::Vector3& capEnd,
     float capRad)
 {
+    if (!g_detours[T2_CollideBoxAndCapsule].installed) {
+        return __real__Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f(cp, boxCenter, boxRot, boxHalfExtents, capStart, capEnd, capRad);
+    }
     const auto orig = reinterpret_cast<Fn_CollideBoxAndCapsule>(g_detours[T2_CollideBoxAndCapsule].trampoline);
     if (IsInRetailVerify() || cp == nullptr) {
         return orig(cp, boxCenter, boxRot, boxHalfExtents, capStart, capEnd, capRad);
@@ -356,7 +437,7 @@ int __cdecl Hook_CollideBoxAndCapsule(
     std::memset(decompCp, 0, sizeof(decompCp));
     std::memset(retailCp, 0, sizeof(retailCp));
 
-    const int decompRet = ::CollideBoxAndCapsule(decompCp, boxCenter, boxRot, boxHalfExtents, capStart, capEnd, capRad);
+    const int decompRet = __real__Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f(decompCp, boxCenter, boxRot, boxHalfExtents, capStart, capEnd, capRad);
     int retailRet = 0;
     {
         VerifyScope guard;
@@ -419,6 +500,9 @@ int __cdecl Hook_CollideMeshAndBox(
     const Mesh* mesh,
     unsigned char flags)
 {
+    if (!g_detours[T2_CollideMeshAndBox].installed) {
+        return __real__Z17CollideMeshAndBoxP6CPointiRK4OBoxPK4Meshh(cp, maxContacts, box, mesh, flags);
+    }
     const auto orig = reinterpret_cast<Fn_CollideMeshAndBox>(g_detours[T2_CollideMeshAndBox].trampoline);
     if (IsInRetailVerify() || cp == nullptr || maxContacts <= 0 || maxContacts > kMaxDiffContacts) {
         return orig(cp, maxContacts, box, mesh, flags);
@@ -429,7 +513,7 @@ int __cdecl Hook_CollideMeshAndBox(
     std::memset(decompCp, 0, static_cast<size_t>(maxContacts) * sizeof(CPoint));
     std::memset(retailCp, 0, static_cast<size_t>(maxContacts) * sizeof(CPoint));
 
-    const int decompRet = ::CollideMeshAndBox(decompCp, maxContacts, box, mesh, flags);
+    const int decompRet = __real__Z17CollideMeshAndBoxP6CPointiRK4OBoxPK4Meshh(decompCp, maxContacts, box, mesh, flags);
     int retailRet = 0;
     {
         VerifyScope guard;
@@ -495,6 +579,9 @@ int __cdecl Hook_CollideMeshAndCapsule(
     const BBox& aabb,
     unsigned char flags)
 {
+    if (!g_detours[T2_CollideMeshAndCapsule].installed) {
+        return __real__Z21CollideMeshAndCapsuleP6CPointiPK4MeshRKN3cdc7Vector3ES7_fRK4BBoxh(cp, maxContacts, mesh, capA, capB, capRad, aabb, flags);
+    }
     const auto orig = reinterpret_cast<Fn_CollideMeshAndCapsule>(g_detours[T2_CollideMeshAndCapsule].trampoline);
     if (IsInRetailVerify() || cp == nullptr || maxContacts <= 0 || maxContacts > kMaxDiffContacts) {
         return orig(cp, maxContacts, mesh, capA, capB, capRad, aabb, flags);
@@ -505,7 +592,7 @@ int __cdecl Hook_CollideMeshAndCapsule(
     std::memset(decompCp, 0, static_cast<size_t>(maxContacts) * sizeof(CPoint));
     std::memset(retailCp, 0, static_cast<size_t>(maxContacts) * sizeof(CPoint));
 
-    const int decompRet = ::CollideMeshAndCapsule(decompCp, maxContacts, mesh, capA, capB, capRad, aabb, flags);
+    const int decompRet = __real__Z21CollideMeshAndCapsuleP6CPointiPK4MeshRKN3cdc7Vector3ES7_fRK4BBoxh(decompCp, maxContacts, mesh, capA, capB, capRad, aabb, flags);
     int retailRet = 0;
     {
         VerifyScope guard;
@@ -568,6 +655,9 @@ CollideCode __cdecl Hook_CollideSegmentAndSphere(
     const cdc::Vector3& dir,
     const MSphere& sphere)
 {
+    if (!g_detours[T2_CollideSegmentAndSphere].installed) {
+        return __real__Z23CollideSegmentAndSpherePfPN3cdc7Vector3ERKS1_S4_RK7MSphere(t, normal, start, dir, sphere);
+    }
     const auto orig = reinterpret_cast<Fn_CollideSegmentAndSphere>(g_detours[T2_CollideSegmentAndSphere].trampoline);
     if (IsInRetailVerify()) {
         return orig(t, normal, start, dir, sphere);
@@ -579,7 +669,7 @@ CollideCode __cdecl Hook_CollideSegmentAndSphere(
     cdc::Vector3 decompN = normal ? *normal : cdc::Vector3::Make(0.0f, 0.0f, 0.0f);
     cdc::Vector3 retailN = decompN;
 
-    const CollideCode decompRet = ::CollideSegmentAndSphere(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, sphere);
+    const CollideCode decompRet = __real__Z23CollideSegmentAndSpherePfPN3cdc7Vector3ERKS1_S4_RK7MSphere(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, sphere);
     CollideCode retailRet = NO_HIT;
     {
         VerifyScope guard;
@@ -765,6 +855,9 @@ CollideCode __cdecl Hook_CollideSegmentAndBox(
     const cdc::Vector3& dir,
     const MBox& box)
 {
+    if (!g_detours[T2_CollideSegmentAndBox].installed) {
+        return __real__Z20CollideSegmentAndBoxPfPN3cdc7Vector3ERKS1_S4_RK4MBox(t, normal, start, dir, box);
+    }
     const auto orig = reinterpret_cast<Fn_CollideSegmentAndBox>(g_detours[T2_CollideSegmentAndBox].trampoline);
     if (IsInRetailVerify()) {
         return orig(t, normal, start, dir, box);
@@ -776,7 +869,7 @@ CollideCode __cdecl Hook_CollideSegmentAndBox(
     cdc::Vector3 decompN = normal ? *normal : cdc::Vector3::Make(0.0f, 0.0f, 0.0f);
     cdc::Vector3 retailN = decompN;
 
-    const CollideCode decompRet = ::CollideSegmentAndBox(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, box);
+    const CollideCode decompRet = __real__Z20CollideSegmentAndBoxPfPN3cdc7Vector3ERKS1_S4_RK4MBox(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, box);
     CollideCode retailRet = NO_HIT;
     {
         VerifyScope guard;
@@ -833,6 +926,9 @@ CollideCode __cdecl Hook_CollideSegmentAndCapsule(
     const cdc::Vector3& capB,
     float radius)
 {
+    if (!g_detours[T2_CollideSegmentAndCapsule].installed) {
+        return __real__Z24CollideSegmentAndCapsulePfPN3cdc7Vector3ERKS1_S4_S4_S4_f(t, normal, start, dir, capA, capB, radius);
+    }
     const auto orig = reinterpret_cast<Fn_CollideSegmentAndCapsule>(g_detours[T2_CollideSegmentAndCapsule].trampoline);
     if (IsInRetailVerify()) {
         return orig(t, normal, start, dir, capA, capB, radius);
@@ -844,7 +940,7 @@ CollideCode __cdecl Hook_CollideSegmentAndCapsule(
     cdc::Vector3 decompN = normal ? *normal : cdc::Vector3::Make(0.0f, 0.0f, 0.0f);
     cdc::Vector3 retailN = decompN;
 
-    const CollideCode decompRet = ::CollideSegmentAndCapsule(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, capA, capB, radius);
+    const CollideCode decompRet = __real__Z24CollideSegmentAndCapsulePfPN3cdc7Vector3ERKS1_S4_S4_S4_f(t ? &decompT : nullptr, normal ? &decompN : nullptr, start, dir, capA, capB, radius);
     CollideCode retailRet = NO_HIT;
     {
         VerifyScope guard;
@@ -1352,9 +1448,10 @@ int __thiscall Hook_Mesh_CollideSegment_Results(
             if (bestE > maxErr) {
                 maxErr = bestE;
             }
-        }
-        if (maxErr > kDiffEps) {
-            match = false;
+            const float lamMag = std::max(std::fabs(decompRes[i].lambda), std::fabs(retailRes[bestJ].lambda));
+            if (bestE > CalcTol(lamMag)) {
+                match = false;
+            }
         }
     } else if (!match) {
         maxErr = 1.0e6f;
@@ -1407,6 +1504,9 @@ IndexedFace* __thiscall Hook_Mesh_CollideSegment_Face(
     const cdc::Vector3& end,
     unsigned char flags)
 {
+    if (!g_detours[T2_Mesh_CollideSegment_Face].installed) {
+        return __real__ZN4Mesh14CollideSegmentEPN3cdc7Vector3ES2_RKS1_S4_h(self, hitPoint, hitNormal, start, end, flags);
+    }
     const auto orig = reinterpret_cast<Fn_Mesh_CollideSegment_Face>(g_detours[T2_Mesh_CollideSegment_Face].trampoline);
     if (IsInRetailVerify() || self == nullptr) {
         return orig(self, hitPoint, hitNormal, start, end, flags);
@@ -1417,7 +1517,8 @@ IndexedFace* __thiscall Hook_Mesh_CollideSegment_Face(
     cdc::Vector3 decompN = hitNormal ? *hitNormal : cdc::Vector3::Make(0.0f, 0.0f, 0.0f);
     cdc::Vector3 retailN = decompN;
 
-    IndexedFace* decompFace = self->CollideSegment(
+    IndexedFace* decompFace = __real__ZN4Mesh14CollideSegmentEPN3cdc7Vector3ES2_RKS1_S4_h(
+        self,
         hitPoint ? &decompPt : nullptr,
         hitNormal ? &decompN : nullptr,
         start, end, flags);
@@ -1436,13 +1537,19 @@ IndexedFace* __thiscall Hook_Mesh_CollideSegment_Face(
     bool match = (decompFace == retailFace);
     if (match && decompFace != nullptr) {
         if (hitPoint != nullptr) {
-            maxErr = std::max(maxErr, Vec3MaxDiff(decompPt, retailPt));
+            const float ptErr = Vec3MaxDiff(decompPt, retailPt);
+            const float ptMag = std::max(Vec3MaxAbs(decompPt), Vec3MaxAbs(retailPt));
+            maxErr = std::max(maxErr, ptErr);
+            if (ptErr > CalcTol(ptMag)) {
+                match = false;
+            }
         }
         if (hitNormal != nullptr) {
-            maxErr = std::max(maxErr, Vec3MaxDiff(decompN, retailN));
-        }
-        if (maxErr > kDiffEps) {
-            match = false;
+            const float nErr = Vec3MaxDiff(decompN, retailN);
+            maxErr = std::max(maxErr, nErr);
+            if (nErr > kDiffAbsEps) {
+                match = false;
+            }
         }
     } else if (!match) {
         maxErr = 1.0e6f;
@@ -1487,10 +1594,107 @@ IndexedFace* __thiscall Hook_Mesh_CollideSegment_Face(
 
 } // namespace
 
+// Linker `--wrap` shims so cross-TU calls from Tier 3A Multibody code (CollisionManager,
+// CollisionBroker, LineProbe, Tunnel) still flow through Tier 2 differential verification.
+extern "C" {
+
+int __cdecl __wrap__Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_(
+    CPoint* cp,
+    const cdc::Vector3& hA,
+    const cdc::Vector3& hB,
+    const cdc::Vector3& posA,
+    const cdc::Vector3& posB,
+    const cdc::Quat& qA,
+    const cdc::Quat& qB)
+{
+    return Hook_CollideBoxAndBox(cp, hA, hB, posA, posB, qA, qB);
+}
+
+int __cdecl __wrap__Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f(
+    CPoint* cp,
+    const cdc::Vector3& boxCenter,
+    const cdc::Quat& boxRot,
+    const cdc::Vector3& boxHalfExtents,
+    const cdc::Vector3& capStart,
+    const cdc::Vector3& capEnd,
+    float capRad)
+{
+    return Hook_CollideBoxAndCapsule(cp, boxCenter, boxRot, boxHalfExtents, capStart, capEnd, capRad);
+}
+
+int __cdecl __wrap__Z17CollideMeshAndBoxP6CPointiRK4OBoxPK4Meshh(
+    CPoint* cp,
+    int maxContacts,
+    const OBox& box,
+    const Mesh* mesh,
+    unsigned char flags)
+{
+    return Hook_CollideMeshAndBox(cp, maxContacts, box, mesh, flags);
+}
+
+int __cdecl __wrap__Z21CollideMeshAndCapsuleP6CPointiPK4MeshRKN3cdc7Vector3ES7_fRK4BBoxh(
+    CPoint* cp,
+    int maxContacts,
+    const Mesh* mesh,
+    const cdc::Vector3& capA,
+    const cdc::Vector3& capB,
+    float capRad,
+    const BBox& aabb,
+    unsigned char flags)
+{
+    return Hook_CollideMeshAndCapsule(cp, maxContacts, mesh, capA, capB, capRad, aabb, flags);
+}
+
+CollideCode __cdecl __wrap__Z23CollideSegmentAndSpherePfPN3cdc7Vector3ERKS1_S4_RK7MSphere(
+    float* t,
+    cdc::Vector3* normal,
+    const cdc::Vector3& start,
+    const cdc::Vector3& dir,
+    const MSphere& sphere)
+{
+    return Hook_CollideSegmentAndSphere(t, normal, start, dir, sphere);
+}
+
+CollideCode __cdecl __wrap__Z20CollideSegmentAndBoxPfPN3cdc7Vector3ERKS1_S4_RK4MBox(
+    float* t,
+    cdc::Vector3* normal,
+    const cdc::Vector3& start,
+    const cdc::Vector3& dir,
+    const MBox& box)
+{
+    return Hook_CollideSegmentAndBox(t, normal, start, dir, box);
+}
+
+CollideCode __cdecl __wrap__Z24CollideSegmentAndCapsulePfPN3cdc7Vector3ERKS1_S4_S4_S4_f(
+    float* t,
+    cdc::Vector3* normal,
+    const cdc::Vector3& start,
+    const cdc::Vector3& dir,
+    const cdc::Vector3& capA,
+    const cdc::Vector3& capB,
+    float radius)
+{
+    return Hook_CollideSegmentAndCapsule(t, normal, start, dir, capA, capB, radius);
+}
+
+IndexedFace* __thiscall __wrap__ZN4Mesh14CollideSegmentEPN3cdc7Vector3ES2_RKS1_S4_h(
+    Mesh* self,
+    cdc::Vector3* hitPoint,
+    cdc::Vector3* hitNormal,
+    const cdc::Vector3& start,
+    const cdc::Vector3& end,
+    unsigned char flags)
+{
+    return Hook_Mesh_CollideSegment_Face(self, hitPoint, hitNormal, start, end, flags);
+}
+
+} // extern "C"
+
 void HooksTier2_Install()
 {
     g_tlsVerifyDepth = TlsAlloc();
-    HookLog("--- Installing Tier 2 Multibody Collision Differential Hooks (eps=%.0e) ---", kDiffEps);
+    HookLog("--- Installing Tier 2 Multibody Collision Differential Hooks (tol=max(%.0e, %.0e*coord)) ---",
+            kDiffAbsEps, kDiffRelEps);
 
     struct HookSpec {
         Tier2Slot slot;

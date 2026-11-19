@@ -1,9 +1,11 @@
 #include "log.h"
 
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 
 #include "cdc/runtime/cdcMath/Math.h"
+#include "game/Multibody/collision/CollideBoxAndBox.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
 
@@ -43,6 +45,13 @@ void* getScratchAddr(int size)
     return reinterpret_cast<RetailFn>(0x004019C0)(size);
 }
 
+// 0x004019E0 (PDB: 0x00401A10 / ?getScratchLeft@@YAHXZ)
+int getScratchLeft()
+{
+    using RetailFn = int(__cdecl*)();
+    return reinterpret_cast<RetailFn>(0x004019E0)();
+}
+
 // 0x004019F0 (PDB: 0x00401A20 / ?popScratchAddr@@YAXH@Z)
 void popScratchAddr(int size)
 {
@@ -59,4 +68,41 @@ void MULTIBODY_PrintWarning(const char* fmt, ...)
     std::vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
     HookLog("MULTIBODY_PrintWarning: %s", buf);
+}
+
+// External diagnostics handler used by SweepAndPrune.cpp / MultibodySystem.cpp (0x00552E70)
+void MB_Warning(const char* fmt, ...)
+{
+    char buf[512];
+    va_list args;
+    va_start(args, fmt);
+    std::vsnprintf(buf, sizeof(buf), fmt, args);
+    va_end(args);
+    HookLog("MB_Warning: %s", buf);
+}
+
+// 0x004DEE60 (no-op `ret` in retail release build / ?DEBUG_DrawLine@@YAXHHHABVVector3@cdc@@0@Z)
+void DEBUG_DrawLine(
+    int /*r*/,
+    int /*g*/,
+    int /*b*/,
+    const cdc::Vector3& /*start*/,
+    const cdc::Vector3& /*end*/)
+{
+}
+
+// 0x005060A0 (PDB: 0x004FAD10 / ?ComputeSkewedBasis@@YAXPAVVector3@cdc@@0ABV12@@Z)
+// Retail uses an MSVC WPO/LTCG custom register convention (esi=n, edi=u, [ebp+8]=v),
+// so we reproduce its exact orthonormal basis construction here.
+void ComputeSkewedBasis(cdc::Vector3* u, cdc::Vector3* v, const cdc::Vector3& n)
+{
+    if (std::fabs(n.z) > 0.5f) {
+        *u = cdc::Vector3::Make(2.0f * n.z, n.z, -(2.0f * n.x + n.y), 0.0f);
+    } else if (std::fabs(n.y) > 0.5f) {
+        *u = cdc::Vector3::Make(n.y, -(2.0f * n.z + n.x), 2.0f * n.y, 0.0f);
+    } else {
+        *u = cdc::Vector3::Make(-(2.0f * n.y + n.z), 2.0f * n.x, n.x, 0.0f);
+    }
+    u->Normalize3();
+    cdc::Cross3(v, n, *u);
 }

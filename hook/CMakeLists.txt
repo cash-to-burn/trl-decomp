@@ -31,16 +31,38 @@ set(TRL_HOOK_TIER2_COLLISION_SRCS
     "${TRL_SRC_DIR}/game/Multibody/collision/Mesh.cpp"
 )
 
+# Tier 3A Multibody solver & broadphase translation units linked directly from src/
+set(TRL_HOOK_TIER3_MULTIBODY_SRCS
+    "${TRL_SRC_DIR}/game/Multibody/MultiBodySettings.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/Body.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/Buoyancy.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/CollisionBroker.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/CollisionManager.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/ContactCache.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/ContactJoint.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/Geometry.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/Joint.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/LineProbe.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/MassProperties.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/MultibodySystem.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/SweepAndPrune.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/SweptSphere.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/TimeStep.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/src/Tunnel.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
     log.cpp
     hooks_tier1.cpp
     hooks_tier2_collision.cpp
+    hooks_tier3_multibody.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
     ${TRL_HOOK_TIER2_COLLISION_SRCS}
+    ${TRL_HOOK_TIER3_MULTIBODY_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -65,6 +87,8 @@ target_compile_options(trl_hook_dll PRIVATE
     -Wextra
     -Werror
     -Wno-packed-not-aligned
+    -msse2
+    -mfpmath=sse
     -mstackrealign
     -ffunction-sections
     -fdata-sections
@@ -77,6 +101,23 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--enable-stdcall-fixup
     -Wl,--defsym,_g_gameTracker=0x010E52B0
     -Wl,--defsym,_MB_CurrentEntity=0x01116144
+    # Route cross-TU Tier 2 collision calls from Tier 3A through Tier 2 differential hooks
+    -Wl,--wrap=_Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_
+    -Wl,--wrap=_Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f
+    -Wl,--wrap=_Z17CollideMeshAndBoxP6CPointiRK4OBoxPK4Meshh
+    -Wl,--wrap=_Z21CollideMeshAndCapsuleP6CPointiPK4MeshRKN3cdc7Vector3ES7_fRK4BBoxh
+    -Wl,--wrap=_Z23CollideSegmentAndSpherePfPN3cdc7Vector3ERKS1_S4_RK7MSphere
+    -Wl,--wrap=_Z20CollideSegmentAndBoxPfPN3cdc7Vector3ERKS1_S4_RK4MBox
+    -Wl,--wrap=_Z24CollideSegmentAndCapsulePfPN3cdc7Vector3ERKS1_S4_S4_S4_f
+    -Wl,--wrap=_ZN4Mesh14CollideSegmentEPN3cdc7Vector3ES2_RKS1_S4_h
+    # Route cross-TU Tier 3A calls through Tier 3A hit-counting hooks
+    -Wl,--wrap=_ZN12ContactJoint3SetEP8BodyImplS1_PK7ContactiRKN3cdc7Vector3Ef
+    -Wl,--wrap=_ZNK12ContactJoint15ComputeJacobianEP18ContactJacobianRowPfS2_S2_S2_iPK17ContactStepParams
+    -Wl,--wrap=_ZNK9JointImpl15ComputeJacobianEP18ContactJacobianRowPfS2_S2_S2_iPK11JointParams
+    -Wl,--wrap=_ZN13SweepAndPrune7MoveBoxEP6SAPBoxRKN3cdc7Vector3ES5_
+    -Wl,--wrap=_ZN13SweepAndPrune8QueryBoxERKN3cdc7Vector3ES3_PPvi
+    -Wl,--wrap=_ZN13SweepAndPrune9LineProbeEPfPN3cdc7Vector3ERKS2_S5_jPFbS0_S3_S5_S5_PvS6_ES6_
+    -Wl,--wrap=_ZN15MultibodySystem19LineProbeGeometriesEP15LineProbeReportRKN3cdc7Vector3ES5_N13SweepAndPrune8TestAxesEPFbP8GeometryPvESA_
     -static-libgcc
     -static-libstdc++
 )
