@@ -142,12 +142,14 @@ inline bool BodyHasActiveWorldPinJoint(const BodyImpl* body)
 // 0x00505980 (PDB: 0x005075c0 / ?DoesJointTrumpCollision@@YA_NPBVBodyImpl@@0@Z)
 bool DoesJointTrumpCollision(const BodyImpl* b1, const BodyImpl* b2)
 {
-    if (b1 == nullptr || b2 == nullptr) {
+    const BodyImpl* iterBody = (b1 != nullptr) ? b1 : b2;
+    const BodyImpl* targetBody = (b1 != nullptr) ? b2 : b1;
+    if (iterBody == nullptr) {
         return false;
     }
 
-    for (const JointNode* node = b1->firstJoint; node != nullptr; node = node->next) {
-        if (node->otherBody == b2 && !(node->joint->flags & JointImpl::COLLIDE)) {
+    for (const JointNode* node = iterBody->firstJoint; node != nullptr; node = node->next) {
+        if (node->otherBody == targetBody && !(node->joint->flags & JointImpl::COLLIDE)) {
             return true;
         }
     }
@@ -293,7 +295,7 @@ int CollideGeometryAndMesh(
     }
 
     const int capacity = std::min(maxContacts, MAX_MESH_CONTACTS);
-    auto nearFcn = system->responseArray[geom->category][0].nearFcn;
+    auto nearFcn = system->responseArray[0][geom->category].nearFcn;
 
     MSphere sphere = {};
     cdc::Vector3 capA = cdc::Vector3::Make(0.0f, 0.0f, 0.0f, 0.0f);
@@ -426,7 +428,7 @@ void CollideMesh(MultibodySystemImpl* system)
 
             system->QueryContactCache(&contacts[numContacts], count);
 
-            auto contactFcn = system->responseArray[geom->category][0].contactFcn;
+            auto contactFcn = system->responseArray[0][geom->category].contactFcn;
             if (contactFcn == nullptr || contactFcn(&contacts[numContacts], count)) {
                 numContacts += count;
             } else if (system->drawContacts) {

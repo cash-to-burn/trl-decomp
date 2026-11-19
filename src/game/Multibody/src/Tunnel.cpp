@@ -54,7 +54,7 @@ bool MultibodySystemImpl::CheckTunnel(
     const cdc::Vector3 endPos = newPos + dir * radius;
 
     if ((geom->flags & 0x28u) != 0 && !DoesJointTrumpCollision(nullptr, geom->body)) {
-        bool (*nearFcn)(Mesh*, Geometry*, Geometry*) = responseArray[geom->category][0].nearFcn;
+        bool (*nearFcn)(Mesh*, Geometry*, Geometry*) = responseArray[0][geom->category].nearFcn;
         for (int i = 0; i < size.numMeshCollections; ++i) {
             const MeshCollection& coll = meshCollections[i];
             for (int j = 0; j < coll.numMeshes; ++j) {

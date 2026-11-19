@@ -80,7 +80,7 @@ inline bool ComputeShapeBounds(
         const cdc::Vector3 absZ = MultibodyCollision::AbsVector3(zAxis);
         const float padR = self->radius + 1.0f;
         const cdc::Vector3 padVec = cdc::Vector3::Make(padR, padR, padR, 0.0f);
-        const cdc::Vector3 halfSize = absZ * (0.5f * self->length) + padVec;
+        const cdc::Vector3 halfSize = absZ * (0.5f * self->length + 1.0f) + padVec;
         outLo = self->x - halfSize;
         outHi = self->x + halfSize;
         return true;
@@ -295,10 +295,11 @@ bool GeometryImpl::CheckTunnelRisk(const cdc::Vector3& pos, const cdc::Quat& rot
     }
 
     const cdc::Vector3 nextPos = pos + rot.Rotate(dx);
-    const cdc::Vector3 delta = nextPos - x;
-    const float distSq = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
-    const float thresh = 1.5f * radius;
-    return distSq > thresh * thresh;
+    const cdc::Vector3 scaledDelta = (nextPos - x) * 1.5f;
+    const float distSq = scaledDelta.x * scaledDelta.x +
+                         scaledDelta.y * scaledDelta.y +
+                         scaledDelta.z * scaledDelta.z;
+    return distSq > radius * radius;
 }
 
 // 0x00508b50 (PDB: 0x0050a620 / ?AddBuoyancyForce@Geometry@@QAEXABVVector3@cdc@@MM0MM@Z)

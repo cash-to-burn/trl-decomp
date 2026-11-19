@@ -11,7 +11,8 @@ extern void MULTIBODY_PrintWarning(const char* fmt, ...); // 0x00552e70 (PDB: 0x
 
 namespace {
 
-constexpr float kTwoPi = 6.283185307f;
+constexpr float kPi = 3.1415927410125732f;
+constexpr float kTwoPi = 6.2831854820251465f;
 constexpr float kWrapLimitThreshold = 2.984513f;
 constexpr float kAngularThickness = 0.035f;
 constexpr float kShoulderConeThickness = 0.01f;
@@ -219,6 +220,30 @@ inline float WrapAngleToLimits(float angle, float low, float high)
     return angle;
 }
 
+// 0x0050ce70 (PDB: 0x0050e960)
+inline float UnwrapAngle(float prevAngle, float rawAngle)
+{
+    float wrapped = static_cast<float>(std::fmod(static_cast<double>(prevAngle), static_cast<double>(kTwoPi)));
+    if (wrapped < -kPi) {
+        wrapped += kTwoPi;
+    } else if (wrapped > kPi) {
+        wrapped -= kTwoPi;
+    }
+
+    const float diff0 = rawAngle - wrapped;
+    const float diffPlus = diff0 + kTwoPi;
+    const float diffMinus = diff0 - kTwoPi;
+
+    float bestDiff = diff0;
+    if (std::fabs(diffPlus) < std::fabs(bestDiff)) {
+        bestDiff = diffPlus;
+    }
+    if (std::fabs(diffMinus) < std::fabs(bestDiff)) {
+        bestDiff = diffMinus;
+    }
+    return prevAngle + bestDiff;
+}
+
 inline void FireLimitCallback(
     const JointImpl* joint,
     float speed,
@@ -247,7 +272,8 @@ inline void UpdateAxisLimitState(
     float speed,
     int lambdaIndex,
     bool countRowOnActive,
-    bool keepMotorRow = true)
+    bool keepMotorRow = true,
+    bool zeroAllLambdasOnHit = false)
 {
     JointLimit& lim = joint->limit[limitIndex];
     lim.value = value;
@@ -257,7 +283,13 @@ inline void UpdateAxisLimitState(
 
     if (value <= lim.low) {
         if (lim.status == JointLimit::NOT_AT_LIMIT) {
-            joint->lambda[lambdaIndex] = 0.0f;
+            if (zeroAllLambdasOnHit) {
+                for (int k = 0; k < 6; ++k) {
+                    joint->lambda[k] = 0.0f;
+                }
+            } else {
+                joint->lambda[lambdaIndex] = 0.0f;
+            }
             FireLimitCallback(joint, speed, limitIndex, LimitReport::HIT_LOWER_LIMIT);
         }
         lim.status = JointLimit::AT_LOW_LIMIT;
@@ -266,7 +298,13 @@ inline void UpdateAxisLimitState(
         }
     } else if (value >= lim.high) {
         if (lim.status == JointLimit::NOT_AT_LIMIT) {
-            joint->lambda[lambdaIndex] = 0.0f;
+            if (zeroAllLambdasOnHit) {
+                for (int k = 0; k < 6; ++k) {
+                    joint->lambda[k] = 0.0f;
+                }
+            } else {
+                joint->lambda[lambdaIndex] = 0.0f;
+            }
             FireLimitCallback(joint, speed, limitIndex, LimitReport::HIT_UPPER_LIMIT);
         }
         lim.status = JointLimit::AT_HIGH_LIMIT;
@@ -275,6 +313,7 @@ inline void UpdateAxisLimitState(
         }
     } else {
         lim.status = JointLimit::NOT_AT_LIMIT;
+        joint->lambda[lambdaIndex] = 0.0f;
     }
 }
 
@@ -336,15 +375,21 @@ inline int ComputeAxisHelper(
         return 0;
     }
 
+    const JointLimit& lim = joint->limit[idx];
+    const JointMotor& mot = joint->motor[idx];
+    const float thickness = isLinear ? params.linearThickness : params.angularThickness;
+
+    if (hasLimit && !hasMotor &&
+        lim.status != JointLimit::AT_LOW_LIMIT &&
+        lim.status != JointLimit::AT_HIGH_LIMIT) {
+        return 0;
+    }
+
     if (isLinear) {
         WriteLinearRow(*row, params.axis, joint->body1, params.r1, params.r2);
     } else {
         WriteAngularRow(*row, params.axis, joint->body1);
     }
-
-    const JointLimit& lim = joint->limit[idx];
-    const JointMotor& mot = joint->motor[idx];
-    const float thickness = isLinear ? params.linearThickness : params.angularThickness;
 
     if (hasLimit && hasMotor) {
         float loBound = lim.low;
@@ -1021,10 +1066,10 @@ float JointImpl::ComputePlanarAngleSpeed() const
 // 0x0050ae10 (PDB: 0x0050c840 / ?ComputeUniversalAngle1@JointImpl@@QBEMXZ)
 float JointImpl::ComputeUniversalAngle1() const
 {
-    cdc::Vector3 x1, x2;
-    GetWorldAxes12(body1, body2, bx1, bx2, x1, x2);
+    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
     const cdc::Vector3 z1 = (body1 != nullptr) ? body1->q.Rotate(bz1) : bz1;
-    return std::atan2(cdc::Dot3(z1, x2), cdc::Dot3(x1, x2));
+    const cdc::Vector3 z2 = body2->q.Rotate(bz2);
+    return std::atan2(cdc::Dot3(z2, x1), cdc::Dot3(z2, z1));
 }
 
 // 0x0050af40 (PDB: 0x0050c970 / ?ComputeUniversalAngle2@JointImpl@@QBEMXZ)
@@ -1062,19 +1107,16 @@ float JointImpl::ComputeSwingTranslation() const
 // 0x0050a990 (PDB: 0x0050cc00 / ?ComputeSwingAngle1@JointImpl@@QBEMXZ)
 float JointImpl::ComputeSwingAngle1() const
 {
-    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
-    const cdc::Vector3 z1 = (body1 != nullptr) ? body1->q.Rotate(bz1) : bz1;
-    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
-    return std::atan2(cdc::Dot3(x2, y1), cdc::Dot3(x2, z1));
+    return ComputeRevoluteAngle();
 }
 
 // 0x0050b260 (PDB: 0x0050cd30 / ?ComputeSwingAngle2@JointImpl@@QBEMXZ)
 float JointImpl::ComputeSwingAngle2() const
 {
-    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
     const cdc::Vector3 z1 = (body1 != nullptr) ? body1->q.Rotate(bz1) : bz1;
     const cdc::Vector3 y2 = body2->q.Rotate(by2);
-    return std::atan2(-cdc::Dot3(y2, y1), cdc::Dot3(y2, z1));
+    const cdc::Vector3 z2 = body2->q.Rotate(bz2);
+    return std::atan2(cdc::Dot3(z1, y2), cdc::Dot3(z1, z2));
 }
 
 // 0x0050b350 (PDB: 0x0050ce20 / ?ComputeSwingTranslationSpeed@JointImpl@@QBEMXZ)
@@ -1089,15 +1131,17 @@ float JointImpl::ComputeSwingTranslationSpeed() const
 // 0x0050b470 (PDB: 0x0050cf40 / ?ComputeSwingAngleSpeed1@JointImpl@@QBEMXZ)
 float JointImpl::ComputeSwingAngleSpeed1() const
 {
-    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
+    const cdc::Vector3 z1 = (body1 != nullptr) ? body1->q.Rotate(bz1) : bz1;
     const cdc::Vector3 w = (body1 != nullptr) ? (body2->omega - body1->omega) : body2->omega;
-    return cdc::Dot3(w, x1);
+    return cdc::Dot3(w, z1);
 }
 
 // 0x0050b500 (PDB: 0x0050cfd0 / ?ComputeSwingAngleSpeed2@JointImpl@@QBEMXZ)
 float JointImpl::ComputeSwingAngleSpeed2() const
 {
-    return ComputeRevoluteAngleSpeed();
+    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
+    const cdc::Vector3 w = (body1 != nullptr) ? (body2->omega - body1->omega) : body2->omega;
+    return cdc::Dot3(w, x2);
 }
 
 // 0x0050b590 (PDB: 0x0050d060 / ?ComputeCartesianTranslation@JointImpl@@QBE?AVVector3@cdc@@XZ)
@@ -1952,6 +1996,7 @@ void JointImpl::ComputePulley(
 
     const float totalLen = ratio * len1 + len2;
     if (std::fabs(totalLen - kPulleyEps) < 1e-6f) {
+        u1 = cdc::Vector3::Make(1.0f, 0.0f, 0.0f);
         u2 = cdc::Vector3::Make(1.0f, 0.0f, 0.0f);
     }
 
@@ -1984,7 +2029,7 @@ void JointImpl::ComputeUniversal(
     const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
     const cdc::Vector3 z2 = body2->q.Rotate(bz2);
     cdc::Vector3 crossAxis;
-    cdc::Cross3(&crossAxis, y1, z2);
+    cdc::Cross3(&crossAxis, z2, y1);
     WriteAngularRow(J[rowIndex + 3], crossAxis, body1);
     err[rowIndex + 3] = cdc::Dot3(y1, z2);
     vel[rowIndex + 3] = 0.0f;
@@ -2026,9 +2071,9 @@ void JointImpl::ComputeSwing(
     const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
     const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
     const cdc::Vector3 z1 = (body1 != nullptr) ? body1->q.Rotate(bz1) : bz1;
-    const cdc::Vector3 z2 = body2->q.Rotate(bz2);
+    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
 
-    const cdc::Vector3 r1AtP2 = (body1 != nullptr) ? (p2 - body1->x) : ZeroVec();
+    const cdc::Vector3 r1AtP2 = (body1 != nullptr) ? (p2 - body1->x) : p2;
     const cdc::Vector3 diff = p2 - p1;
     WriteLinearRow(J[rowIndex + 0], x1, body1, r1AtP2, r2);
     WriteLinearRow(J[rowIndex + 1], y1, body1, r1AtP2, r2);
@@ -2036,9 +2081,9 @@ void JointImpl::ComputeSwing(
     err[rowIndex + 1] = cdc::Dot3(diff, y1);
 
     cdc::Vector3 ortho;
-    cdc::Cross3(&ortho, x1, z2);
+    cdc::Cross3(&ortho, x2, z1);
     WriteAngularRow(J[rowIndex + 2], ortho, body1);
-    err[rowIndex + 2] = cdc::Dot3(x1, z2);
+    err[rowIndex + 2] = cdc::Dot3(x2, z1);
 
     for (int k = 0; k < 3; ++k) {
         vel[rowIndex + k] = 0.0f;
@@ -2059,11 +2104,11 @@ void JointImpl::ComputeSwing(
         ap.index = 0;
         nextRow += ComputeLinearAxis(&J[nextRow], &err[nextRow], &vel[nextRow], &lo[nextRow], &hi[nextRow], ap);
 
-        ap.axis = x1;
+        ap.axis = z1;
         ap.index = 1;
         nextRow += ComputeAngularAxis(&J[nextRow], &err[nextRow], &vel[nextRow], &lo[nextRow], &hi[nextRow], ap);
 
-        ap.axis = z2;
+        ap.axis = x2;
         ap.index = 2;
         ComputeAngularAxis(&J[nextRow], &err[nextRow], &vel[nextRow], &lo[nextRow], &hi[nextRow], ap);
     }
@@ -2082,22 +2127,22 @@ void JointImpl::ComputeCartesian(
     cdc::Vector3 r1, r2, p1, p2;
     GetWorldAnchors(*this, r1, r2, p1, p2);
 
-    cdc::Vector3 x1, y1, z1, x2, y2, z2;
-    GetWorldAxes12(body1, body2, bx1, bx2, x1, x2);
-    GetWorldAxes12(body1, body2, by1, by2, y1, y2);
-    GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
+    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
+    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
+    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
+    const cdc::Vector3 z2 = body2->q.Rotate(bz2);
 
     cdc::Vector3 w0, w1, w2;
-    cdc::Cross3(&w0, y2, z1);
-    cdc::Cross3(&w1, x2, z1);
-    cdc::Cross3(&w2, y2, x1);
+    cdc::Cross3(&w0, z2, x1);
+    cdc::Cross3(&w1, z2, y1);
+    cdc::Cross3(&w2, x2, y1);
     WriteAngularRow(J[rowIndex + 0], w0, body1);
     WriteAngularRow(J[rowIndex + 1], w1, body1);
     WriteAngularRow(J[rowIndex + 2], w2, body1);
 
-    err[rowIndex + 0] = cdc::Dot3(y2, z1);
-    err[rowIndex + 1] = cdc::Dot3(x2, z1);
-    err[rowIndex + 2] = cdc::Dot3(y2, x1);
+    err[rowIndex + 0] = cdc::Dot3(z2, x1);
+    err[rowIndex + 1] = cdc::Dot3(z2, y1);
+    err[rowIndex + 2] = cdc::Dot3(x2, y1);
     for (int k = 0; k < 3; ++k) {
         vel[rowIndex + k] = 0.0f;
         lo[rowIndex + k] = -FLT_MAX;
@@ -2107,11 +2152,11 @@ void JointImpl::ComputeCartesian(
     if (numRows > 3) {
         int nextRow = rowIndex + 3;
         JointAxisParams ap;
-        ap.r1 = (body1 != nullptr) ? (p2 - body1->x) : ZeroVec();
+        ap.r1 = (body1 != nullptr) ? r1 : anchor1;
         ap.r2 = r2;
         ap.invBeta = params->invBeta;
         ap.angularThickness = kAngularThickness;
-        ap.linearThickness = 0.0f;
+        ap.linearThickness = params->thickness;
 
         const cdc::Vector3 axes[3] = {
             cdc::Vector3::Make(1.0f, 0.0f, 0.0f),
@@ -2140,22 +2185,22 @@ void JointImpl::ComputeWeld(
     GetWorldAnchors(*this, r1, r2, p1, p2);
     WriteTranslationRows3(J, err, vel, lo, hi, rowIndex, body1, r1, r2, p1, p2);
 
-    cdc::Vector3 x1, y1, z1, x2, y2, z2;
-    GetWorldAxes12(body1, body2, bx1, bx2, x1, x2);
-    GetWorldAxes12(body1, body2, by1, by2, y1, y2);
-    GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
+    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
+    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
+    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
+    const cdc::Vector3 z2 = body2->q.Rotate(bz2);
 
     cdc::Vector3 w3, w4, w5;
-    cdc::Cross3(&w3, y2, z1);
-    cdc::Cross3(&w4, x2, z1);
-    cdc::Cross3(&w5, y2, x1);
+    cdc::Cross3(&w3, z2, x1);
+    cdc::Cross3(&w4, z2, y1);
+    cdc::Cross3(&w5, x2, y1);
     WriteAngularRow(J[rowIndex + 3], w3, body1);
     WriteAngularRow(J[rowIndex + 4], w4, body1);
     WriteAngularRow(J[rowIndex + 5], w5, body1);
 
-    err[rowIndex + 3] = cdc::Dot3(y2, z1);
-    err[rowIndex + 4] = cdc::Dot3(x2, z1);
-    err[rowIndex + 5] = cdc::Dot3(y2, x1);
+    err[rowIndex + 3] = cdc::Dot3(z2, x1);
+    err[rowIndex + 4] = cdc::Dot3(z2, y1);
+    err[rowIndex + 5] = cdc::Dot3(x2, y1);
     for (int k = 3; k < 6; ++k) {
         vel[rowIndex + k] = 0.0f;
         lo[rowIndex + k] = -FLT_MAX;
@@ -2264,21 +2309,24 @@ void JointImpl::ComputeWheel2(
     const JointParams* params) const
 {
     const cdc::Vector3 r1 = (body1 != nullptr) ? (anchor1 - body1->x) : ZeroVec();
-    const cdc::Vector3 r2 = anchor2 - body2->x;
+    const cdc::Vector3 r2 = anchor1 - body2->x;
 
     WriteLinearRow(J[rowIndex + 0], bx2, body1, r1, r2);
     WriteLinearRow(J[rowIndex + 1], by2, body1, r1, r2);
     WriteLinearRow(J[rowIndex + 2], bz2, body1, r1, r2);
 
+    const float maxF0 = motor[0].maxForce * lambda[2];
+    const float maxF1 = motor[1].maxForce * lambda[2];
+
     err[rowIndex + 0] = 0.0f;
     vel[rowIndex + 0] = 0.0f;
-    lo[rowIndex + 0] = -motor[0].maxForce;
-    hi[rowIndex + 0] = motor[0].maxForce;
+    lo[rowIndex + 0] = -maxF0;
+    hi[rowIndex + 0] = maxF0;
 
     err[rowIndex + 1] = 0.0f;
     vel[rowIndex + 1] = 0.0f;
-    lo[rowIndex + 1] = -motor[1].maxForce;
-    hi[rowIndex + 1] = motor[1].maxForce;
+    lo[rowIndex + 1] = -maxF1;
+    hi[rowIndex + 1] = maxF1;
 
     const float erp = linkCoord1 / (linkCoord1 * params->dt + linkCoord2);
     const float suspErr = 4.0f * params->thickness + length;
@@ -2302,7 +2350,7 @@ void JointImpl::ComputeConicalLimit(
     GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
     if (limit[0].status == JointLimit::AT_LOW_LIMIT) {
         cdc::Vector3 axis;
-        cdc::Cross3(&axis, z1, z2);
+        cdc::Cross3(&axis, z2, z1);
         WriteAngularRow(J[rowIndex], axis, body1);
         err[rowIndex] = limit[0].value - limit[0].low + kShoulderConeThickness;
         vel[rowIndex] = 0.0f;
@@ -2357,7 +2405,7 @@ void JointImpl::ComputeSpline(
         WriteLinearRow(J[rowIndex + 1], u, nullptr, ZeroVec(), r2);
         WriteLinearRow(J[rowIndex + 2], v, nullptr, ZeroVec(), r2);
 
-        err[rowIndex + 0] = 0.0f;
+        err[rowIndex + 0] = cdc::Dot3(posErr, dir);
         vel[rowIndex + 0] = sjp.speed;
         lo[rowIndex + 0] = sjp.minMotorForce;
         hi[rowIndex + 0] = sjp.maxMotorForce;
@@ -2373,28 +2421,28 @@ void JointImpl::ComputeSpline(
     } else {
         WriteTranslationRows3(J, err, vel, lo, hi, rowIndex, nullptr, ZeroVec(), r2, sjp.position, p2);
         for (int k = 0; k < 3; ++k) {
-            lo[rowIndex + k] = -sjp.maxTorque;
-            hi[rowIndex + k] = sjp.maxTorque;
+            lo[rowIndex + k] = -sjp.maxLateralForce;
+            hi[rowIndex + k] = sjp.maxLateralForce;
         }
     }
 
-    cdc::Quat dq = sjp.quaternion * (~body2->q);
-    if (dq.w < 0.0f) {
-        dq.x = -dq.x;
-        dq.y = -dq.y;
-        dq.z = -dq.z;
-        dq.w = -dq.w;
-    }
+    const cdc::Vector3 x1 = sjp.quaternion.Rotate(cdc::Vector3::Make(1.0f, 0.0f, 0.0f));
+    const cdc::Vector3 y1 = sjp.quaternion.Rotate(cdc::Vector3::Make(0.0f, 1.0f, 0.0f));
+    const cdc::Vector3 x2 = body2->q.Rotate(cdc::Vector3::Make(1.0f, 0.0f, 0.0f));
+    const cdc::Vector3 z2 = body2->q.Rotate(cdc::Vector3::Make(0.0f, 0.0f, 1.0f));
 
-    const cdc::Vector3 axes[3] = {
-        cdc::Vector3::Make(1.0f, 0.0f, 0.0f),
-        cdc::Vector3::Make(0.0f, 1.0f, 0.0f),
-        cdc::Vector3::Make(0.0f, 0.0f, 1.0f)
-    };
-    const float errs[3] = {-dq.x * 2.0f, -dq.y * 2.0f, -dq.z * 2.0f};
+    cdc::Vector3 w3, w4, w5;
+    cdc::Cross3(&w3, z2, x1);
+    cdc::Cross3(&w4, z2, y1);
+    cdc::Cross3(&w5, x2, y1);
+    WriteAngularRow(J[rowIndex + 3], w3, nullptr);
+    WriteAngularRow(J[rowIndex + 4], w4, nullptr);
+    WriteAngularRow(J[rowIndex + 5], w5, nullptr);
+
+    err[rowIndex + 3] = cdc::Dot3(z2, x1);
+    err[rowIndex + 4] = cdc::Dot3(z2, y1);
+    err[rowIndex + 5] = cdc::Dot3(x2, y1);
     for (int i = 0; i < 3; ++i) {
-        WriteAngularRow(J[rowIndex + 3 + i], axes[i], nullptr);
-        err[rowIndex + 3 + i] = errs[i];
         vel[rowIndex + 3 + i] = 0.0f;
         lo[rowIndex + 3 + i] = -sjp.maxTorque;
         hi[rowIndex + 3 + i] = sjp.maxTorque;
@@ -2415,17 +2463,17 @@ void JointImpl::ComputeShoulder(
     GetWorldAnchors(*this, r1, r2, p1, p2);
     WriteTranslationRows3(J, err, vel, lo, hi, rowIndex, body1, r1, r2, p1, p2);
 
-    cdc::Vector3 x1, y1, z1, x2, y2, z2;
-    GetWorldAxes12(body1, body2, bx1, bx2, x1, x2);
-    GetWorldAxes12(body1, body2, by1, by2, y1, y2);
+    cdc::Vector3 z1, z2;
     GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
 
     cdc::Vector3 coneAxis;
-    cdc::Cross3(&coneAxis, z1, z2);
+    cdc::Vector3 orthoAxis;
+    cdc::Cross3(&coneAxis, z2, z1);
     if (coneAxis.IsZero3()) {
-        coneAxis = x1;
+        ComputeBasis(&coneAxis, &orthoAxis, z2);
     } else {
         coneAxis.Normalize3();
+        cdc::Cross3(&orthoAxis, z2, coneAxis);
     }
 
     WriteAngularRow(J[rowIndex + 3], coneAxis, body1);
@@ -2459,9 +2507,6 @@ void JointImpl::ComputeShoulder(
         hi[rowIndex + 4] = motor[0].maxForce;
     }
 
-    cdc::Vector3 orthoAxis;
-    cdc::Cross3(&orthoAxis, coneAxis, z2);
-    orthoAxis.Normalize3();
     WriteAngularRow(J[rowIndex + 5], orthoAxis, body1);
     err[rowIndex + 5] = 0.0f;
     vel[rowIndex + 5] = 0.0f;
@@ -2476,10 +2521,7 @@ void JointImpl::ComputeShoulderLimits(const JointParams* /*params*/)
     GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
     const float dotZ = cdc::Dot3(z1, z2);
     limit[0].value = dotZ;
-    if (dotZ <= limit[0].low) {
-        if (limit[0].status == JointLimit::NOT_AT_LIMIT) {
-            lambda[3] = 0.0f;
-        }
+    if (std::fabs(dotZ) < 0.99f && dotZ <= limit[0].low) {
         limit[0].status = JointLimit::AT_LOW_LIMIT;
     } else {
         limit[0].status = JointLimit::NOT_AT_LIMIT;
@@ -2489,7 +2531,14 @@ void JointImpl::ComputeShoulderLimits(const JointParams* /*params*/)
     const cdc::Vector3 x2 = body2->q.Rotate(bx2);
     const cdc::Vector3 y2 = body2->q.Rotate(by2);
     const float twist = std::atan2(-cdc::Dot3(x1, y2), cdc::Dot3(x1, x2));
-    UpdateAxisLimitState(this, 1, twist, ComputeRevoluteAngleSpeed(), 4, false, false);
+    limit[1].value = twist;
+    if (twist <= limit[1].low) {
+        limit[1].status = JointLimit::AT_LOW_LIMIT;
+    } else if (twist >= limit[1].high) {
+        limit[1].status = JointLimit::AT_HIGH_LIMIT;
+    } else {
+        limit[1].status = JointLimit::NOT_AT_LIMIT;
+    }
 }
 
 // 0x00513780 (PDB: 0x00515270 / ?ComputeLimits@JointImpl@@QAEXPBUJointParams@@@Z)
@@ -2511,7 +2560,7 @@ void JointImpl::ComputeLimits(const JointParams* params)
 
     case Joint::PrismaticJoint:
         if ((flags & LIMIT1) != 0) {
-            UpdateAxisLimitState(this, 0, ComputePrismaticTranslation(), ComputePrismaticTranslationSpeed(), 5, true);
+            UpdateAxisLimitState(this, 0, ComputePrismaticTranslation(), ComputePrismaticTranslationSpeed(), 5, true, true, true);
         }
         break;
 
@@ -2523,8 +2572,7 @@ void JointImpl::ComputeLimits(const JointParams* params)
             UpdateAxisLimitState(this, 1, ComputePlanarTranslation2(), ComputePlanarTranslationSpeed2(), 4, true);
         }
         if ((flags & LIMIT3) != 0) {
-            const float angle = WrapAngleToLimits(ComputeRevoluteAngle(), limit[2].low, limit[2].high);
-            UpdateAxisLimitState(this, 2, angle, ComputeRevoluteAngleSpeed(), 5, true);
+            UpdateAxisLimitState(this, 2, ComputeRevoluteAngle(), ComputePlanarAngleSpeed(), 5, true);
         }
         break;
     }
@@ -2543,26 +2591,43 @@ void JointImpl::ComputeLimits(const JointParams* params)
             UpdateAxisLimitState(this, 0, ComputeSwingTranslation(), ComputeSwingTranslationSpeed(), 3, true);
         }
         if ((flags & LIMIT2) != 0) {
-            const float a1 = WrapAngleToLimits(ComputeSwingAngle1(), limit[1].low, limit[1].high);
-            UpdateAxisLimitState(this, 1, a1, ComputeSwingAngleSpeed1(), 4, true);
+            UpdateAxisLimitState(this, 1, ComputeSwingAngle1(), ComputeSwingAngleSpeed1(), 4, true);
         }
         if ((flags & LIMIT3) != 0) {
-            UpdateAxisLimitState(this, 2, ComputeSwingAngle2(), ComputeRevoluteAngleSpeed(), 5, true);
+            UpdateAxisLimitState(this, 2, ComputeSwingAngle2(), ComputeSwingAngleSpeed2(), 5, true);
         }
         break;
     }
 
     case Joint::CartesianJoint: {
-        const cdc::Vector3 t = ComputeCartesianTranslation();
-        const cdc::Vector3 v = ComputeCartesianTranslationSpeed();
-        if ((flags & LIMIT1) != 0) {
-            UpdateAxisLimitState(this, 0, t.x, v.x, 3, true);
+        if ((flags & (LIMIT1 | LIMIT2 | LIMIT3)) != 0) {
+            const cdc::Vector3 t = ComputeCartesianTranslation();
+            const cdc::Vector3 v = ((flags & HAS_LIMIT_LISTENER) != 0)
+                ? ComputeCartesianTranslationSpeed()
+                : ZeroVec();
+            if ((flags & LIMIT1) != 0) {
+                UpdateAxisLimitState(this, 0, t.x, v.x, 3, true, true, true);
+            }
+            if ((flags & LIMIT2) != 0) {
+                UpdateAxisLimitState(this, 1, t.y, v.y, 4, true, true, true);
+            }
+            if ((flags & LIMIT3) != 0) {
+                UpdateAxisLimitState(this, 2, t.z, v.z, 5, true, true, true);
+            }
         }
-        if ((flags & LIMIT2) != 0) {
-            UpdateAxisLimitState(this, 1, t.y, v.y, 4, true);
+        break;
+    }
+
+    case Joint::LinkJoint: {
+        if ((flags & LINK_ROT1) != 0) {
+            const cdc::Vector3 z1 = body1->q.Rotate(bz1);
+            linkCoord1 += cdc::Dot3(body1->omega, z1) * params->dt;
+            linkCoord1 = UnwrapAngle(linkCoord1, linkChild1->ComputeRevoluteAngle());
         }
-        if ((flags & LIMIT3) != 0) {
-            UpdateAxisLimitState(this, 2, t.z, v.z, 5, true);
+        if ((flags & LINK_ROT2) != 0) {
+            const cdc::Vector3 z2 = body2->q.Rotate(bz2);
+            linkCoord2 += cdc::Dot3(body2->omega, z2) * params->dt;
+            linkCoord2 = UnwrapAngle(linkCoord2, linkChild2->ComputeRevoluteAngle());
         }
         break;
     }
@@ -2576,12 +2641,14 @@ void JointImpl::ComputeLimits(const JointParams* params)
         GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
         const float dotZ = cdc::Dot3(z1, z2);
         limit[0].value = dotZ;
-        if (dotZ <= limit[0].low) {
+        if (std::fabs(dotZ) < 0.95f && dotZ <= limit[0].low) {
             if (limit[0].status == JointLimit::NOT_AT_LIMIT) {
+                lambda[0] = 0.0f;
                 const cdc::Vector3 w = (body1 != nullptr) ? (body2->omega - body1->omega) : body2->omega;
                 cdc::Vector3 axis;
-                cdc::Cross3(&axis, z1, z2);
-                FireLimitCallback(this, cdc::Dot3(axis, w), 0, LimitReport::HIT_LOWER_LIMIT);
+                cdc::Cross3(&axis, z2, z1);
+                axis.Normalize3();
+                FireLimitCallback(this, cdc::Dot3(w, axis), 0, LimitReport::HIT_UPPER_LIMIT);
             }
             limit[0].status = JointLimit::AT_LOW_LIMIT;
             numRows = 1;

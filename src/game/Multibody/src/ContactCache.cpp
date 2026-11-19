@@ -12,7 +12,7 @@ void ContactPair::FitForces(Contact* contacts, unsigned int numContacts, float t
         for (ContactEntry* entry = entries; entry != nullptr; entry = entry->next) {
             if (!entry->used) {
                 const float distSq = (contacts[i].cp.position - entry->position).Len3Squared();
-                if (distSq <= bestDistSq) {
+                if (distSq < bestDistSq) {
                     bestDistSq = distSq;
                     bestEntry = entry;
                 }

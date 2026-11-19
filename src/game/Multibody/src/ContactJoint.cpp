@@ -126,8 +126,6 @@ void ContactJoint::Set(
         const float scaled = lambdaSum * frictionForceScale;
         const float maxMu = 4.0f * friction;
         friction = scaled < maxMu ? scaled : maxMu;
-    } else {
-        friction = 0.0f;
     }
 
     if (friction == 0.0f) {
