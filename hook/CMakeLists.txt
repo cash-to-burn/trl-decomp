@@ -15,14 +15,32 @@ set(TRL_HOOK_TIER1_SRCS
     "${TRL_SRC_DIR}/game/Multibody/collision/CollideSphere.cpp"
 )
 
+# Tier 2 Multibody collision translation units linked directly from src/
+set(TRL_HOOK_TIER2_COLLISION_SRCS
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideBoxAndBox.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideBoxAndCapsule.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideCapsule.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideMesh.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollidePlane.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideSegment.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideSweptSphere.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideTriAndBox.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideTriAndCapsule.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideTriAndSphere.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/CollideUtils.cpp"
+    "${TRL_SRC_DIR}/game/Multibody/collision/Mesh.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
     log.cpp
     hooks_tier1.cpp
+    hooks_tier2_collision.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
+    ${TRL_HOOK_TIER2_COLLISION_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -58,6 +76,7 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--gc-sections
     -Wl,--enable-stdcall-fixup
     -Wl,--defsym,_g_gameTracker=0x010E52B0
+    -Wl,--defsym,_MB_CurrentEntity=0x01116144
     -static-libgcc
     -static-libstdc++
 )
