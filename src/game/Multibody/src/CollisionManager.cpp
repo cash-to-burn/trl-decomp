@@ -130,7 +130,7 @@ inline int ReduceClusterContacts(
 inline bool BodyHasActiveWorldPinJoint(const BodyImpl* body)
 {
     for (const JointNode* node = body->firstJoint; node != nullptr; node = node->next) {
-        if (node->otherBody == nullptr && !(node->joint->flags & JointImpl::FLAG_DISABLED)) {
+        if (node->otherBody == nullptr && !(node->joint->flags & JointImpl::COLLIDE)) {
             return true;
         }
     }
@@ -147,9 +147,7 @@ bool DoesJointTrumpCollision(const BodyImpl* b1, const BodyImpl* b2)
     }
 
     for (const JointNode* node = b1->firstJoint; node != nullptr; node = node->next) {
-        if (node->otherBody == b2 &&
-            !(node->joint->flags & JointImpl::FLAG_DISABLED) &&
-            (node->joint->flags & JointImpl::FLAG_NO_COLLIDE)) {
+        if (node->otherBody == b2 && !(node->joint->flags & JointImpl::COLLIDE)) {
             return true;
         }
     }
@@ -202,11 +200,11 @@ int ClusterContacts(
 void InitColliderArray()
 {
     sColliders[Geometry::Box][Geometry::Box] = { CollideBoxAndBoxWrapper, false };
-    sColliders[Geometry::Box][Geometry::Capsule] = { CollideCapsuleAndBoxWrapper, true };
+    sColliders[Geometry::Box][Geometry::Capsule] = { CollideCapsuleAndBoxWrapper, false };
     sColliders[Geometry::Box][Geometry::Plane] = { CollideBoxAndPlaneWrapper, false };
     sColliders[Geometry::Box][Geometry::Sphere] = { CollideSphereAndBoxWrapper, true };
 
-    sColliders[Geometry::Capsule][Geometry::Box] = { CollideCapsuleAndBoxWrapper, false };
+    sColliders[Geometry::Capsule][Geometry::Box] = { CollideCapsuleAndBoxWrapper, true };
     sColliders[Geometry::Capsule][Geometry::Capsule] = { CollideCapsuleAndCapsuleWrapper, false };
     sColliders[Geometry::Capsule][Geometry::Plane] = { CollideCapsuleAndPlaneWrapper, false };
     sColliders[Geometry::Capsule][Geometry::Sphere] = { CollideCapsuleAndSphereWrapper, false };

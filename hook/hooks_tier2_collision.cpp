@@ -181,17 +181,35 @@ inline bool IsMilestone(LONG count)
     return count == 1000 || count == 100000 || count == 1000000;
 }
 
-inline float Vec3MaxDiff(const cdc::Vector3& a, const cdc::Vector3& b)
+inline bool FloatWithinTol(float a, float b, float tol, float* outErr)
 {
-    const float dx = std::fabs(a.x - b.x);
-    const float dy = std::fabs(a.y - b.y);
-    const float dz = std::fabs(a.z - b.z);
-    return std::max(dx, std::max(dy, dz));
+    if (std::isnan(a) && std::isnan(b)) {
+        *outErr = 0.0f;
+        return true;
+    }
+    const float diff = std::fabs(a - b);
+    *outErr = diff;
+    return diff <= tol;
+}
+
+inline bool Vec3WithinTol(const cdc::Vector3& a, const cdc::Vector3& b, float tol, float* outMaxErr)
+{
+    float ex = 0.0f;
+    float ey = 0.0f;
+    float ez = 0.0f;
+    const bool okX = FloatWithinTol(a.x, b.x, tol, &ex);
+    const bool okY = FloatWithinTol(a.y, b.y, tol, &ey);
+    const bool okZ = FloatWithinTol(a.z, b.z, tol, &ez);
+    *outMaxErr = std::max(ex, std::max(ey, ez));
+    return okX && okY && okZ;
 }
 
 inline float Vec3MaxAbs(const cdc::Vector3& v)
 {
-    return std::max(std::fabs(v.x), std::max(std::fabs(v.y), std::fabs(v.z)));
+    const float ax = std::isfinite(v.x) ? std::fabs(v.x) : 0.0f;
+    const float ay = std::isfinite(v.y) ? std::fabs(v.y) : 0.0f;
+    const float az = std::isfinite(v.z) ? std::fabs(v.z) : 0.0f;
+    return std::max(ax, std::max(ay, az));
 }
 
 inline bool CompareContact(const CPoint& a, const CPoint& b, bool checkFaceIndex, float* outRawErr)
@@ -200,14 +218,17 @@ inline bool CompareContact(const CPoint& a, const CPoint& b, bool checkFaceIndex
         *outRawErr = 1.0e6f;
         return false;
     }
-    const float posErr = Vec3MaxDiff(a.position, b.position);
-    const float normErr = Vec3MaxDiff(a.normal, b.normal);
-    const float sepErr = std::fabs(a.separation - b.separation);
-    *outRawErr = std::max(posErr, std::max(normErr, sepErr));
-
     const float maxCoord = std::max(Vec3MaxAbs(a.position), Vec3MaxAbs(b.position));
     const float coordTol = CalcTol(maxCoord);
-    return (posErr <= coordTol) && (sepErr <= coordTol) && (normErr <= kDiffAbsEps);
+
+    float posErr = 0.0f;
+    float normErr = 0.0f;
+    float sepErr = 0.0f;
+    const bool posOk = Vec3WithinTol(a.position, b.position, coordTol, &posErr);
+    const bool normOk = Vec3WithinTol(a.normal, b.normal, kDiffAbsEps, &normErr);
+    const bool sepOk = FloatWithinTol(a.separation, b.separation, coordTol, &sepErr);
+    *outRawErr = std::max(posErr, std::max(normErr, sepErr));
+    return posOk && sepOk && normOk;
 }
 
 // Compares contact arrays (order-sensitive first, then order-insensitive best match
@@ -309,19 +330,21 @@ bool CompareSegmentResult(
     float err = 0.0f;
     bool ok = true;
     if (hasT) {
-        const float tErr = std::fabs(decompT - retailT);
-        const float tMag = std::max(std::fabs(decompT), std::fabs(retailT));
-        err = std::max(err, tErr);
-        if (tErr > CalcTol(tMag)) {
+        const float tMag = std::max(
+            std::isfinite(decompT) ? std::fabs(decompT) : 0.0f,
+            std::isfinite(retailT) ? std::fabs(retailT) : 0.0f);
+        float tErr = 0.0f;
+        if (!FloatWithinTol(decompT, retailT, CalcTol(tMag), &tErr)) {
             ok = false;
         }
+        err = std::max(err, tErr);
     }
     if (hasN) {
-        const float nErr = Vec3MaxDiff(decompN, retailN);
-        err = std::max(err, nErr);
-        if (nErr > kDiffAbsEps) {
+        float nErr = 0.0f;
+        if (!Vec3WithinTol(decompN, retailN, kDiffAbsEps, &nErr)) {
             ok = false;
         }
+        err = std::max(err, nErr);
     }
     *outMaxErr = err;
     return ok;
@@ -1537,19 +1560,19 @@ IndexedFace* __thiscall Hook_Mesh_CollideSegment_Face(
     bool match = (decompFace == retailFace);
     if (match && decompFace != nullptr) {
         if (hitPoint != nullptr) {
-            const float ptErr = Vec3MaxDiff(decompPt, retailPt);
             const float ptMag = std::max(Vec3MaxAbs(decompPt), Vec3MaxAbs(retailPt));
-            maxErr = std::max(maxErr, ptErr);
-            if (ptErr > CalcTol(ptMag)) {
+            float ptErr = 0.0f;
+            if (!Vec3WithinTol(decompPt, retailPt, CalcTol(ptMag), &ptErr)) {
                 match = false;
             }
+            maxErr = std::max(maxErr, ptErr);
         }
         if (hitNormal != nullptr) {
-            const float nErr = Vec3MaxDiff(decompN, retailN);
-            maxErr = std::max(maxErr, nErr);
-            if (nErr > kDiffAbsEps) {
+            float nErr = 0.0f;
+            if (!Vec3WithinTol(decompN, retailN, kDiffAbsEps, &nErr)) {
                 match = false;
             }
+            maxErr = std::max(maxErr, nErr);
         }
     } else if (!match) {
         maxErr = 1.0e6f;

@@ -3,6 +3,8 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
+#include <windows.h>
 
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/Multibody/collision/CollideBoxAndBox.h"
@@ -59,26 +61,44 @@ void popScratchAddr(int size)
     reinterpret_cast<RetailFn>(0x004019F0)(size);
 }
 
+namespace {
+
+volatile LONG g_mbWarningCount = 0;
+
+void LogRateLimitedWarning(const char* prefix, const char* fmt, va_list args)
+{
+    const LONG n = InterlockedIncrement(&g_mbWarningCount);
+    if (n > 20 && n != 100 && n != 1000 && n != 10000 && n != 100000) {
+        return;
+    }
+
+    char buf[512];
+    std::vsnprintf(buf, sizeof(buf), fmt, args);
+    size_t len = std::strlen(buf);
+    while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r')) {
+        buf[--len] = '\0';
+    }
+    HookLog("%s (#%ld): %s", prefix, static_cast<long>(n), buf);
+}
+
+} // namespace
+
 // 0x00552E70 (PDB: 0x00554E70 / ?MULTIBODY_PrintWarning@@YAXPBDZZ)
 void MULTIBODY_PrintWarning(const char* fmt, ...)
 {
-    char buf[512];
     va_list args;
     va_start(args, fmt);
-    std::vsnprintf(buf, sizeof(buf), fmt, args);
+    LogRateLimitedWarning("MULTIBODY_PrintWarning", fmt, args);
     va_end(args);
-    HookLog("MULTIBODY_PrintWarning: %s", buf);
 }
 
 // External diagnostics handler used by SweepAndPrune.cpp / MultibodySystem.cpp (0x00552E70)
 void MB_Warning(const char* fmt, ...)
 {
-    char buf[512];
     va_list args;
     va_start(args, fmt);
-    std::vsnprintf(buf, sizeof(buf), fmt, args);
+    LogRateLimitedWarning("MB_Warning", fmt, args);
     va_end(args);
-    HookLog("MB_Warning: %s", buf);
 }
 
 // 0x004DEE60 (no-op `ret` in retail release build / ?DEBUG_DrawLine@@YAXHHHABVVector3@cdc@@0@Z)

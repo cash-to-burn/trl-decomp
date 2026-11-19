@@ -63,7 +63,7 @@ bool LineProbeNarrowPhase(
     case Geometry::Plane: {
         const cdc::Vector3 planeNormal = geom->width;
         const float denom = cdc::Dot3(planeNormal, dir);
-        if (denom < 0.0f) {
+        if (denom != 0.0f) {
             const float hitT = (geom->width.w - cdc::Dot3(planeNormal, start)) / denom;
             if (hitT >= 0.0f && hitT <= *t) {
                 *t = hitT;

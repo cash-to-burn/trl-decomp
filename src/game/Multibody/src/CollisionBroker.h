@@ -41,11 +41,13 @@ unsigned int CollideCapsuleAndSphereWrapper(
     const GeometryImpl* sphere);
 
 // 0x005054f0 (PDB: 0x00507130 / ?CollideCapsuleAndBoxWrapper@@YAIPAUContact@@IPBVGeometryImpl@@1@Z)
+// Note: Despite the PDB name, retail 0x005054f0 expects (box, capsule) parameter order
+// (sColliders[Box][Capsule].reverse = false, sColliders[Capsule][Box].reverse = true).
 unsigned int CollideCapsuleAndBoxWrapper(
     Contact* contacts,
     unsigned int maxContacts,
-    const GeometryImpl* capsule,
-    const GeometryImpl* box);
+    const GeometryImpl* box,
+    const GeometryImpl* capsule);
 
 // 0x00505660 (PDB: 0x005072a0 / ?CollideCapsuleAndCapsuleWrapper@@YAIPAUContact@@IPBVGeometryImpl@@1@Z)
 unsigned int CollideCapsuleAndCapsuleWrapper(

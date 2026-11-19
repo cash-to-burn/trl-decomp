@@ -214,6 +214,12 @@ void SweepAndPruneImpl::BumpTimeStamp()
 
 void SweepAndPruneImpl::InsertOne(SAPBox* box, SAPBox* other)
 {
+    for (const BoxPair* cur = box->pairList; cur != nullptr; cur = cur->next) {
+        if (cur->otherBox == other) {
+            return;
+        }
+    }
+
     if (firstPair == nullptr) {
         MB_Warning("WARNING: [SweepAndPrune] Out of space for pairs!\n");
         return;
@@ -508,7 +514,7 @@ void* SweepAndPruneImpl::LineProbeImpl(
         const float startCoord = AxisCoord(start, axis);
         const float dirCoord = AxisCoord(dir, axis);
 
-        index[axis] = (dirCoord >= 0.0f)
+        index[axis] = (dirCoord < 0.0f)
             ? LowerBound(points, n, startCoord)
             : UpperBound(points, n, startCoord);
 
@@ -518,7 +524,7 @@ void* SweepAndPruneImpl::LineProbeImpl(
                 if (points[i].type == EndPoint::LO) {
                     SAPBox* box = points[i].box;
                     const float boxHiVal = points[box->hiIndex[axis]].value;
-                    const bool containsStart = (dirCoord >= 0.0f)
+                    const bool containsStart = (dirCoord < 0.0f)
                         ? (boxHiVal >= startCoord)
                         : (boxHiVal > startCoord);
                     if (containsStart) {
@@ -648,21 +654,32 @@ void SweepAndPruneImpl::MoveBoxImpl(SAPBox* box, const cdc::Vector3& lo, const c
 
     const cdc::Vector3 oldLo = box->lo;
     const cdc::Vector3 oldHi = box->hi;
+    SAPBox oldBox;
+    oldBox.lo = oldLo;
+    oldBox.hi = oldHi;
     box->lo = lo;
     box->hi = hi;
 
     for (int axis = 0; axis < 3; ++axis) {
         EndPoint* points = pointList[axis];
+        const float prevLo = AxisCoord(oldLo, axis);
+        const float prevHi = AxisCoord(oldHi, axis);
         const float newLo = AxisCoord(lo, axis);
         const float newHi = AxisCoord(hi, axis);
 
         auto shiftEndpoint = [&](int idx, float targetVal, int epType) {
+            const float prevVal = (epType == EndPoint::LO) ? prevLo : prevHi;
+            if (targetVal == prevVal) {
+                return;
+            }
+
             EndPoint moving = points[idx];
             moving.value = targetVal;
 
-            if ((epType == EndPoint::LO && targetVal < AxisCoord(oldLo, axis)) ||
-                (epType == EndPoint::HI && targetVal < AxisCoord(oldHi, axis))) {
-                while (idx > 0 && points[idx - 1].value > targetVal) {
+            if (targetVal < prevVal) {
+                while (idx > 0 &&
+                       ((epType == EndPoint::LO) ? (points[idx - 1].value >= targetVal)
+                                                 : (points[idx - 1].value > targetVal))) {
                     EndPoint other = points[idx - 1];
                     points[idx] = other;
                     UpdateEndpointIndex(points[idx], idx);
@@ -682,14 +699,18 @@ void SweepAndPruneImpl::MoveBoxImpl(SAPBox* box, const cdc::Vector3& lo, const c
                         if (other.type == EndPoint::HI) {
                             ++moving.stabbing;
                         } else {
-                            RemovePair(box, other.box);
+                            if (Overlap(&oldBox, other.box)) {
+                                RemovePair(box, other.box);
+                            }
                             --moving.stabbing;
                         }
                     }
                     --idx;
                 }
             } else {
-                while (idx < n - 1 && points[idx + 1].value < targetVal) {
+                while (idx < n - 1 &&
+                       ((epType == EndPoint::HI) ? (points[idx + 1].value <= targetVal)
+                                                 : (points[idx + 1].value < targetVal))) {
                     EndPoint other = points[idx + 1];
                     points[idx] = other;
                     UpdateEndpointIndex(points[idx], idx);
@@ -709,7 +730,9 @@ void SweepAndPruneImpl::MoveBoxImpl(SAPBox* box, const cdc::Vector3& lo, const c
                         if (other.type == EndPoint::LO) {
                             ++moving.stabbing;
                         } else {
-                            RemovePair(box, other.box);
+                            if (Overlap(&oldBox, other.box)) {
+                                RemovePair(box, other.box);
+                            }
                             --moving.stabbing;
                         }
                     }
@@ -720,9 +743,6 @@ void SweepAndPruneImpl::MoveBoxImpl(SAPBox* box, const cdc::Vector3& lo, const c
             points[idx] = moving;
             UpdateEndpointIndex(points[idx], idx);
         };
-
-        const float prevLo = AxisCoord(oldLo, axis);
-        const float prevHi = AxisCoord(oldHi, axis);
 
         if (newLo < prevLo) {
             shiftEndpoint(box->loIndex[axis], newLo, EndPoint::LO);

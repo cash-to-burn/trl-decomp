@@ -200,6 +200,12 @@ inline float ClampMinBound(float bound, float delta)
     return (shifted < bound) ? shifted : bound;
 }
 
+inline float ClampMaxBound(float bound, float delta)
+{
+    const float shifted = bound - delta;
+    return (shifted > bound) ? shifted : bound;
+}
+
 inline float WrapAngleToLimits(float angle, float low, float high)
 {
     const float diffLow = angle - low;
@@ -345,7 +351,7 @@ inline int ComputeAxisHelper(
         float hiBound = lim.high;
         if ((joint->flags & JointImpl::SMOOTH_LIMITS) != 0) {
             const float step = mot.velocity * params.invBeta;
-            loBound = ClampMinBound(loBound, step);
+            loBound = ClampMaxBound(loBound, step);
             hiBound = ClampMinBound(hiBound, step);
         }
 
@@ -910,7 +916,7 @@ void JointImpl::Clear()
     numRowsNoLimits = 0;
     numRows = 0;
     stepIterations = 0;
-    relaxation = 0.0f;
+    relaxation = 1.0f;
     for (int i = 0; i < 6; ++i) {
         gamma[i] = 0.0f;
         lambda[i] = 0.0f;
@@ -918,8 +924,8 @@ void JointImpl::Clear()
     force = ZeroVec();
     torque = ZeroVec();
     for (int i = 0; i < 3; ++i) {
-        limit[i].low = -FLT_MAX;
-        limit[i].high = FLT_MAX;
+        limit[i].low = 0.0f;
+        limit[i].high = 0.0f;
         limit[i].value = 0.0f;
         limit[i].status = JointLimit::NOT_AT_LIMIT;
         motor[i].velocity = 0.0f;
@@ -952,8 +958,8 @@ float JointImpl::ComputeRevoluteAngle() const
 {
     cdc::Vector3 x1, x2;
     GetWorldAxes12(body1, body2, bx1, bx2, x1, x2);
-    const cdc::Vector3 y2 = body2->q.Rotate(by2);
-    return std::atan2(-cdc::Dot3(x1, y2), cdc::Dot3(x1, x2));
+    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
+    return std::atan2(cdc::Dot3(x2, y1), cdc::Dot3(x2, x1));
 }
 
 // 0x0050b0c0 (PDB: 0x0050c010 / ?ComputeRevoluteAngleSpeed@JointImpl@@QBEMXZ)
@@ -969,8 +975,8 @@ float JointImpl::ComputePlanarTranslation1() const
 {
     cdc::Vector3 r1, r2, p1, p2;
     GetWorldAnchors(*this, r1, r2, p1, p2);
-    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
-    return cdc::Dot3(p2 - p1, x2);
+    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
+    return cdc::Dot3(p2 - p1, x1);
 }
 
 // 0x0050a870 (PDB: 0x0050c3d0 / ?ComputePlanarTranslation2@JointImpl@@QBEMXZ)
@@ -978,8 +984,8 @@ float JointImpl::ComputePlanarTranslation2() const
 {
     cdc::Vector3 r1, r2, p1, p2;
     GetWorldAnchors(*this, r1, r2, p1, p2);
-    const cdc::Vector3 y2 = body2->q.Rotate(by2);
-    return cdc::Dot3(p2 - p1, y2);
+    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
+    return cdc::Dot3(p2 - p1, y1);
 }
 
 // 0x0050a990 (PDB: 0x0050cc00 / ?ComputePlanarAngle@JointImpl@@QBEMXZ)
@@ -993,8 +999,8 @@ float JointImpl::ComputePlanarTranslationSpeed1() const
 {
     cdc::Vector3 r1, r2, p1, p2;
     GetWorldAnchors(*this, r1, r2, p1, p2);
-    const cdc::Vector3 x2 = body2->q.Rotate(bx2);
-    return cdc::Dot3(ComputePointWorldVel(body2, r2) - ComputePointWorldVel(body1, r1), x2);
+    const cdc::Vector3 x1 = (body1 != nullptr) ? body1->q.Rotate(bx1) : bx1;
+    return cdc::Dot3(ComputePointWorldVel(body2, r2) - ComputePointWorldVel(body1, r1), x1);
 }
 
 // 0x0050ac20 (PDB: 0x0050c650 / ?ComputePlanarTranslationSpeed2@JointImpl@@QBEMXZ)
@@ -1002,8 +1008,8 @@ float JointImpl::ComputePlanarTranslationSpeed2() const
 {
     cdc::Vector3 r1, r2, p1, p2;
     GetWorldAnchors(*this, r1, r2, p1, p2);
-    const cdc::Vector3 y2 = body2->q.Rotate(by2);
-    return cdc::Dot3(ComputePointWorldVel(body2, r2) - ComputePointWorldVel(body1, r1), y2);
+    const cdc::Vector3 y1 = (body1 != nullptr) ? body1->q.Rotate(by1) : by1;
+    return cdc::Dot3(ComputePointWorldVel(body2, r2) - ComputePointWorldVel(body1, r1), y1);
 }
 
 // 0x0050ad80 (PDB: 0x0050c7b0 / ?ComputePlanarAngleSpeed@JointImpl@@QBEMXZ)
@@ -1783,22 +1789,23 @@ void JointImpl::ComputePrismatic(
     GetWorldAxes12(body1, body2, by1, by2, y1, y2);
     GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
 
+    const cdc::Vector3 u1 = (body1 != nullptr) ? (p2 - body1->x) : ZeroVec();
     const cdc::Vector3 diff = p2 - p1;
-    WriteLinearRow(J[rowIndex + 0], x2, body1, r1, r2);
-    WriteLinearRow(J[rowIndex + 1], y2, body1, r1, r2);
-    err[rowIndex + 0] = cdc::Dot3(diff, x2);
-    err[rowIndex + 1] = cdc::Dot3(diff, y2);
+    WriteLinearRow(J[rowIndex + 0], x1, body1, u1, r2);
+    WriteLinearRow(J[rowIndex + 1], y1, body1, u1, r2);
+    err[rowIndex + 0] = cdc::Dot3(x1, diff);
+    err[rowIndex + 1] = cdc::Dot3(y1, diff);
 
     cdc::Vector3 w2, w3, w4;
-    cdc::Cross3(&w2, y2, z1);
-    cdc::Cross3(&w3, x2, z1);
-    cdc::Cross3(&w4, y2, x1);
+    cdc::Cross3(&w2, z2, x1);
+    cdc::Cross3(&w3, z2, y1);
+    cdc::Cross3(&w4, x2, y1);
     WriteAngularRow(J[rowIndex + 2], w2, body1);
     WriteAngularRow(J[rowIndex + 3], w3, body1);
     WriteAngularRow(J[rowIndex + 4], w4, body1);
-    err[rowIndex + 2] = cdc::Dot3(y2, z1);
-    err[rowIndex + 3] = cdc::Dot3(x2, z1);
-    err[rowIndex + 4] = cdc::Dot3(y2, x1);
+    err[rowIndex + 2] = cdc::Dot3(z2, x1);
+    err[rowIndex + 3] = cdc::Dot3(z2, y1);
+    err[rowIndex + 4] = cdc::Dot3(x2, y1);
 
     for (int k = 0; k < 5; ++k) {
         vel[rowIndex + k] = 0.0f;
@@ -1809,8 +1816,8 @@ void JointImpl::ComputePrismatic(
     if (numRows > 5) {
         JointAxisParams ap;
         ap.axis = z2;
-        ap.r1 = (body1 != nullptr) ? (p2 - body1->x) : p2;
-        ap.r2 = r2;
+        ap.r1 = r1;
+        ap.r2 = p1 - body2->x;
         ap.invBeta = params->invBeta;
         ap.angularThickness = kAngularThickness;
         ap.linearThickness = params->thickness;
@@ -1837,16 +1844,17 @@ void JointImpl::ComputePlanar(
     GetWorldAxes12(body1, body2, by1, by2, y1, y2);
     GetWorldAxes12(body1, body2, bz1, bz2, z1, z2);
 
-    WriteLinearRow(J[rowIndex + 0], z2, body1, r1, r2);
-    err[rowIndex + 0] = cdc::Dot3(p2 - p1, z2);
+    const cdc::Vector3 u1 = (body1 != nullptr) ? (p2 - body1->x) : p2;
+    WriteLinearRow(J[rowIndex + 0], z1, body1, u1, r2);
+    err[rowIndex + 0] = cdc::Dot3(p2 - p1, z1);
 
     cdc::Vector3 w1, w2;
-    cdc::Cross3(&w1, y2, z1);
-    cdc::Cross3(&w2, x2, z1);
+    cdc::Cross3(&w1, z2, x1);
+    cdc::Cross3(&w2, z2, y1);
     WriteAngularRow(J[rowIndex + 1], w1, body1);
     WriteAngularRow(J[rowIndex + 2], w2, body1);
-    err[rowIndex + 1] = cdc::Dot3(y2, z1);
-    err[rowIndex + 2] = cdc::Dot3(x2, z1);
+    err[rowIndex + 1] = cdc::Dot3(z2, x1);
+    err[rowIndex + 2] = cdc::Dot3(z2, y1);
 
     for (int k = 0; k < 3; ++k) {
         vel[rowIndex + k] = 0.0f;
@@ -1857,17 +1865,17 @@ void JointImpl::ComputePlanar(
     if (numRows > 3) {
         int nextRow = rowIndex + 3;
         JointAxisParams ap;
-        ap.r1 = (body1 != nullptr) ? (p2 - body1->x) : p2;
+        ap.r1 = u1;
         ap.r2 = r2;
         ap.invBeta = params->invBeta;
         ap.angularThickness = kAngularThickness;
         ap.linearThickness = params->thickness;
 
-        ap.axis = x2;
+        ap.axis = x1;
         ap.index = 0;
         nextRow += ComputeLinearAxis(&J[nextRow], &err[nextRow], &vel[nextRow], &lo[nextRow], &hi[nextRow], ap);
 
-        ap.axis = y2;
+        ap.axis = y1;
         ap.index = 1;
         nextRow += ComputeLinearAxis(&J[nextRow], &err[nextRow], &vel[nextRow], &lo[nextRow], &hi[nextRow], ap);
 

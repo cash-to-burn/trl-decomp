@@ -148,17 +148,17 @@ void ContactJoint::Set(
     if (tangSpeed > kKineticThreshold) {
         flags |= FLAG_KINETIC;
         const cdc::Vector3 frictionForce = tangVel * (friction / tangSpeed);
-        body2->Fc = body2->Fc - frictionForce;
+        body2->F = body2->F - frictionForce;
 
         cdc::Vector3 torque2;
         cdc::Cross3(&torque2, avgPos - body2->x, frictionForce);
-        body2->Tc = body2->Tc - torque2;
+        body2->T = body2->T - torque2;
 
         if ((flags & FLAG_BOTH_BODIES) != 0) {
-            body1->Fc += frictionForce;
+            body1->F += frictionForce;
             cdc::Vector3 torque1;
             cdc::Cross3(&torque1, avgPos - body1->x, frictionForce);
-            body1->Tc += torque1;
+            body1->T += torque1;
         }
 
         numRows = (numContacts == 1) ? 1 : static_cast<uint8_t>(numContacts + 1);
@@ -187,7 +187,7 @@ void ContactJoint::ComputeJacobian(
     cdc::Vector3 v;
     ComputeBasis(&u, &v, normal);
 
-    const float gravityMag = body2->multibody->gravityMagnitude;
+    const float gravityMag = body2->multibody->gravity.Len3();
     float maxNormalForce;
     if (body1 != nullptr) {
         if (hasBothBodies) {

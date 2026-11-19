@@ -84,8 +84,6 @@ struct alignas(16) JointImpl : public Joint {
         TAG1 = 0x2000,
         TAG2 = 0x4000,
         TAGS = 0x6000,
-        FLAG_DISABLED = 0x1,
-        FLAG_NO_COLLIDE = 0x2,
         FLAG_TAG1 = 0x2000,
         FLAG_TAG2 = 0x4000,
         FLAG_TAGS = 0x6000

@@ -113,7 +113,7 @@ void ClampBodyVelocity(
     const char* warningFmt,
     const char* bodyName)
 {
-    if (vel.Len3Squared() <= maxSpeedSq) {
+    if (!(vel.Len3Squared() > maxSpeedSq)) {
         return;
     }
 
@@ -311,7 +311,7 @@ void MultibodySystemImpl::TimeStep(int numBodies, int numJoints, int numContacts
         for (int j = 0; j < numJoints; ++j) {
             JointImpl* joint = joints[j];
             joint->ComputeJacobian(J, cPos, cVel, lo, hi, row, &params);
-            if (joint->stepIterations < iterations) {
+            if (joint->stepIterations > iterations) {
                 iterations = joint->stepIterations;
             }
 

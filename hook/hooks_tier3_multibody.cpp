@@ -2,6 +2,7 @@
 #include "detour.h"
 #include "log.h"
 
+#include <cmath>
 #include <cstdint>
 #include <windows.h>
 
@@ -99,6 +100,12 @@ InlineDetour g_detours[T3_COUNT];
 volatile LONG g_hits[T3_COUNT] = {};
 volatile LONG g_timeStepSolvedIslands = 0;
 volatile LONG g_sapDupPairWarnings = 0;
+volatile LONG g_timeStepNanWarnings = 0;
+
+inline bool IsFiniteVec3(const cdc::Vector3& v)
+{
+    return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
+}
 
 inline bool IsMilestone(LONG count)
 {
@@ -508,6 +515,34 @@ void __thiscall Hook_MB_TimeStep(
         InterlockedIncrement(&g_timeStepSolvedIslands);
     }
 
+    if (self != nullptr && self->bodies != nullptr) {
+        for (int i = 0; i < numBodies; ++i) {
+            const BodyImpl* b = self->bodies[i];
+            if (b != nullptr && (!IsFiniteVec3(b->x) || !IsFiniteVec3(b->v) || !IsFiniteVec3(b->omega))) {
+                const LONG w = InterlockedIncrement(&g_timeStepNanWarnings);
+                if (w <= 5 || w == 100 || w == 1000) {
+                    HookLog("DIAG #%ld [MB::TimeStep] non-finite body[%d] '%.31s' nb=%d nj=%d nc=%d dt=%.5f x=(%.2f,%.2f,%.2f) v=(%.2f,%.2f,%.2f) w=(%.2f,%.2f,%.2f)",
+                            static_cast<long>(w), i, (b->name[0] != '\0') ? b->name : "<unnamed>",
+                            numBodies, numJoints, numContacts, dt,
+                            b->x.x, b->x.y, b->x.z, b->v.x, b->v.y, b->v.z,
+                            b->omega.x, b->omega.y, b->omega.z);
+                    if (self->joints != nullptr) {
+                        for (int j = 0; j < numJoints && j < 4; ++j) {
+                            const JointImpl* jnt = self->joints[j];
+                            if (jnt != nullptr) {
+                                HookLog("  joint[%d]: type=%u flags=0x%04X rows=%u stepIters=%u",
+                                        j, static_cast<unsigned>(jnt->type), jnt->flags,
+                                        static_cast<unsigned>(jnt->numRows),
+                                        static_cast<unsigned>(jnt->stepIterations));
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+        }
+    }
+
     const LONG hit = InterlockedIncrement(&g_hits[T3_MB_TimeStep]);
     if (hit == 1) {
         HookLog("FIRST HIT [MB::TimeStep (__thiscall)] nb=%d nj=%d nc=%d dt=%.5f",
@@ -668,7 +703,8 @@ void HooksTier3_LogSummary()
                 static_cast<long>(g_hits[i]));
     }
     HookLog("  (Note: MB::TimeStep executed in-DLL LCPSetup/LCPIter on %ld constrained islands; "
-            "SAP::MoveBoxImpl dup-pair warnings=%ld)",
+            "SAP::MoveBoxImpl dup-pair warnings=%ld; MB::TimeStep non-finite warnings=%ld)",
             static_cast<long>(g_timeStepSolvedIslands),
-            static_cast<long>(g_sapDupPairWarnings));
+            static_cast<long>(g_sapDupPairWarnings),
+            static_cast<long>(g_timeStepNanWarnings));
 }

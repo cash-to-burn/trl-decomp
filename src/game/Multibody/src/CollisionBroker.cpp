@@ -120,11 +120,13 @@ unsigned int CollideCapsuleAndSphereWrapper(
 }
 
 // 0x005054f0 (PDB: 0x00507130 / ?CollideCapsuleAndBoxWrapper@@YAIPAUContact@@IPBVGeometryImpl@@1@Z)
+// Note: Retail 0x005054f0 takes (box, capsule) order so CollideBoxAndCapsule normals
+// point from box to capsule without reversal when called as [Box][Capsule].
 unsigned int CollideCapsuleAndBoxWrapper(
     Contact* contacts,
     unsigned int maxContacts,
-    const GeometryImpl* capsule,
-    const GeometryImpl* box)
+    const GeometryImpl* box,
+    const GeometryImpl* capsule)
 {
     (void)maxContacts;
     CPoint cps[4];
