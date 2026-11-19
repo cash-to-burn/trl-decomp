@@ -5,6 +5,8 @@
 #include "game/instance.h"
 #include "game/gameloop.h"
 #include "game/player/markup.h"
+#include "game/player/playerforcemanager.h"
+#include <cstddef>
 #include <cstdint>
 
 // Forward declarations
@@ -32,13 +34,113 @@ struct SenseTarget;
 class RNodeController;
 class FootLockController;
 class HandLockController;
+struct PlayerData;
 
-#pragma pack(push, 1)
+// PDB: FootSupportEnum (TI: 0x66d3)
+enum FootSupportEnum {
+    kFootSupportNone  = 0,
+    kFootSupportLeft  = 1,
+    kFootSupportRight = 2,
+    kFootSupportCount = 3,
+};
+
+// PDB: GroundDetachMode (TI: 0x66c6)
+enum GroundDetachMode {
+    GDM_NONE  = 0,
+    GDM_ABOVE = 1,
+    GDM_BELOW = 2,
+};
+
+// PDB: DetachOutcome (TI: 0x66c8)
+enum DetachOutcome {
+    DetachOutcomeGood   = 0,
+    DetachOutcomeBad    = 1,
+    NUM_DETACH_OUTCOMES = 2,
+};
+
+// PDB: HangType (TI: 0x650f)
+enum HangType {
+    HANG_BRACED = 0,
+    HANG_DANGLE = 1,
+    HANG_NONE   = 2,
+};
+
+// PDB: PullupSurface (TI: 0x6512)
+enum PullupSurface {
+    PULLUP_EDGE   = 0,
+    PULLUP_STAND  = 1,
+    PULLUP_NARROW = 2,
+    PULLUP_BEAM   = 3,
+    PULLUP_CROUCH = 4,
+    PULLUP_NONE   = 5,
+};
+
+// PDB: ANIM_DIR (TI: 0x62ee)
+enum ANIM_DIR {
+    DIR_NONE  = 0,
+    DIR_FORW  = 1,
+    DIR_BACK  = 2,
+    DIR_LEFT  = 2,
+    DIR_RIGHT = 1,
+    DIR_UP    = 2,
+    DIR_DOWN  = 1,
+};
+
+// PDB: VehicleType (TI: 0x87aa)
+enum VehicleType {
+    DefaultVehicleType  = 0,
+    BikeVehicleType     = 1,
+    ForkliftVehicleType = 2,
+};
 
 // Size: 0x14 bytes (TI: 0x64ad)
 struct StateObj {
-    /* 0x00 */ uint8_t pad00[0x10];
-    /* 0x10 */ const int* stateInfo; // +0x04 (stateInfo[1]) = stateID
+    /* 0x00 */ void* vtable;
+    /* 0x04 */ int m_stateID;
+    /* 0x08 */ StateObj* m_superState;
+    /* 0x0c */ StateObj* m_subState;
+    /* 0x10 */ StateObj* m_topState;
+};
+
+// Size: 0x18 bytes (TI: 0x64d6)
+struct BasePlayerState : public StateObj {
+    /* 0x14 */ PlayerData* mPlayer;
+};
+
+// Size: 0x38 bytes (TI: 0x6516)
+struct TopLevelPlayerState : public BasePlayerState {
+    /* 0x18 */ float mDropButtonCacheTime;
+    /* 0x1c */ float mJumpButtonCacheTime;
+    /* 0x20 */ float mMomentumButtonCacheTime;
+    /* 0x24 */ float mTurnButtonCacheTime;
+    /* 0x28 */ ANIM_DIR mAnimDir;
+    /* 0x2c */ HangType mHangType;
+    /* 0x30 */ PullupSurface mPullupSurface;
+    /* 0x34 */ bool mUseFlairMove;
+    /* 0x35 */ bool mPullingUp;
+    /* 0x36 */ uint8_t pad36[2];
+};
+
+// Size: 0x38 bytes (TI: 0x8839)
+struct HorizPoleState : public TopLevelPlayerState {
+    // 0x0056b550 (PDB: 0x0056d890 / ?IsParallel@HorizPoleState@@SA_NXZ)
+    static bool IsParallel();
+};
+
+// Size: 0x08 bytes (TI: 0x6b45)
+struct FastTraversal {
+    /* 0x00 */ int mChannel;
+    /* 0x04 */ unsigned int mFlags;
+
+    // 0x00563fa0 (PDB: 0x00566270 / ?IsDoingFastTraversal@FastTraversal@@QAE_NXZ)
+    bool IsDoingFastTraversal();
+};
+
+// Minimal PDB prefix for VehicleObjProp (full size: 0x8c, TI: 0x6c06)
+struct VehicleObjProp {
+    /* 0x00 */ uint8_t objProp[0x08];
+    /* 0x08 */ unsigned int vehicleType;
+    /* 0x0c */ uint8_t rest[0x8c - 0x0c];
 };
 
 // Size: 0x08 bytes (TI: 0x64ed)
@@ -231,11 +333,21 @@ struct OldRazielData {
     /* 0x0fc */ float SwimPhysicsSurfMinRotation;
     /* 0x100 */ float SwimPhysicsSurfMaxRotation;
     /* 0x104 */ float SwimPhysicsSurfKickDecel;
-    /* 0x108 */ uint8_t pad_data108[0x4b0 - 0x108];
+    /* 0x108 */ uint8_t pad_data108[0x260 - 0x108];
+    /* 0x260 */ float PhysicsDropZAcceleration;
+    /* 0x264 */ float PhysicsDropYAcceleration;
+    /* 0x268 */ uint8_t pad_data268[0x4b0 - 0x268];
     /* 0x4b0 */ float InterpoBlendSlewAdjustRate;
     /* 0x4b4 */ float InterpoBlendSlewRadius;
     /* 0x4b8 */ float InterpoBlendSlewExaggeration;
-    /* 0x4bc */ uint8_t pad_data4bc[0x7b0 - 0x4bc];
+    /* 0x4bc */ uint8_t pad_data4bc[0x630 - 0x4bc];
+    /* 0x630 */ struct {
+        /* 0x00 */ uint8_t pad00[0x18];
+        /* 0x18 */ float HPoleZDistance;
+        /* 0x1c */ float HPoleMaxSwingingAttachAngle;
+        /* 0x20 */ uint8_t pad20[0xa8 - 0x20];
+    } HPole;
+    /* 0x6d8 */ uint8_t pad_data6d8[0x7b0 - 0x6d8];
     /* 0x7b0 */ float fAimAnchorOffset;
     /* 0x7b4 */ float vAimBoom[3];
     /* 0x7c0 */ float fAimPanHRate;
@@ -257,7 +369,14 @@ struct OldRazielData {
     /* 0x7f8 */ float fAimAssistOuterHeight;
     /* 0x7fc */ float fAimAssistTimeSlowH;
     /* 0x800 */ float fAimAssistTimeSlowV;
-    /* 0x804 */ uint8_t pad_data804[0xbac - 0x804];
+    /* 0x804 */ uint8_t pad_data804[0x850 - 0x804];
+    /* 0x850 */ struct {
+        /* 0x00 */ unsigned int debugMechanicFlags;
+        /* 0x04 */ short debugPullupSurfaceType;
+        /* 0x06 */ unsigned char debugTestGunsPattern;
+        /* 0x07 */ uint8_t pad07;
+    } DebugData;
+    /* 0x858 */ uint8_t pad_data858[0xbac - 0x858];
     /* 0xbac */ AnimFragmentTable animFragmentTable;
     /* 0xbd0 */ uint8_t pad_databd0[0xc68 - 0xbd0];
 };
@@ -443,24 +562,38 @@ struct Player {
     /* 0x800 */ MarkUpBox* currentWaterMarkup;
     /* 0x804 */ Instance* currentWaterVolume;
     /* 0x808 */ float currentWaterZ;
-    /* 0x80c */ uint8_t pad80c[0xb90 - 0x80c];
+    /* 0x80c */ float swimSpeedAdjustment;
+    /* 0x810 */ float swimTargetSpeed;
+    /* 0x814 */ float swimActualSpeed;
+    /* 0x818 */ float swimBobZOffset;
+    /* 0x81c */ unsigned int swimStatus;
+    /* 0x820 */ uint8_t pad820[0xb60 - 0x820];
+    /* 0xb60 */ cdc::Vector3 jumpTarget;
+    /* 0xb70 */ cdc::Vector3 jumpTargetVel;
+    /* 0xb80 */ cdc::Vector3 jumpTakeOffTarget;
     /* 0xb90 */ MarkUpBox* jumpTargetMarkup;
-    /* 0xb94 */ uint8_t padB94[0xc00 - 0xb94];
+    /* 0xb94 */ float jumpSplineT;
+    /* 0xb98 */ float jumpTakeOffLedgeDir;
+    /* 0xb9c */ MUD_FLAGS jumpTargetType;
+    /* 0xba0 */ uint8_t padBA0[0xc00 - 0xba0];
     /* 0xc00 */ MarkUpBox* attachedMarkup;
     /* 0xc04 */ uint8_t padC04[0xc74 - 0xc04];
     /* 0xc74 */ MarkUpBox* lastAttachedMarkup;
-    /* 0xc78 */ uint8_t padC78[0xc80 - 0xc78];
-    /* 0xc80 */ int groundDetachMode;
-    /* 0xc84 */ int detachOutcome;
+    /* 0xc78 */ float lastAttachedMarkupT;
+    /* 0xc7c */ int lastAttachedMarkupPState;
+    /* 0xc80 */ GroundDetachMode groundDetachMode;
+    /* 0xc84 */ DetachOutcome detachOutcome;
     /* 0xc88 */ float tTimeToTarget;
-    /* 0xc8c */ uint8_t padC8C[0xd08 - 0xc8c];
+    /* 0xc8c */ uint8_t padC8C[0xd04 - 0xc8c];
+    /* 0xd04 */ Instance* vehicle;
     /* 0xd08 */ InterpoBlend* interpoBlend;
     /* 0xd0c */ RNodeController* rNodeController;
     /* 0xd10 */ FootLockController* footLockControllerLeft;
     /* 0xd14 */ FootLockController* footLockControllerRight;
     /* 0xd18 */ HandLockController* handLockControllerLeft;
     /* 0xd1c */ HandLockController* handLockControllerRight;
-    /* 0xd20 */ uint8_t padD20[0xf5c - 0xd20];
+    /* 0xd20 */ FootSupportEnum currentSupportFoot;
+    /* 0xd24 */ uint8_t padD24[0xf5c - 0xd24];
     /* 0xf5c */ Instance* currentRope;
     /* 0xf60 */ uint8_t padF60[0xfa0 - 0xf60];
     /* 0xfa0 */ bool isStuckToGround;
@@ -472,7 +605,7 @@ struct Player {
 };
 
 // Size: 0x1070 bytes (4208 bytes, TI: 0x65bb)
-struct PlayerData {
+struct alignas(16) PlayerData {
     /* 0x000 */ CharacterState state;           // 56 bytes (0x000 - 0x038)
     /* 0x038 */ HealthSystem health;            // 12 bytes (0x038 - 0x044)
     /* 0x044 */ SplashSystem splash;            // 20 bytes (0x044 - 0x058)
@@ -482,19 +615,25 @@ struct PlayerData {
 };
 
 // Size: 0x510 bytes (1296 bytes, TI: 0x6b3b)
-struct PlayerSM {
-    /* 0x000 */ StateMachine stateMachine; // StateMachine base (76 bytes)
-    /* 0x04c */ uint8_t pad04c[0x14];
-    /* 0x060 */ cdc::Matrix vehicleMatrix;      // 0x60 - 0xa0
-    /* 0x0a0 */ uint8_t pad0a0[0x30];
-    /* 0x0d0 */ signed char state;              // 0x0d0
-    /* 0x0d1 */ uint8_t pad0d1[0x510 - 0x0d1];
+struct alignas(16) PlayerSM {
+    /* 0x000 */ StateMachine stateMachine;      // StateMachine base (0x4c bytes)
+    /* 0x04c */ FastTraversal fastTrav;         // 0x08 bytes
+    /* 0x054 */ uint8_t pad054[0x0c];
+    /* 0x060 */ uint8_t fInp[0x120];            // FilteredInput (0x120 bytes)
+    /* 0x180 */ ForceManager forceManager;      // 0x280 bytes
+    /* 0x400 */ int mMaxSize;
+    /* 0x404 */ PlayerData* mPlayer;
+    /* 0x408 */ void* aStateCreateFunc[64];     // 0x100 bytes
+    /* 0x508 */ uint8_t pad508[0x08];
 };
-
-#pragma pack(pop)
 
 // Exact memory layout static assertions against PDB
 static_assert(sizeof(StateObj) == 0x14, "StateObj size mismatch");
+static_assert(sizeof(BasePlayerState) == 0x18, "BasePlayerState size mismatch");
+static_assert(sizeof(TopLevelPlayerState) == 0x38, "TopLevelPlayerState size mismatch");
+static_assert(sizeof(FastTraversal) == 0x08, "FastTraversal size mismatch");
+static_assert(sizeof(VehicleObjProp) == 0x8c, "VehicleObjProp size mismatch");
+static_assert(offsetof(VehicleObjProp, vehicleType) == 0x08, "VehicleObjProp::vehicleType offset mismatch");
 static_assert(sizeof(StateMachine) == 0x4c, "StateMachine size mismatch");
 static_assert(sizeof(MessageQueue) == 0x08, "MessageQueue size mismatch");
 static_assert(sizeof(State) == 0x34, "State size mismatch");
@@ -505,11 +644,23 @@ static_assert(sizeof(AlgoSystem) == 0x10, "AlgoSystem size mismatch");
 static_assert(sizeof(PlayerHoldInfo) == 0x30, "PlayerHoldInfo size mismatch");
 static_assert(sizeof(GeneralAttributes) == 0x28, "GeneralAttributes size mismatch");
 static_assert(sizeof(OldRazielData) == 0xc68, "OldRazielData size mismatch");
+static_assert(offsetof(OldRazielData, PhysicsDropZAcceleration) == 0x260, "OldRazielData::PhysicsDropZAcceleration offset mismatch");
+static_assert(offsetof(OldRazielData, HPole) == 0x630, "OldRazielData::HPole offset mismatch");
+static_assert(offsetof(OldRazielData, DebugData) == 0x850, "OldRazielData::DebugData offset mismatch");
 static_assert(sizeof(PlayerProp) == 0xc98, "PlayerProp size mismatch");
 static_assert(sizeof(EngagedInstance) == 0x60, "EngagedInstance size mismatch");
 static_assert(sizeof(Player) == 0x1000, "Player size mismatch");
+static_assert(offsetof(Player, swimStatus) == 0x81c, "Player::swimStatus offset mismatch");
+static_assert(offsetof(Player, jumpTarget) == 0xb60, "Player::jumpTarget offset mismatch");
+static_assert(offsetof(Player, jumpTargetMarkup) == 0xb90, "Player::jumpTargetMarkup offset mismatch");
+static_assert(offsetof(Player, jumpTargetType) == 0xb9c, "Player::jumpTargetType offset mismatch");
+static_assert(offsetof(Player, detachOutcome) == 0xc84, "Player::detachOutcome offset mismatch");
+static_assert(offsetof(Player, vehicle) == 0xd04, "Player::vehicle offset mismatch");
+static_assert(offsetof(Player, currentSupportFoot) == 0xd20, "Player::currentSupportFoot offset mismatch");
 static_assert(sizeof(PlayerData) == 0x1070, "PlayerData size mismatch");
 static_assert(sizeof(PlayerSM) == 0x510, "PlayerSM size mismatch");
+static_assert(offsetof(PlayerSM, fastTrav) == 0x4c, "PlayerSM::fastTrav offset mismatch");
+static_assert(offsetof(PlayerSM, forceManager) == 0x180, "PlayerSM::forceManager offset mismatch");
 
 struct InterpoBlend {
     int16_t GetDesiredAnimation(int16_t animId);                       // 0x00562480 (PDB: 0x005645a0)
@@ -517,6 +668,7 @@ struct InterpoBlend {
 };
 
 // Subsystem globals
+extern int ControlFlag;                         // 0x01117078 (PDB: ?ControlFlag@@3HA)
 extern Player* gPlayer;                         // 0x0111707c (PDB: 0x0111822c)
 extern PlayerSM* gPlayerSM;                     // 0x01117494 (PDB: 0x01118644)
 extern PlayerProp* playerData;                  // 0x01116f90 (PDB: 0x01118140)
@@ -543,30 +695,75 @@ Instance* playerGetVictim(void);                                           // 0x
 bool IsPlayerPerformingUnsafeLedgeHang(void);                              // 0x0055b2d0 (PDB: 0x0055d360)
 bool IsPlayerDoingSafeGrabAttach(void);                                    // 0x0055b300 (PDB: 0x0055d390)
 PlayerMarkupCamInfo PLAYER_GetBestMarkupCam(void);                         // 0x00589720 (PDB: 0x0058bdb0)
+bool PLAYER_IsLedgeBraced(const cdc::Matrix& ledgeMat);                    // 0x0058b360 (PDB: 0x0058d9c0)
 
 // Player state IDs (TI: 0x6b04)
 enum PlayerStateID {
-    ID_DeathState = 0x10,
-    ID_SwimTreadState = 0x11,
-    ID_SwimDiveInState = 0x12,
-    ID_SwimState = 0x15,
-    ID_CrouchState = 0x17,
-    ID_CompressionState = 0x27,
-    ID_CrawlState = 0x2e,
-    ID_VehicleState = 0x2f,
-    ID_TurretState = 0x30,
-    ID_SwimInteractState = 0x32,
-    ID_ThrownState = 0x33,
-    ID_HangState = 0x35,
-    ID_HorizPoleState = 0x36,
-    ID_LadderState = 0x37,
-    ID_WallVertPoleState = 0x38,
-    ID_VertPoleState = 0x39,
-    ID_RopeState = 0x3a,
-    ID_PushPullState = 0x3b,
-    ID_PhysicsRollState = 0x3c,
-    ID_ZipLineState = 0x3e,
-    ID_SkyDiveState = 0x3f,
+    ID_LookAroundState      = 0x00,
+    ID_JumpState            = 0x01,
+    ID_FallState            = 0x02,
+    ID_SlopeSlideState      = 0x03,
+    ID_WallSlideState       = 0x04,
+    ID_DeCompressionState   = 0x05,
+    ID_UseGearState         = 0x06,
+    ID_PullSwitchState      = 0x07,
+    ID_RotateSwitchState    = 0x08,
+    ID_PickupObjectState    = 0x09,
+    ID_PuppetShowState      = 0x0a,
+    ID_MoveToPositionState  = 0x0b,
+    ID_HitReactionState     = 0x0c,
+    ID_GetupState           = 0x0d,
+    ID_SplatState           = 0x0e,
+    ID_GrabbedState         = 0x0f,
+    ID_DeathState           = 0x10,
+    ID_SwimTreadState       = 0x11,
+    ID_SwimDiveInState      = 0x12,
+    ID_SwimClimbOutState    = 0x13,
+    ID_SwimSplashDownState  = 0x14,
+    ID_SwimState            = 0x15,
+    ID_MantleState          = 0x16,
+    ID_CrouchState          = 0x17,
+    ID_DodgeJumpState       = 0x18,
+    ID_DodgeRollState       = 0x19,
+    ID_RollState            = 0x1a,
+    ID_SlideState           = 0x1b,
+    ID_WallHangState        = 0x1c,
+    ID_CombatMoveState      = 0x1d,
+    ID_VehicleMountState    = 0x1e,
+    ID_VehicleDismountState = 0x1f,
+    ID_AccurateAimState     = 0x20,
+    ID_MeleeState           = 0x21,
+    ID_CombatImmobileState  = 0x22,
+    ID_IdleState            = 0x23,
+    ID_IdleTurnState        = 0x24,
+    ID_MoveState            = 0x25,
+    ID_MoveTurnState        = 0x26,
+    ID_CompressionState     = 0x27,
+    ID_SkiSlopeSlideState   = 0x28,
+    ID_DoorPlayerState      = 0x29,
+    ID_GrappleIdleState     = 0x2a,
+    ID_GrappleYankState     = 0x2b,
+    ID_GrapplePullState     = 0x2c,
+    ID_CombatIdleState      = 0x2d,
+    ID_CrawlState           = 0x2e,
+    ID_VehicleState         = 0x2f,
+    ID_TurretState          = 0x30,
+    ID_InteractState        = 0x31,
+    ID_SwimInteractState    = 0x32,
+    ID_ThrownState          = 0x33,
+    ID_SlideLandState       = 0x34,
+    ID_HangState            = 0x35,
+    ID_HorizPoleState       = 0x36,
+    ID_LadderState          = 0x37,
+    ID_WallVertPoleState    = 0x38,
+    ID_VertPoleState        = 0x39,
+    ID_RopeState            = 0x3a,
+    ID_PushPullState        = 0x3b,
+    ID_PhysicsRollState     = 0x3c,
+    ID_PhysicsKickState     = 0x3d,
+    ID_ZipLineState         = 0x3e,
+    ID_SkyDiveState         = 0x3f,
+    NUM_PLAYER_STATES       = 0x40,
 };
 
 #endif // GAME_PLAYER_PLAYER_H

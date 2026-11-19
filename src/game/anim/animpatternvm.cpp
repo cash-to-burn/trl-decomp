@@ -1,4 +1,5 @@
 #include "game/anim/animpatternvm.h"
+#include "game/player/nativeplayer.h"
 
 namespace {
 

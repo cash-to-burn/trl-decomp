@@ -8,8 +8,6 @@
 struct PolyLine;
 struct SAPBox;
 
-#pragma pack(push, 1)
-
 // Size: 0x30 bytes (TI: 0x5a9d)
 struct MarkUp {
     /* 0x000 */ int32_t OverrideMovementCamera;
@@ -24,7 +22,7 @@ struct MarkUp {
 };
 
 // Size: 0x40 bytes (TI: 0x6880)
-struct MarkUpBox {
+struct alignas(16) MarkUpBox {
     /* 0x000 */ NodeType node;
     /* 0x008 */ SAPBox* sapbox;
     /* 0x00c */ BaseInstance* instance;
@@ -57,11 +55,35 @@ struct PlayerMarkupCamInfo {
     /* 0x00c */ int OverrideMovementCamera;
 };
 
-#pragma pack(pop)
-
 static_assert(sizeof(MarkUp) == 0x30, "MarkUp size mismatch");
 static_assert(sizeof(MarkUpBox) == 0x40, "MarkUpBox size mismatch");
 static_assert(sizeof(MarkupDTPCam) == 0x0c, "MarkupDTPCam size mismatch");
 static_assert(sizeof(PlayerMarkupCamInfo) == 0x10, "PlayerMarkupCamInfo size mismatch");
+
+// PDB: MUD_FLAGS (TI: 0x62fd)
+enum MUD_FLAGS : int32_t {
+    MUD_FLAG_NONE            = 0,
+    MUD_FLAG_POLYLINE        = 1 << 0,
+    MUD_FLAG_INSTANCE        = 1 << 1,
+    MUD_FLAG_WRAPS           = 1 << 2,
+    MUD_FLAG_ROPE            = 1 << 19, // 0x00080000
+    MUD_FLAG_WATER           = 1 << 20, // 0x00100000
+    MUD_FLAG_CLOSEJUMPTARGET = 1 << 21, // 0x00200000
+    MUD_FLAG_LADDER          = 1 << 22, // 0x00400000
+    MUD_FLAG_RAILSLIDE       = 1 << 23, // 0x00800000
+    MUD_FLAG_ZIPLINE         = 1 << 24, // 0x01000000
+    MUD_FLAG_HORIZPOLE       = 1 << 25, // 0x02000000
+    MUD_FLAG_VERTPOLE        = 1 << 26, // 0x04000000
+    MUD_FLAG_WALLVERTPOLE    = 1 << 27, // 0x08000000
+    MUD_FLAG_ENEMYDROPDOWN   = 1 << 28, // 0x10000000
+    MUD_FLAG_JUMPLANDING     = 1 << 29, // 0x20000000
+    MUD_FLAG_LEDGEGRAB       = 1 << 30, // 0x40000000
+    MUD_FLAG_DISABLED        = static_cast<int32_t>(0x80000000u),
+    MUD_FLAG_ALL_TYPES       = static_cast<int32_t>(0xfff80000u),
+    MUD_FLAG_ALL             = -1,
+};
+
+// 0x005d7e70 (PDB: 0x005da9c0 / ?PLAYER_PolyLineGetSegmentDirection@@YA?AVVector3@cdc@@PAVMarkUpBox@@HM@Z)
+cdc::Vector3 PLAYER_PolyLineGetSegmentDirection(MarkUpBox* markup, int seg, float zRot);
 
 #endif // GAME_PLAYER_MARKUP_H

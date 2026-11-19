@@ -285,7 +285,7 @@ void CAMERA_AimAssist(cdc::Euler* outRot)
     float bestDistSq = -1.0f;
     Instance* viewerInst = nullptr;
 
-    int stateID = gPlayerSM->stateMachine.activeState->state->stateInfo[1];
+    int stateID = gPlayerSM->stateMachine.activeState->state->m_topState->m_stateID;
     if (stateID == 0x20) {
         eyePos = theCamera.core.position;
         viewerInst = s_playerInstance;

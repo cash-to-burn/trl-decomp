@@ -1134,6 +1134,86 @@ Original Module: `f:\tr7\game\camera\cameraSpline.c` (`0x00488130`–`0x0048a17c
 
 ---
 
+### Priority 1 (Batch 1) — Player Support Foundation (`PlayerIK`, `ForceManager`, `control`, `NativePlayer`)
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `PLAYER_SetSupportFoot`, `PLAYER_GetSupportFoot` | `0x005b4770..0x005b479c` / `0x005b7080..0x005b70ac` | [x] Done | `playerik.cpp` |
+| `ForceManager::Force::Force`, `ForceManager::AddForce`, `ForceManager::ForceManager`, `ForceManager::ApplyForces` | `0x005b44e0..0x005b476c` / `0x005b6df0..0x005b707c` | [x] Done | `playerforcemanager.cpp` |
+| `SetFallMaxZSpeed`, `SetFallMaxSideSpeed`, `SetImpulsePhysics`, `InitExternalForces`, `SetExternalForce`, `SetPhysics`, `ResetExternalForces`, `ResetPhysics`, `SetDropPhysics`, `PhysicsApplyMomentum`, `ApplyExternalLocalForces`, `ProcessPhysics` (replaced early stubs with full retail-verified implementations) | `0x005b2db0..0x005b36d8` / `0x005b56b0..0x005b5fd8` | [x] Done | `control.cpp` |
+| `NativePlayer` (`NativePlayer`, `~NativePlayer`, `SetTarget`, `SetLastHitAngle`, `SetHPoleSwingPhase`, `SetHPoleAttachIntoSwing`, and all 58 AnimPatternVM static native callbacks: `PlayAnim`, `QueryAnim`, `StartCritical`, `EndCritical`, `DebugFlag`, `GetUseFlairMove`, `GetJumpSuccess`, `GetDetachOutcome`, `IsSurfaceBraced`, `GetPullupSurface`, `IsFastTraversing`, `IsStickLanding`, `GetFallDistance`, `GetFallForwardSpeed`, `SetAttachmentSegment`, `GetTarget`, `ChooseBestBegin/End`, `AnimSequenceBegin/End`, all 27 `JumpingFrom*`, `MirrorHack`, `LastHitAngle`, `HPoleSwingPhase`, `HPoleAttachIntoSwing`, `IsInWater`, `IsPatternMirrored`, `IsOnMotorcycle`, `IsOnForklift`, `Random`, `IsParallelToPrimitive`, `JumpingTowardBracedLedge`) | `0x005b36e0..0x005b44dc` / `0x005b5fe0..0x005b6dec` | [x] Done | `nativeplayer.cpp` |
+- **Structs, Enums & Globals Added/Updated**: `ForceManager::Force` (`0x50`), `ForceManager` (`0x280`), `Force` (`0x20`), `NativePlayer` (`0x1c`), `StateObj` (`0x14`), `BasePlayerState` (`0x18`), `TopLevelPlayerState` (`0x38`), `HorizPoleState` (`0x38`), `FastTraversal` (`0x08`), `VehicleObjProp` (`0x8c`), `PlayerSM` (`0x510`, with `fastTrav` at `+0x4c` and `forceManager` at `+0x180`); enums `FootSupportEnum`, `MUD_FLAGS`, `GroundDetachMode`, `DetachOutcome`, `HangType`, `PullupSurface`, `ANIM_DIR`, `VehicleType`, full `PlayerStateID` (`0x00..0x40`); globals `ExternalForces[4]` (`0x01118720`), `ControlFlag` (`0x01117078`), `g_interpoBlendMirrorHack` (`0x011187c0`), `gRndSeed` (`0x010e591c`) / `MATH3D_rand()`; removed legacy `#pragma pack(push, 1)` on 16-byte aligned structs in `markup.h`, `player.h`, `camera.h`.
+
+---
+
 ## Next Targets in Execution Queue
-1. **Remaining Game Physics & World Interaction (`src/game/Physics/` & `src/game/`)**:
-   - `PhysicsSoundSystem` (`src/game/sound/` / `PhysicsSound.obj`), grapple/rope gameplay callers, and remaining world/AI/object handlers
+
+### Modding Decompilation Roadmap (`tr7.pdb` Audit)
+Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs), the auto-generated `DefaultPC.obj` shader blob (9,069,288 B), and fully completed modules above. Modules marked `[PARTIAL]` have early skeleton/subset files in `src/` and still need full retail verification/completion.
+
+| Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
+|---|---|---:|---:|---:|---:|
+| **1** | Player State Machine & Actions | 19 | 195,089 B | 1 (`player.obj`) | **489,430 B** |
+| **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
+| **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
+| **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
+| **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
+| — | *Supporting Runtime, Audio, Input & Platform* | 43 | 99,556 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,323 B* |
+
+#### Priority 1: Player State Machine & Actions (`489,430 B` remaining — 19 TODO + 1 partial; 4 Batch 1 modules completed)
+- **Core Player & State Framework**:
+  - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
+  - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
+  - `game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)
+  - `game/player/steering.obj` (`6,395 B`, 15 procs)
+  - `game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)
+  - ~~`game/player/NativePlayer.obj` (`3,073 B`, 64 procs)~~ `[DONE — Batch 1]`
+  - ~~`game/player/control.obj` (`2,251 B`, 12 procs)~~ `[DONE — Batch 1]`
+  - ~~`game/player/playerforcemanager.obj` (`628 B`, 4 procs)~~ `[DONE — Batch 1]`
+  - ~~`game/player/PlayerIK.obj` (`29 B`, 2 procs)~~ `[DONE — Batch 1]`
+- **World Traversal, Markup, Cloth/IK & Swimming**:
+  - `game/EnvironmentalAwareness.obj` (`17,060 B`)
+  - `game/forwarddynamics.obj` (`12,626 B` — hair/cloth dynamics)
+  - `game/Objects/watervolume.obj` (`8,493 B`)
+  - `game/WorldRep/WorldRep.obj` (`7,136 B`)
+  - `game/markup.obj` (`6,756 B`)
+  - `game/Objects/ropeobj.obj` (`4,448 B`)
+  - `game/InverseKinematics.obj` (`1,702 B`)
+  - `game/WorldRep/MarkupTargeting.obj` (`1,657 B`)
+  - `game/Objects/zipline.obj` (`911 B`)
+  - `game/WaterProxy.obj` (`204 B`)
+  - `game/IKCloth.obj` (`183 B`)
+- **Player Vehicle Riding & Track**:
+  - `game/Objects/splinevehicleobj.obj` (`18,897 B`)
+  - `game/Objects/vehicleobj.obj` (`11,704 B`)
+  - `game/VehicleSection/TrackStream.obj` (`3,980 B`)
+  - `game/VehicleSection/VehicleMovement.obj` (`2,388 B`)
+
+#### Priority 2: Weapons, Combat & Inventory (`98,341 B` — 19 TODO)
+- **Weapons, Projectiles, Turrets & Gear**: `game/Objects/weapons.obj` (`9,759 B`), `game/Objects/projectiles.obj` (`2,272 B`), `game/Objects/rigidbodyweapon.obj` (`4,180 B`), `game/Objects/turret.obj` (`14,233 B`), `game/Objects/gear.obj` (`7,472 B`), `game/Objects/chuckable.obj` (`25,514 B`)
+- **Damageable / Destructible / Flammable Objects**: `game/Objects/rigidbodybreakable.obj` (`8,941 B`), `game/Objects/breakableincidental.obj` (`4,958 B`), `game/Objects/breakablestatic.obj` (`4,582 B`), `game/Objects/flammable.obj` (`3,763 B`), `game/Objects/breakable.obj` (`2,842 B`)
+- **Pickups, Inventory Progression & Difficulty**: `game/Objects/collectibles.obj` (`2,555 B`), `game/Objects/instantpickup.obj` (`743 B`), `game/chronicle.obj` (`1,931 B`), `game/Rewards.obj` (`1,914 B`), `game/unlocks.obj` (`1,888 B`), `game/stats.obj` (`478 B`), `game/TimeTrial.obj` (`290 B`), `game/GameDifficulty.obj` (`26 B`)
+
+#### Priority 3: AI / Enemies / NPCs (`399,118 B` — 35 TODO)
+- **Enemy State Machine, Behavior & Combat AI (`game/enemy/` & `game/Monster/`)**: `enemystateb.obj` (`102,458 B`), `enemybehaviorb.obj` (`77,446 B`), `enemydata.obj` (`27,498 B`), `enemymessage.obj` (`18,881 B`), `enemymove.obj` (`17,653 B`), `enemyanim.obj` (`17,262 B`), `enemystate.obj` (`11,566 B`), `enemynav.obj` (`10,521 B`), `enemysenses.obj` (`8,132 B`), `enemyapi.obj` (`7,903 B`), `enemyhelper.obj` (`7,040 B`), `enemybehavior.obj` (`4,226 B`), `enemybehaviorc.obj` (`3,110 B`), `enemyprocess.obj` (`1,702 B`), `enemydebug.obj` (`356 B`), `Monster/monster.obj` (`82 B`), `Monster/monlib.obj` (`36 B`)
+- **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
+- **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
+
+#### Priority 4: Events, Scripting & DTP Data (`217,642 B` combined — 44 TODO + 1 partial)
+- **Event System, Script VM, DTP & Resource Resolve**: `game/event.obj` (`26,741 B`), `game/Tables.obj` (`16,645 B`), `game/Save/SaveInfo.obj` (`11,935 B`), `game/Spline.obj` (`5,428 B`), `game/resolve/Resolve.obj` (`4,065 B`), `game/GameValue.obj` (`3,638 B`), `game/Stream/ComponentStream.obj` (`3,014 B`), `game/Script.obj` (`2,963 B`), `game/Stream/RelocateWorld.obj` (`2,458 B`), `game/Vm.obj` (`2,406 B`), `game/resolve/ShaderLibSection.obj` (`2,224 B`), `game/reloc.obj` (`2,070 B`), `game/resolve/DTPDataSection.obj` (`433 B`), `game/resolve/ResolveSection.obj` (`341 B`), `game/demo.obj` (`245 B`), `game/Specialisation.obj` (`173 B`), `game/resolve/GenericSection.obj` (`91 B`)
+- **Interactive / Puzzle / World Objects**: `game/Instance.obj` (`19,372 B`, `[PARTIAL]`), `game/Objects/rigidbodycompound.obj` (`14,674 B`), `game/Objects/objects.obj` (`9,907 B`), `game/Objects/modifiable.obj` (`6,137 B`), `game/Objects/animated.obj` (`5,855 B`), `game/miniInstance.obj` (`4,831 B`), `game/Objects/rigidBodyUtil.obj` (`3,540 B`), `game/Objects/switches.obj` (`3,217 B`), `game/Objects/rigidbodysimple.obj` (`2,338 B`), `game/Objects/interacts.obj` (`2,271 B`), `game/Objects/doorplayer.obj` (`2,240 B`), `game/Objects/pulley.obj` (`1,790 B`), `game/Objects/animatedsimple.obj` (`1,528 B`), `game/bgobject.obj` (`1,515 B`), `game/Generic.obj` (`1,514 B`)
+- **Cinematics (`cdcCine` & Cutscene Commands)**: `game/CinematicHandler.obj` (`12,051 B`), `cdc/runtime/cdcCine/CineController.obj` (`8,498 B`), `game/GameCineCommand.obj` (`7,537 B`), `cdc/runtime/cdcCine/CineSpline.obj` (`7,498 B`), `game/CDCCine.obj` (`5,570 B`), `cdc/runtime/cdcCine/CineLoader.obj` (`4,806 B`), `game/GameCineEntity.obj` (`1,496 B`), `game/ResidentCinematic.obj` (`1,421 B`), `cdc/runtime/cdcCine/CineSplineInstance.obj` (`1,232 B`), `cdc/runtime/cdcCine/CineManager.obj` (`931 B`), `cdc/runtime/cdcCine/CineEntity.obj` (`501 B`), `cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`), `cdc/runtime/cdcCine/CineCommand.obj` (`247 B`)
+
+#### Priority 5: Rendering, FX & UI/HUD (`536,886 B` combined — 139 TODO + 3 partial)
+- **FX & Particles (`96,338 B`)**: `game/fx.obj` (`67,179 B`), `game/fxdraw.obj` (`23,082 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Objects/objectFx.obj` (`1,566 B`)
+- **UI, Menus, HUD, Font & Debug Draw (`109,947 B`)**: `game/debug.obj` (`12,850 B`), `game/font.obj` (`4,565 B`), `game/hints.obj` (`1,591 B`), `game/hudlayer.obj` (`1,502 B`), `game/subtitle.obj` (`1,285 B`), `game/mdlview.obj` (`1,252 B`), `game/HUDMeter.obj` (`299 B`), `game/Draw2D.obj` (`232 B`), `game/pc/movie/movie.obj` (`1,621 B`), `game/pc/MovieSubtitles.obj` (`921 B`), plus 36 `game/menu/*.obj` UI modules (`83,829 B`: `menucommand.obj` `7,708 B`, `UIMenu.obj` `7,191 B`, `UIDataList.obj` `5,384 B`, `UIScreen.obj` `4,440 B`, `UIItemText.obj` `4,296 B`, `UIMouse.obj` `4,034 B`, `mainmenu.obj` `4,000 B`, `UIItem.obj` `3,799 B`, `UIItemRRectOutline.obj` `3,657 B`, `UIItemMeter.obj` `3,466 B`, `UIMenuHandler.obj` `3,012 B`, `UIItemRoundedRect.obj` `2,864 B`, `UIItemModel.obj` `2,852 B`, `UIAnimation.obj` `2,462 B`, `UIItemTextLog.obj` `2,138 B`, `UIItemImage.obj` `1,922 B`, `UIItemRect.obj` `1,708 B`, `menucommandfe.obj` `1,705 B`, `UIText.obj` `1,678 B`, `UIItemTextSelector.obj` `1,465 B`, `UIFadeGroup.obj` `1,384 B`, `UIConcreteDataList.obj` `1,353 B`, `UIMemoryManager.obj` `1,142 B`, `UIItemGroupSelector.obj` `1,096 B`, `UIItemInventory.obj` `1,037 B`, `UIButtonConfig.obj` `965 B`, `UISystem.obj` `938 B`, `UIDebug.obj` `831 B`, `UIScrollbar.obj` `823 B`, `UIItemSlider.obj` `733 B`, `UICommandManager.obj` `697 B`, `UISystemGame.obj` `563 B`, `menuutil.obj` `540 B`, `menu.obj` `104 B`, `UIConcreteTextLog.obj` `50 B`, `UIStyle.obj` `34 B`)
+- **Scene, Terrain, Lighting, Shadows & D3D/cdcRender (`330,601 B`)**:
+  - Game Scene/World Render (`59,865 B`): `game/terrain.obj` (`11,212 B`), `game/Scene/Scene.obj` (`8,619 B`), `game/Light3d.obj` (`8,347 B`), `game/shadow.obj` (`5,172 B`), `game/Pipe3d.obj` (`4,282 B`), `game/Scene/InstanceDrawable.obj` (`2,551 B`), `game/Scene/BGObjectDrawable.obj` (`562 B`), `game/weather.obj` (`390 B`), `game/Objects/drawgroupcontroller.obj` (`315 B`), plus `game/pc/cdcRenderLayer/RenderLayer.obj` (`6,039 B`), `game/pc/transform.obj` (`2,918 B`), `game/pc/image.obj` (`2,319 B`), `game/pc/vram.obj` (`1,218 B`), `game/pc/gamewindow.obj` (`6,496 B` `[PARTIAL]`), and 5 tiny `game/pc/shaders/*.obj` (`624 B`)
+  - Game PC D3D Glue (`52,938 B`): `rnd_d3d.obj` (`10,540 B` `[PARTIAL]`), `d3dinstance.obj` (`9,339 B`), `d3dterrain.obj` (`8,196 B`), `d3dshadow.obj` (`5,854 B`), `d3dfxdraw.obj` (`5,641 B`), `pcbgobject.obj` (`3,996 B`), `d3dtextr.obj` (`3,343 B`), `RenderRA.obj` (`934 B`), `isse.obj` (`275 B`) — plus `PCDeviceManager.obj` (`7,449 B` `[PARTIAL]`)
+  - `cdcScene` (`34,859 B`, 8 objs): `SceneCell.obj` (`18,608 B`), `Scene.obj` (`4,791 B`), `Light.obj` (`4,183 B`), `Entity.obj` (`2,607 B`), `SceneCellContainer.obj` (`2,003 B`), `SceneManager.obj` (`1,679 B`), `SceneCellGroup.obj` (`788 B`), `CookedBSP.obj` (`201 B`)
+  - `cdcRender` (`176,120 B`, 55 objs excluding `DefaultPC.obj` & `PCDeviceManager.obj`): `Culling/Primitives.obj` (`28,864 B`), `pcrendermodel.obj` (`17,411 B`), `pcrenderdevice.obj` (`15,741 B`), `PCRenderLight.obj` (`14,767 B`), `PCRenderTerrain.obj` (`12,581 B`), `PCConfigDialog.obj` (`9,100 B`), `PCDeviceTexture.obj` (`7,158 B`), `PCEffectManager.obj` (`6,580 B`), `pclightmanager.obj` (`6,366 B`), `PCStateManager.obj` (`6,274 B`), `PCImmediateDraw.obj` (`6,000 B`), `PCMaterial.obj` (`4,977 B`), `PCProjectedBase.obj` (`4,012 B`), `DXTCDecompress.obj` (`3,623 B`), `PCColorDOFEffect.obj` (`3,481 B`), `PCWaterSurface.obj` (`3,271 B`), `PCDeferredShadow.obj` (`3,218 B`), plus 38 smaller render/fsfx/buffer/shader objs (`23,196 B`)
+
+#### Supporting Runtime, Audio, Input & Platform (`130,323 B` combined — Lower Modding Priority)
+- **Audio & Music (`59,233 B`, 21 objs)**: `game/pc/snd/MultiplexStream.obj` (`7,459 B`), `game/sound/dynsfx.obj` (`7,033 B`), `game/sound/PhysicsSound.obj` (`6,314 B`), `game/sound/sfxprog.obj` (`4,694 B`), `game/sound/music/{musscript,musmidi,musbank,musplay}.obj` (`16,727 B`), `cdcSound` (`7,618 B`: `revmodel.obj`, `snd.obj`, `deADPCM.obj`, `comb.obj`, `allpass.obj`), plus 9 smaller `game/sound/*.obj` (`9,388 B`)
+- **Input & Rumble (`27,594 B`)**: `game/input/{InputRemapDevice,InputActionMapper,InputSystem,input}.obj` (`14,634 B`), `game/padshock/padshock.obj` (`4,320 B`), `game/pc/D3D/inpsku.obj` (`8,640 B`, `[PARTIAL — pcinput.cpp]`)
+- **Core `cdcSys` / `cdcMath` / `cdcFile` & Misc (`21,369 B`)**: `cdcMath.obj` (`9,813 B`), `cdcSys/{Heap,Trace,WinHeap,RCObject,CRCCheck,Random,Assert}.obj` (`6,220 B`), `cdcFile/{MSFileSystem,MSDebugFiles,MSFileSources,DebugFileSystem}.obj` (`4,013 B`), `game/pc/FailAbort.obj` (`1,053 B`), `game/local/localstr.obj` (`411 B`), `game/List.obj` (`199 B`), `game/pc/psxmath.obj` (`160 B`), `game/MultiFileSystem.obj` (`48 B`)
+- **Partial Camera Remainder**: `game/Camera/Camera.obj` (`22,127 B`, `[PARTIAL — remaining mode/update helpers in src/game/camera/camera.cpp]`)

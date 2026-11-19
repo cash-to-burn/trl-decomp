@@ -663,7 +663,7 @@ void CameraStackProcessPlayerState(void)
 {
     int prevMovementMode = theCameraStack.CurrentMovementMode;
     int refreshNeeded = 0;
-    const int* stateInfo = gPlayerSM->stateMachine.activeState->state->stateInfo;
+    StateObj* topState = gPlayerSM->stateMachine.activeState->state->m_topState;
 
     PlayerMarkupCamInfo info = PLAYER_GetBestMarkupCam();
     MarkUpBox* mub = info.mub;
@@ -683,7 +683,7 @@ void CameraStackProcessPlayerState(void)
 
     int movementCamDTPID = 0;
     CameraDefaults* defaults = globalInfo->cameraDefaults;
-    int stateID = stateInfo[1];
+    int stateID = topState->m_stateID;
 
     if (stateID == ID_TurretState) {
         theCameraStack.CurrentMovementMode = 1;

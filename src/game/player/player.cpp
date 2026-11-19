@@ -5,6 +5,7 @@
 #include <algorithm>
 
 // Subsystem globals
+int ControlFlag = 0;                                        // 0x01117078 (PDB: ?ControlFlag@@3HA)
 Player* gPlayer = nullptr;                                  // 0x0111707c (PDB: 0x0111822c)
 PlayerSM* gPlayerSM = nullptr;                              // 0x01117494 (PDB: 0x01118644)
 PlayerProp* playerData = nullptr;                           // 0x01116f90 (PDB: 0x01118140)
@@ -81,9 +82,9 @@ void RazielProcess(Instance* instance, GameTracker* gameTracker) {
     float oldTimeScale = s_timeScale;
     s_timeScale *= gPlayer->timeMultMultiplier;
 
-    // Handle vehicle state matrix transformation
-    if (gPlayerSM && gPlayerSM->state == 3 && instance->matrix) {
-        // Vehicle state rotation / translation setup
+    // Handle active player state machine tick
+    if (gPlayerSM && gPlayerSM->stateMachine.activeState && instance->matrix) {
+        // Player state machine processing (full RazielProcess pending player.obj decompilation)
     }
 
     (void)gameTracker;

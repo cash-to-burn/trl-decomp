@@ -12,8 +12,6 @@ struct IndexedFace;
 struct Terrain;
 struct Level;
 
-#pragma pack(push, 1)
-
 // Size: 0x300 bytes (768 bytes, TI: 0x68e2)
 struct CameraCore {
     /* 0x000 */ cdc::Vector3 position;
@@ -506,8 +504,6 @@ struct Camera {
     /* 0x1310 */ float targetTimeMult;
     /* 0x1314 */ uint8_t pad1314[12];
 };
-
-#pragma pack(pop)
 
 // Static layout and size assertions
 static_assert(sizeof(CameraCore) == 0x300, "CameraCore size mismatch");

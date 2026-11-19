@@ -7,6 +7,7 @@
 #include <cstdint>
 
 class AnimProcessor;
+class NativePlayer;
 class VirtualMachine;
 
 // Size: 0x04 (TI: 0x5bae)
@@ -25,16 +26,6 @@ union AnimDataValue {
     void* p;
 };
 static_assert(sizeof(AnimDataValue) == 0x04, "AnimDataValue size mismatch");
-
-// Size: 0x1c (TI: 0x882c)
-class NativePlayer {
-public:
-    NativePlayer();  // 0x005b36e0 (PDB: 0x005b5fe0)
-    ~NativePlayer(); // 0x005b36f0 (PDB: 0x005b5ff0)
-
-    uint8_t pad[0x1c];
-};
-static_assert(sizeof(NativePlayer) == 0x1c, "NativePlayer size mismatch");
 
 typedef void (*NativeMethodFn)(VirtualMachine* vm);
 extern NativeMethodFn* gNativeClassTable[]; // 0x00f15c60 (PDB seg3:0x00005f98)

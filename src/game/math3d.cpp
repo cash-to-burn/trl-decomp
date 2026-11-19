@@ -2,6 +2,8 @@
 #include "game/g2/quatg2.h"
 #include <cmath>
 
+unsigned int gRndSeed = 0; // 0x010e591c (PDB: ?gRndSeed@@3IA)
+
 namespace {
 
 constexpr float kPi         = 3.14159274f;          // 0x00f003dc

@@ -29,4 +29,12 @@ int MATH3D_ConeDetectf(const cdc::Vector3* vec, float xcone, float ycone);      
 void MATH3D_Solve2BoneIK(const cdc::Vector3* rootPos, const cdc::Vector3* midPos, const cdc::Vector3* endPos, const cdc::Vector3* targetPos, const cdc::Vector3* bendAxisFallback, cdc::Quat* outUpperRot, cdc::Quat* outLowerRot); // 0x00460270 (PDB: 0x00461a20)
 float MATH3D_CheckMatrixAxisAlignment(const cdc::Matrix* mat0, const cdc::Matrix* mat1, const cdc::Vector3* axis);                           // 0x00460500 (PDB: 0x00461cb0)
 
+extern unsigned int gRndSeed; // 0x010e591c (PDB: ?gRndSeed@@3IA)
+
+inline int MATH3D_rand()
+{
+    gRndSeed = gRndSeed * 1103515245u + 12345u;
+    return static_cast<int>((gRndSeed >> 16) & 0x7fffu);
+}
+
 #endif // GAME_MATH3D_H
