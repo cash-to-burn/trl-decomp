@@ -24,6 +24,7 @@ struct ProxyShape;
 struct AnimFragmentTable;
 struct TargetingSearch;
 struct ControlMode;
+struct GeneralAlphaTable;
 struct Body;
 struct Geometry;
 struct SAnim;
@@ -35,6 +36,84 @@ class RNodeController;
 class FootLockController;
 class HandLockController;
 struct PlayerData;
+
+// Size: 0x06 bytes (TI: 0x75dd)
+struct AnimFrameRange {
+    /* 0x00 */ uint16_t animBlendID;
+    /* 0x02 */ uint16_t startFrame;
+    /* 0x04 */ uint16_t endFrame;
+};
+static_assert(sizeof(AnimFrameRange) == 0x06, "AnimFrameRange size mismatch");
+
+// PDB: DPadZone (TI: 0x66e2)
+enum DPadZone {
+    DPZ_UNKNOWN_DPAD_ZONE = 0,
+    DPZ_U                 = 1,
+    DPZ_D                 = 2,
+    DPZ_L                 = 3,
+    DPZ_R                 = 4,
+    DPZ_NUM_DPAD_ZONES    = 5,
+};
+
+// Size: 0x50 bytes (TI: 0x6653)
+struct alignas(16) ControlMode {
+    /* 0x00 */ cdc::Vector3 up;
+    /* 0x10 */ cdc::Vector3 right;
+    /* 0x20 */ cdc::Vector3 upWorldOffset;
+    /* 0x30 */ cdc::Vector3 rightWorldOffset;
+    /* 0x40 */ char modeType;
+    /* 0x41 */ char isUpCharacterBased;
+    /* 0x42 */ char isRightCharacterBased;
+    /* 0x43 */ uint8_t pad43[0x0d];
+};
+static_assert(sizeof(ControlMode) == 0x50, "ControlMode size mismatch");
+
+// Size: 0x120 bytes (TI: 0x6701)
+class alignas(16) FilteredInput {
+public:
+    // Size: 0x28 bytes (TI: 0x6704)
+    struct Stick {
+        /* 0x00 */ float x;
+        /* 0x04 */ float y;
+        /* 0x08 */ float zDir;
+        /* 0x0c */ float stickZDir;
+        /* 0x10 */ float zDelta;
+        /* 0x14 */ float mag;
+        /* 0x18 */ float vel;
+        /* 0x1c */ float camLockZ;
+        /* 0x20 */ GeneralAlphaTable* pAxisFilter[2];
+    };
+
+    /* 0x000 */ Stick m_stick;
+    /* 0x028 */ uint8_t pad028[0x08];
+    /* 0x030 */ ControlMode m_currentMode;
+    /* 0x080 */ FilteredInput* m_prev;
+    /* 0x084 */ FilteredInput* m_next;
+    /* 0x088 */ unsigned int m_stickID;
+    /* 0x08c */ unsigned int m_flags;
+    /* 0x090 */ DPadZone m_zone;
+    /* 0x094 */ float m_dir;
+    /* 0x098 */ uint8_t pad098[0x08];
+    /* 0x0a0 */ cdc::Vector3 m_screenUp;
+    /* 0x0b0 */ cdc::Vector3 m_screenRight;
+    /* 0x0c0 */ cdc::Vector3 m_worldRight;
+    /* 0x0d0 */ cdc::Vector3 m_worldForward;
+    /* 0x0e0 */ cdc::Vector3 m_worldUp;
+    /* 0x0f0 */ cdc::Vector3 m_worldPos;
+    /* 0x100 */ float m_unlockAngle[6];
+    /* 0x118 */ int m_unlockAngleIdx;
+    /* 0x11c */ float m_upAngle;
+
+    bool IsStandardGround() const;             // 0x00564940 (PDB: 0x00566c10)
+    float GetZDir();                           // 0x00564950 (PDB: 0x00566c20)
+    void SetFacing(float angle, bool force);   // 0x005796b0 (PDB: 0x0057bbe0)
+    void Update(float x, float y);             // 0x0058a120 (PDB: 0x0058c7b0)
+};
+static_assert(sizeof(FilteredInput::Stick) == 0x28, "FilteredInput::Stick size mismatch");
+static_assert(sizeof(FilteredInput) == 0x120, "FilteredInput size mismatch");
+static_assert(offsetof(FilteredInput, m_currentMode) == 0x30, "FilteredInput::m_currentMode offset mismatch");
+static_assert(offsetof(FilteredInput, m_screenUp) == 0xa0, "FilteredInput::m_screenUp offset mismatch");
+static_assert(offsetof(FilteredInput, m_screenRight) == 0xb0, "FilteredInput::m_screenRight offset mismatch");
 
 // PDB: FootSupportEnum (TI: 0x66d3)
 enum FootSupportEnum {
@@ -333,7 +412,49 @@ struct OldRazielData {
     /* 0x0fc */ float SwimPhysicsSurfMinRotation;
     /* 0x100 */ float SwimPhysicsSurfMaxRotation;
     /* 0x104 */ float SwimPhysicsSurfKickDecel;
-    /* 0x108 */ uint8_t pad_data108[0x260 - 0x108];
+    /* 0x108 */ int16_t SwimTreadLevel;
+    /* 0x10a */ int16_t SwimTreadThreshold;
+    /* 0x10c */ int16_t WadeDepth;
+    /* 0x10e */ int16_t SwimDepth;
+    /* 0x110 */ int16_t TreadDepth;
+    /* 0x112 */ int16_t DiveDepth;
+    /* 0x114 */ int16_t ReturnToSurfaceDepth;
+    /* 0x116 */ int16_t SwimTreadIdlePitch;
+    /* 0x118 */ int16_t SwimStopFriction;
+    /* 0x11a */ int16_t SwimPitchAccel;
+    /* 0x11c */ int16_t SwimPitchRate;
+    /* 0x11e */ int16_t SwimTurnRate;
+    /* 0x120 */ int16_t SwimPitchAccelIdle;
+    /* 0x122 */ int16_t SwimPitchRateIdle;
+    /* 0x124 */ int16_t SwimTurnRateIdle;
+    /* 0x126 */ int16_t SwimPitchAccelBoost;
+    /* 0x128 */ int16_t SwimPitchRateBoost;
+    /* 0x12a */ int16_t SwimTurnRateBoost;
+    /* 0x12c */ int16_t SwimKickFrame;
+    /* 0x12e */ int16_t SwimDivePitchRate;
+    /* 0x130 */ int16_t SwimDiveDescentRate;
+    /* 0x132 */ int16_t SwimSurfTurnRate;
+    /* 0x134 */ int16_t SwimSurfTurnRateIdle;
+    /* 0x136 */ int16_t SwimSurfTurnRateBoost;
+    /* 0x138 */ int16_t SwimTurnBlendRate;
+    /* 0x13a */ int16_t SwimPitchBlendRate;
+    /* 0x13c */ int16_t BreathDuration;
+    /* 0x13e */ int16_t BreathRefillTime;
+    /* 0x140 */ int16_t DrowningDamage;
+    /* 0x142 */ int16_t DrowningInterval;
+    /* 0x144 */ float SurfaceSwimCurrentMult;
+    /* 0x148 */ float SubmergedCurrentMult;
+    /* 0x14c */ int16_t SwimMinimumPitchAngle;
+    /* 0x14e */ int16_t SwimMaximumPitchAngle;
+    /* 0x150 */ int16_t SwimNoStickPitchDownAngle;
+    /* 0x152 */ int16_t SwimFullStickPitchDownAngle;
+    /* 0x154 */ int16_t SwimNoStickPitchUpAngle;
+    /* 0x156 */ int16_t SwimFullStickPitchUpAngle;
+    /* 0x158 */ uint8_t pad_data158[0x1c4 - 0x158];
+    /* 0x1c4 */ int RootSegment;
+    /* 0x1c8 */ uint8_t pad_data1c8[0x25c - 0x1c8];
+    /* 0x25c */ int16_t MovingTurnRate;
+    /* 0x25e */ int16_t StandingTurnRate;
     /* 0x260 */ float PhysicsDropZAcceleration;
     /* 0x264 */ float PhysicsDropYAcceleration;
     /* 0x268 */ uint8_t pad_data268[0x4b0 - 0x268];
@@ -347,7 +468,24 @@ struct OldRazielData {
         /* 0x1c */ float HPoleMaxSwingingAttachAngle;
         /* 0x20 */ uint8_t pad20[0xa8 - 0x20];
     } HPole;
-    /* 0x6d8 */ uint8_t pad_data6d8[0x7b0 - 0x6d8];
+    /* 0x6d8 */ uint8_t pad_data6d8[0x724 - 0x6d8];
+    /* 0x724 */ struct {
+        /* 0x00 */ ProxyShape* ProxyParams;
+        /* 0x04 */ float FastTraversalDistance;
+        /* 0x08 */ int16_t JumpingAttachPattern;
+        /* 0x0a */ int16_t AttachedPattern;
+        /* 0x0c */ int16_t DropPattern;
+        /* 0x0e */ int16_t TNodeToMarkupY;
+        /* 0x10 */ int16_t TNodeToMarkupZ;
+        /* 0x12 */ int16_t TNodeToHandY;
+        /* 0x14 */ int16_t TNodeToHandZ;
+        /* 0x16 */ int16_t OffTopProbeLength;
+        /* 0x18 */ int16_t OffBottomProbeLength;
+        /* 0x1a */ int16_t OffBottomProbeOffset;
+        /* 0x1c */ int16_t ClimbTurnRate;
+        /* 0x1e */ uint8_t pad1e[2];
+    } VertPole;
+    /* 0x744 */ uint8_t pad_data744[0x7b0 - 0x744];
     /* 0x7b0 */ float fAimAnchorOffset;
     /* 0x7b4 */ float vAimBoom[3];
     /* 0x7c0 */ float fAimPanHRate;
@@ -558,7 +696,12 @@ struct Player {
     /* 0x674 */ float effectsFade;
     /* 0x678 */ uint8_t pad678[0x760 - 0x678];
     /* 0x760 */ cdc::Vector3 LastTargetPos;
-    /* 0x770 */ uint8_t pad770[0x800 - 0x770];
+    /* 0x770 */ uint8_t pad770[0x7e0 - 0x770];
+    /* 0x7e0 */ cdc::Vector3 puppetRotToPoint;
+    /* 0x7f0 */ int puppetHint;
+    /* 0x7f4 */ int soundModifier;
+    /* 0x7f8 */ float alarmTable;
+    /* 0x7fc */ float terminator;
     /* 0x800 */ MarkUpBox* currentWaterMarkup;
     /* 0x804 */ Instance* currentWaterVolume;
     /* 0x808 */ float currentWaterZ;
@@ -567,7 +710,9 @@ struct Player {
     /* 0x814 */ float swimActualSpeed;
     /* 0x818 */ float swimBobZOffset;
     /* 0x81c */ unsigned int swimStatus;
-    /* 0x820 */ uint8_t pad820[0xb60 - 0x820];
+    /* 0x820 */ float breath;
+    /* 0x824 */ float swimPitchRate;
+    /* 0x828 */ uint8_t pad828[0xb60 - 0x828];
     /* 0xb60 */ cdc::Vector3 jumpTarget;
     /* 0xb70 */ cdc::Vector3 jumpTargetVel;
     /* 0xb80 */ cdc::Vector3 jumpTakeOffTarget;
@@ -619,7 +764,7 @@ struct alignas(16) PlayerSM {
     /* 0x000 */ StateMachine stateMachine;      // StateMachine base (0x4c bytes)
     /* 0x04c */ FastTraversal fastTrav;         // 0x08 bytes
     /* 0x054 */ uint8_t pad054[0x0c];
-    /* 0x060 */ uint8_t fInp[0x120];            // FilteredInput (0x120 bytes)
+    /* 0x060 */ FilteredInput fInp;             // FilteredInput (0x120 bytes)
     /* 0x180 */ ForceManager forceManager;      // 0x280 bytes
     /* 0x400 */ int mMaxSize;
     /* 0x404 */ PlayerData* mPlayer;
@@ -644,13 +789,22 @@ static_assert(sizeof(AlgoSystem) == 0x10, "AlgoSystem size mismatch");
 static_assert(sizeof(PlayerHoldInfo) == 0x30, "PlayerHoldInfo size mismatch");
 static_assert(sizeof(GeneralAttributes) == 0x28, "GeneralAttributes size mismatch");
 static_assert(sizeof(OldRazielData) == 0xc68, "OldRazielData size mismatch");
+static_assert(offsetof(OldRazielData, SwimPitchAccel) == 0x11a, "OldRazielData::SwimPitchAccel offset mismatch");
+static_assert(offsetof(OldRazielData, SwimSurfTurnRate) == 0x132, "OldRazielData::SwimSurfTurnRate offset mismatch");
+static_assert(offsetof(OldRazielData, SwimMinimumPitchAngle) == 0x14c, "OldRazielData::SwimMinimumPitchAngle offset mismatch");
+static_assert(offsetof(OldRazielData, RootSegment) == 0x1c4, "OldRazielData::RootSegment offset mismatch");
+static_assert(offsetof(OldRazielData, MovingTurnRate) == 0x25c, "OldRazielData::MovingTurnRate offset mismatch");
 static_assert(offsetof(OldRazielData, PhysicsDropZAcceleration) == 0x260, "OldRazielData::PhysicsDropZAcceleration offset mismatch");
 static_assert(offsetof(OldRazielData, HPole) == 0x630, "OldRazielData::HPole offset mismatch");
+static_assert(offsetof(OldRazielData, VertPole) == 0x724, "OldRazielData::VertPole offset mismatch");
 static_assert(offsetof(OldRazielData, DebugData) == 0x850, "OldRazielData::DebugData offset mismatch");
 static_assert(sizeof(PlayerProp) == 0xc98, "PlayerProp size mismatch");
+static_assert(offsetof(PlayerProp, oldData) == 0x30, "PlayerProp::oldData offset mismatch");
 static_assert(sizeof(EngagedInstance) == 0x60, "EngagedInstance size mismatch");
 static_assert(sizeof(Player) == 0x1000, "Player size mismatch");
+static_assert(offsetof(Player, puppetRotToPoint) == 0x7e0, "Player::puppetRotToPoint offset mismatch");
 static_assert(offsetof(Player, swimStatus) == 0x81c, "Player::swimStatus offset mismatch");
+static_assert(offsetof(Player, swimPitchRate) == 0x824, "Player::swimPitchRate offset mismatch");
 static_assert(offsetof(Player, jumpTarget) == 0xb60, "Player::jumpTarget offset mismatch");
 static_assert(offsetof(Player, jumpTargetMarkup) == 0xb90, "Player::jumpTargetMarkup offset mismatch");
 static_assert(offsetof(Player, jumpTargetType) == 0xb9c, "Player::jumpTargetType offset mismatch");
@@ -660,6 +814,7 @@ static_assert(offsetof(Player, currentSupportFoot) == 0xd20, "Player::currentSup
 static_assert(sizeof(PlayerData) == 0x1070, "PlayerData size mismatch");
 static_assert(sizeof(PlayerSM) == 0x510, "PlayerSM size mismatch");
 static_assert(offsetof(PlayerSM, fastTrav) == 0x4c, "PlayerSM::fastTrav offset mismatch");
+static_assert(offsetof(PlayerSM, fInp) == 0x60, "PlayerSM::fInp offset mismatch");
 static_assert(offsetof(PlayerSM, forceManager) == 0x180, "PlayerSM::forceManager offset mismatch");
 
 struct InterpoBlend {
@@ -696,6 +851,7 @@ bool IsPlayerPerformingUnsafeLedgeHang(void);                              // 0x
 bool IsPlayerDoingSafeGrabAttach(void);                                    // 0x0055b300 (PDB: 0x0055d390)
 PlayerMarkupCamInfo PLAYER_GetBestMarkupCam(void);                         // 0x00589720 (PDB: 0x0058bdb0)
 bool PLAYER_IsLedgeBraced(const cdc::Matrix& ledgeMat);                    // 0x0058b360 (PDB: 0x0058d9c0)
+AnimFrameRange* PLAYER_AnimFrameRangeFind(AnimFrameRange** table, unsigned int animBlendID, unsigned int frame); // 0x005a52a0 (PDB: 0x005a7b70)
 
 // Player state IDs (TI: 0x6b04)
 enum PlayerStateID {

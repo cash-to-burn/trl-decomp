@@ -713,6 +713,39 @@ inline Matrix operator*(const Matrix& a, const Matrix& b)
     return out;
 }
 
+inline float Limit360(float angle)
+{
+    constexpr float kTwoPi = 6.2831854820251465f;
+    constexpr float kInvTwoPi = 0.15915493667125702f;
+    const float t = angle * kInvTwoPi;
+    return (t - static_cast<float>(std::floor(static_cast<double>(t)))) * kTwoPi;
+}
+
+// 0x0042b890 (PDB: 0x0042c670 / ?Limit180@cdc@@YAMM@Z)
+inline float Limit180(float angle)
+{
+    constexpr float kPi = 3.1415927410125732f;
+    constexpr float kTwoPi = 6.2831854820251465f;
+    float wrapped = Limit360(angle);
+    if (wrapped > kPi) {
+        wrapped -= kTwoPi;
+    }
+    return wrapped;
+}
+
+// 0x005de4f0 (PDB: 0x005e0f20 / ?RotZ@cdc@@YA?AVVector3@1@ABV21@M@Z)
+inline Vector3 RotZ(const Vector3& v, float angle)
+{
+    const float s = std::sin(angle);
+    const float c = std::cos(angle);
+    return Vector3::Make(
+        c * v.x - s * v.y,
+        c * v.y + s * v.x,
+        v.z,
+        v.w
+    );
+}
+
 } // namespace cdc
 
 struct Vector3f {

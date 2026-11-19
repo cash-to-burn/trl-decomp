@@ -1143,6 +1143,28 @@ Original Module: `f:\tr7\game\camera\cameraSpline.c` (`0x00488130`–`0x0048a17c
 | `NativePlayer` (`NativePlayer`, `~NativePlayer`, `SetTarget`, `SetLastHitAngle`, `SetHPoleSwingPhase`, `SetHPoleAttachIntoSwing`, and all 58 AnimPatternVM static native callbacks: `PlayAnim`, `QueryAnim`, `StartCritical`, `EndCritical`, `DebugFlag`, `GetUseFlairMove`, `GetJumpSuccess`, `GetDetachOutcome`, `IsSurfaceBraced`, `GetPullupSurface`, `IsFastTraversing`, `IsStickLanding`, `GetFallDistance`, `GetFallForwardSpeed`, `SetAttachmentSegment`, `GetTarget`, `ChooseBestBegin/End`, `AnimSequenceBegin/End`, all 27 `JumpingFrom*`, `MirrorHack`, `LastHitAngle`, `HPoleSwingPhase`, `HPoleAttachIntoSwing`, `IsInWater`, `IsPatternMirrored`, `IsOnMotorcycle`, `IsOnForklift`, `Random`, `IsParallelToPrimitive`, `JumpingTowardBracedLedge`) | `0x005b36e0..0x005b44dc` / `0x005b5fe0..0x005b6dec` | [x] Done | `nativeplayer.cpp` |
 - **Structs, Enums & Globals Added/Updated**: `ForceManager::Force` (`0x50`), `ForceManager` (`0x280`), `Force` (`0x20`), `NativePlayer` (`0x1c`), `StateObj` (`0x14`), `BasePlayerState` (`0x18`), `TopLevelPlayerState` (`0x38`), `HorizPoleState` (`0x38`), `FastTraversal` (`0x08`), `VehicleObjProp` (`0x8c`), `PlayerSM` (`0x510`, with `fastTrav` at `+0x4c` and `forceManager` at `+0x180`); enums `FootSupportEnum`, `MUD_FLAGS`, `GroundDetachMode`, `DetachOutcome`, `HangType`, `PullupSurface`, `ANIM_DIR`, `VehicleType`, full `PlayerStateID` (`0x00..0x40`); globals `ExternalForces[4]` (`0x01118720`), `ControlFlag` (`0x01117078`), `g_interpoBlendMirrorHack` (`0x011187c0`), `gRndSeed` (`0x010e591c`) / `MATH3D_rand()`; removed legacy `#pragma pack(push, 1)` on 16-byte aligned structs in `markup.h`, `player.h`, `camera.h`.
 
+### Priority 1 (Batch 2) — Player Steering (`src/game/player/steering.h`, `src/game/player/steering.cpp`, `src/game/input/inputsystem.h`)
+Original Module: `f:\tr7\game\player\steering.cpp` (`steering.obj`, `6,395 B`, 15 functions; PDB -> Retail shift: `-0x2970`, zero SecuROM redirects)
+
+| Function | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `DecodeDirection` | `0x005b7e60` / `0x005ba7d0` | [x] Done | `steering.cpp` |
+| `SteerFaceAngle` | `0x005b7f30` / `0x005ba8a0` | [x] Done | `steering.cpp` |
+| `SteerMove` | `0x005b7f90` / `0x005ba900` | [x] Done | `steering.cpp` |
+| `SteerMoveBackwards` | `0x005b8040` / `0x005ba9b0` | [x] Done | `steering.cpp` |
+| `SteerSwimSurf` | `0x005b8150` / `0x005baac0` | [x] Done | `steering.cpp` |
+| `SteerSwitchMode` | `0x005b8220` / `0x005bab90` | [x] Done | `steering.cpp` |
+| `SetAnimRotationAdjustmentMaxSpeed` | `0x005b8460` / `0x005badd0` | [x] Done | `steering.cpp` |
+| `SetAnimRotationZDestination` | `0x005b8470` / `0x005bade0` | [x] Done | `steering.cpp` |
+| `SteerTurnTowards` | `0x005b84b0` / `0x005bae20` | [x] Done | `steering.cpp` |
+| `SteerTurnTowardsDiff` | `0x005b8540` / `0x005baeb0` | [x] Done | `steering.cpp` |
+| `SteerVPole` | `0x005b8620` / `0x005baf90` | [x] Done | `steering.cpp` |
+| `SteerSwim` | `0x005b8720` / `0x005bb090` | [x] Done | `steering.cpp` |
+| `GetAnimRotationAdjustmentVeclocity` | `0x005b8b00` / `0x005bb470` | [x] Done | `steering.cpp` |
+| `SteerAdjustAnimationRotation` | `0x005b8c20` / `0x005bb590` | [x] Done | `steering.cpp` |
+| `ProcessMovement` | `0x005b8d10` / `0x005bb680` | [x] Done | `steering.cpp` |
+- **Structs, Enums & Globals Added/Updated**: `FilteredInput` (`0x120`, with `FilteredInput::Stick` `0x28`), `ControlMode` (`0x50`), `AnimFrameRange` (`0x06`), `DPadZone`, `InputSystem` (`0x28`), `InputSystem::Axis` (`0x0c`), `InputActionMapper` (`0x14`), `InputActionMapper::ActionResult` (`0x18`), `INPUTAXIS`, `INPUTACTION`, `G2AnimControllerTypeEnum`, `OldRazielData` swim/turn/`RootSegment`/`VertPole` fields, `Player::puppetRotToPoint` (`+0x7e0`) & `swimPitchRate` (`+0x824`), `cdc::Limit360`, `cdc::Limit180` (`0x0042b890`), `cdc::RotZ` (`0x005de4f0`), globals `adjustmentTable` (`0x011187d0`), `adjustmentMaxSpeed` (`0x011187d4`), `targetRot` (`0x011187e0`), `currentRot` (`0x011187f0`), `cycleColorIdx` (`0x01118800`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1152,20 +1174,20 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 19 | 195,089 B | 1 (`player.obj`) | **489,430 B** |
+| **1** | Player State Machine & Actions | 18 | 188,694 B | 1 (`player.obj`) | **483,035 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 43 | 99,556 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,323 B* |
 
-#### Priority 1: Player State Machine & Actions (`489,430 B` remaining — 19 TODO + 1 partial; 4 Batch 1 modules completed)
+#### Priority 1: Player State Machine & Actions (`483,035 B` remaining — 18 TODO + 1 partial; 5 Batch 1–2 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
   - `game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)
-  - `game/player/steering.obj` (`6,395 B`, 15 procs)
   - `game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)
+  - ~~`game/player/steering.obj` (`6,395 B`, 15 procs)~~ `[DONE — Batch 2]`
   - ~~`game/player/NativePlayer.obj` (`3,073 B`, 64 procs)~~ `[DONE — Batch 1]`
   - ~~`game/player/control.obj` (`2,251 B`, 12 procs)~~ `[DONE — Batch 1]`
   - ~~`game/player/playerforcemanager.obj` (`628 B`, 4 procs)~~ `[DONE — Batch 1]`
