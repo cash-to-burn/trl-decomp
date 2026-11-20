@@ -50,8 +50,7 @@ struct BaseInstance {
     cdc::Matrix* matrixPool[2];             // 0x088
     signed char curMatrixPool;              // 0x090
     signed char rootMatrix;                 // 0x091
-    unsigned char introNum;                 // 0x092
-    unsigned char pad093;                   // 0x093
+    int16_t introNum;                       // 0x092
     Object* object;                         // 0x094
     Intro* intro;                           // 0x098
     HModel* hModelList;                     // 0x09c
@@ -185,20 +184,16 @@ struct Intro {
     cdc::Euler dummy1;                      // 0x20
     cdc::Vector3 dummy2;                    // 0x30
     cdc::Vector3 scale;                     // 0x40
-    unsigned char objectID;                 // 0x50
-    unsigned char pad051;                   // 0x51
-    unsigned char intronum;                 // 0x52
-    unsigned char pad053;                   // 0x53
+    int16_t objectID;                       // 0x50
+    int16_t intronum;                       // 0x52
     int UniqueID;                           // 0x54
     float maxRad;                           // 0x58
     unsigned int introFlags;                // 0x5c
     VMObject* attachedVMO;                  // 0x60
     IntroData* data;                        // 0x64
     MultiSpline* multiSpline;               // 0x68
-    unsigned char startFrame;               // 0x6c
-    unsigned char pad06d;                   // 0x6d
-    unsigned char endFrame;                 // 0x6e
-    unsigned char pad06f;                   // 0x6f
+    int16_t startFrame;                     // 0x6c
+    int16_t endFrame;                       // 0x6e
 };
 static_assert(sizeof(Intro) == 0x70, "Intro size mismatch");
 

@@ -1211,6 +1211,14 @@ Original Modules: `ropeobj.obj` (`4,448 B`, 8 procs; shift `-0x2000`), `TrackStr
 | `VehicleMovementImpl` (`Init`, `Reset`, `SetAutoDrive`, `GetAutoDrive`, `SetPlayerTrackOffset`, `GetPlayerTrackOffset`, `Update`, `UpdateAutoDrive`, `UpdateSpeedControl`, `UpdateSteering`, `GetPlayerDistanceFromTrack`, `GetClosestTrackPoint`, `GetTrackAngle`, `GetTrackDirection`, `GetTrackSpeed`, `IsOnTrack`, `IsFinished`, `GetDistanceRemaining`, `GetTrackLength`, `GetCurrentSpeed`, `GetDesiredSpeed`, `GetVehicleInstance`, `GetVehicle`) & `VehicleMovement` facade | `0x005d6b60..0x005d758b` / `0x005d9680..0x005da0ab` | [x] Done | `VehicleMovement.cpp` |
 - **Structs, Enums & Helpers Added/Updated**: `ROPEOBJ_ConnectionType`, `_ObjSaveData` (`0x04`), `RopeObjSaveData` (`0x08`), `RopeObjProp` (`0x48`), `RopeObjIntroData` (`0x74`), `RopeObjData` (`0x78`), `SaveDataWorkSpace` (`0x08`, `gSaveDataWorkSpace` `0x0113f7a0`), `cdc::FixedArray<T, N>` (`FixedArray<int16_t, 16>` `0x24`, `FixedArray<int16_t, 64>` `0x84`), `OldRazielData::Rope.minLength`, `Player::jumpTargetInst`, `cdc::operator-(Vector)`, `cdc::CompAbs`, `cdc::ACos`.
 
+### Priority 1 (Batch 7) — WaterVolume (`src/game/Objects/watervolume.h`, `src/game/Objects/watervolume.cpp`)
+Original Module: `f:\tr7\game\Objects\watervolume.cpp` (`watervolume.obj`, `8,493 B`, 10 procs; PDB -> Retail shift: `-0x2000`, zero SecuROM stubs)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `WATERVOLUME_InitMarkupBox`, `WATERVOLUME_SetCurrentPositions`, `WATERVOLUME_Query`, `WATERVOLUME_ProcessIntroData`, `WATERVOLUME_GetCurrentAtPosition`, `WATERVOLUME_GetBobAtPosition`, `WATERVOLUME_Idle`, `WATERVOLUME_AddBuoyancyForce`, `WATERVOLUME_Init`, `WATERVOLUME_Process` | `0x0054a170..0x0054c2d2` / `0x0054c170..0x0054e2d2` | [x] Done | `watervolume.cpp` |
+- **Structs & Fields Added/Updated**: `WaterVolumeProp` (`0x1c`), `WaterVolumeIntroData` (`0x34`), `_WaterVolumeSaveData` (`0x1c`), `WaterVolumeData` (`0xd0`), `WaterReport` (`0x20`); corrected `int16_t` widths on `BaseInstance::introNum` (`+0x92`) and `Intro::{objectID,intronum,startFrame,endFrame}` in `instance.h`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1220,14 +1228,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 7 | 153,279 B | 1 (`player.obj`) | **447,620 B** |
+| **1** | Player State Machine & Actions | 6 | 144,786 B | 1 (`player.obj`) | **439,127 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`447,620 B` remaining — 7 TODO + 1 partial; 16 Batch 1–6 modules completed)
+#### Priority 1: Player State Machine & Actions (`439,127 B` remaining — 6 TODO + 1 partial; 17 Batch 1–7 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1241,7 +1249,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **World Traversal, Markup, Cloth/IK & Swimming**:
   - `game/EnvironmentalAwareness.obj` (`17,060 B`)
   - `game/forwarddynamics.obj` (`12,626 B` — hair/cloth dynamics)
-  - `game/Objects/watervolume.obj` (`8,493 B`)
+  - ~~`game/Objects/watervolume.obj` (`8,493 B`, 10 procs)~~ `[DONE — Batch 7]`
   - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
   - ~~`game/markup.obj` (`6,756 B`, 31 procs)~~ `[DONE — Batch 4]`
   - ~~`game/Objects/ropeobj.obj` (`4,448 B`, 8 procs)~~ `[DONE — Batch 6]`
