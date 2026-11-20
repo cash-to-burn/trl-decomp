@@ -141,6 +141,35 @@ inline Vector3 operator/(const Vector& v, float s)
     return Vector3::Make(v.x / s, v.y / s, v.z / s, v.w / s);
 }
 
+// 0x00426b00 (PDB: 0x004278b0 / ?Dist3@cdc@@YAMABVVector3@1@0@Z)
+inline float Dist3(const Vector3& a, const Vector3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+inline Vector3 CompMin(const Vector& a, const Vector& b)
+{
+    return Vector3::Make(
+        a.x < b.x ? a.x : b.x,
+        a.y < b.y ? a.y : b.y,
+        a.z < b.z ? a.z : b.z,
+        a.w < b.w ? a.w : b.w
+    );
+}
+
+inline Vector3 CompMax(const Vector& a, const Vector& b)
+{
+    return Vector3::Make(
+        a.x > b.x ? a.x : b.x,
+        a.y > b.y ? a.y : b.y,
+        a.z > b.z ? a.z : b.z,
+        a.w > b.w ? a.w : b.w
+    );
+}
+
 struct Matrix;
 
 struct alignas(16) Euler : public Vector {

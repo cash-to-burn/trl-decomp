@@ -7,6 +7,8 @@
 // Subsystem globals
 int ControlFlag = 0;                                        // 0x01117078 (PDB: ?ControlFlag@@3HA)
 Player* gPlayer = nullptr;                                  // 0x0111707c (PDB: 0x0111822c)
+void* gPlayerMovementMarkUpID = nullptr;                    // 0x01117488 (PDB: 0x0111a638)
+void* gPlayerWaterMarkUpID = nullptr;                       // 0x0111748c (PDB: 0x0111a63c)
 PlayerSM* gPlayerSM = nullptr;                              // 0x01117494 (PDB: 0x01118644)
 PlayerProp* playerData = nullptr;                           // 0x01116f90 (PDB: 0x01118140)
 Instance* s_playerInstance = nullptr;                       // 0x010e52bc (PDB: 0x010e646c)

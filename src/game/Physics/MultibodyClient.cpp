@@ -29,13 +29,7 @@ struct PhysicsSoundSystem {
     void Update(float dt);
 };
 
-struct MarkupManager {
-    // 0x0045ef30 (PDB: 0x004606d0 / ?UpdateInstanceMarkup@MarkupManager@@QAEXPAVBaseInstance@@@Z)
-    void UpdateInstanceMarkup(BaseInstance* instance);
-};
-
 extern PhysicsSoundSystem gPhysicsSoundSystem; // 0x0114d1a4
-extern MarkupManager* g_markupManager;          // 0x01117484
 extern InstanceList gInstanceList;              // 0x010c59e0
 extern Instance* INSTANCE_GetFromBaseInstance(BaseInstance* base); // 0x004560a0 (PDB: 0x00457720)
 extern void* EVENT_AllocateMonsterHitData(Instance* attacker, Instance* victim, int damage);
@@ -1851,10 +1845,10 @@ void MULTIBODY_UpdateInstancesFromBodies(void)
         cdc::Mul4x4(&finalMat, invMat, mat);
         MULTIBODY_UpdateInstanceMatrices(inst, &finalMat);
 
-        if (inst->object != nullptr && inst->object->modelList != nullptr && g_markupManager != nullptr) {
+        if (inst->object != nullptr && inst->object->modelList != nullptr && gMarkUpDetector != nullptr) {
             const Model* model = inst->object->modelList[inst->rootMatrix];
             if (model != nullptr && model->numMarkUps != 0) {
-                g_markupManager->UpdateInstanceMarkup(inst);
+                gMarkUpDetector->UpdateInstanceMarkup(inst);
             }
         }
     }

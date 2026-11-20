@@ -1178,6 +1178,17 @@ Original Modules: `f:\tr7\game\state.cpp` (`state.obj`, `6,050 B`, 78 procs; PDB
 | `StateMachine` (`GetStateHistory`, `CreateStatePools`, `AllocState`, `AllocSubState`, `SetInitState`, `PushSubState`, `PopSubState`, `SwitchSubStates`, `InitStates`, `~StateMachine`, `FlushStates`, `SwitchStates`) & `cdc::List<StateMachine::StateNode>` (`Destruct`, `push_back`) | `0x004693b0`, `0x0046a5c0..0x0046ac8b`, `0x005f3320` / `0x0046ad60`, `0x0046bf70..0x0046c63d`, `0x005f6150` | [x] Done | `state.cpp` / `Allocator.h` |
 - **Structs, Enums & Classes Added/Updated**: `cdc::Allocator` (`0x10`, exact 18-slot vtable), `cdc::FixedAllocator` (`0x28`), `cdc::Alloc`, `cdc::List<T>` (`0x04`), `NodeType` (`0x08`), `Message` (`0x08`), `MessageQueue` (`0x08`, `MQFlags`, `QueueEntry` `0x10`), polymorphic `StateObj` (`0x14`), `StateMachine` (`0x4c`, `StateNode` `0x08`), `State` (`0x34`), `DamageCategory`, `EventAnimInfo` (`0x18`), all 37 `ev*Data` structs with PDB `static_assert`s; upgraded `PlayerSM` in `player.h` to inherit `StateMachine` directly and added `InterpoBlend::ChangePlayerState` (`0x00585fb0`).
 
+### Priority 1 (Batch 4) — Markup Manager & Markup Targeting (`src/game/markup.h`, `src/game/markup.cpp`, `src/game/WorldRep/MarkupTargeting.h`, `src/game/WorldRep/MarkupTargeting.cpp`)
+Original Modules: `f:\tr7\game\markup.cpp` (`markup.obj`, `6,756 B`, 31 procs; PDB -> Retail shift: `-0x1790..-0x17b0`) and `f:\tr7\game\WorldRep\MarkupTargeting.cpp` (`MarkupTargeting.obj`, `1,657 B`, 4 procs; PDB -> Retail shift: `-0x2b20`)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `MarkUpBox` (`IsDynamic`, `IsEnabled`, `GetSegmentPos`, `GetSegmentExtents`, `GetFacingNormal`) | `0x0045daf0`, `0x0045e110`, `0x0045f030..0x0045f31b` / `0x0045f280`, `0x0045f8b0`, `0x004607e0..0x00460acb` | [x] Done | `markup.cpp` |
+| `MarkupManager` (`MarkupManager`, `Create`, `Relocate`, `GetMarkUpBoxById`, `FreeMarkUpBox`, `CreateBox`, `MoveBox`, `AssociateInstance`, `DisAssociateInstance`, `RemoveMarkup`, `RemoveLevelMarkup`, `RemoveInstanceMarkup`, `GetMarkUp`, `FindMarkUp` x2, `CreateSAPBox`, `MoveSAPBox`, `AddMarkup`, `AddLevelMarkup`, `AddInstanceMarkup`, `UpdateInstanceMarkup`, `GetMarkUpDetected`) | `0x0045db10..0x0045df91`, `0x0045e180..0x0045f028`, `0x0045f4d0..0x0045f5eb` / `0x0045f2a0..0x0045f731`, `0x0045f920..0x004607d3`, `0x00460c80..0x00460d9b` | [x] Done | `markup.cpp` |
+| Markup Helpers (`GetPlayerMarkupTuneData`, `GetGlobalMarkupTuneData`, `MARKUP_Find`, `MARKUP_FindDebug`, `MARKUP_GetDTPData`, `MARKUP_IsOrientationValid`) | `0x0045dfa0..0x0045e176`, `0x0045f320..0x0045f4ce` / `0x0045f740..0x0045f916`, `0x00460ad0..0x00460c7e` | [x] Done | `markup.cpp` |
+| `GetTargetVector` (static), `TargetingQuery::Apply`, `TargetingMarkupTest::QueryTarget`, `TargetingSearch::RunTests` | `0x005d7590..0x005d7c1c` / `0x005da0b0..0x005da73c` | [x] Done | `MarkupTargeting.cpp` |
+- **Structs, Enums & Globals Added/Updated**: `PolyLine` (`0x10`), retail-verified `MarkUpBox` (`0x40`, `nSegments` at `+0x30`, `associateRef` at `+0x34` with `debugColor` stripped in retail), `MarkupDTPData` (`0x08`), `GroundAttachTuneData` (`0x18`), `AirAttachTuneData` (`0x10`), `JumpTargetingTuneData` (`0x10`), `MultipleOutcomeTuneData` (`0x08`), `ExtentsTuneData` (`0x08`), `PlayerMarkupTuneData` (`0x48`), `GlobalMarkupTuneData` (`0x0c`), `GlobalMarkupTuneDataTable` (`0x6c`, added at `GlobalInfo+0x94`), `MarkupManager` (`0x2c`), `OldRazielData::PlayerMarkupTuneDataTable` (`+0x4c8`), `TargetingQueryType`, `TargetingType`, `TargetingQuery` (`0x10`), `TargetingMarkupTest` (`0x14`), `TargetingSearch` (`0x0c`); globals `gMarkUpDetector` (`0x01117484`), `gPlayerMovementMarkUpID` (`0x01117488`), `gPlayerWaterMarkUpID` (`0x0111748c`); `cdc::Dist3`, `cdc::CompMin`, `cdc::CompMax`; removed temporary `MarkupManager` shim in `MultibodyClient.cpp`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1187,14 +1198,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 17 | 182,644 B | 1 (`player.obj`) | **476,985 B** |
+| **1** | Player State Machine & Actions | 15 | 174,231 B | 1 (`player.obj`) | **468,572 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`476,985 B` remaining — 17 TODO + 1 partial; 6 Batch 1–3 modules completed)
+#### Priority 1: Player State Machine & Actions (`468,572 B` remaining — 15 TODO + 1 partial; 8 Batch 1–4 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1210,10 +1221,10 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - `game/forwarddynamics.obj` (`12,626 B` — hair/cloth dynamics)
   - `game/Objects/watervolume.obj` (`8,493 B`)
   - `game/WorldRep/WorldRep.obj` (`7,136 B`)
-  - `game/markup.obj` (`6,756 B`)
+  - ~~`game/markup.obj` (`6,756 B`, 31 procs)~~ `[DONE — Batch 4]`
   - `game/Objects/ropeobj.obj` (`4,448 B`)
   - `game/InverseKinematics.obj` (`1,702 B`)
-  - `game/WorldRep/MarkupTargeting.obj` (`1,657 B`)
+  - ~~`game/WorldRep/MarkupTargeting.obj` (`1,657 B`, 4 procs)~~ `[DONE — Batch 4]`
   - `game/Objects/zipline.obj` (`911 B`)
   - `game/WaterProxy.obj` (`204 B`)
   - `game/IKCloth.obj` (`183 B`)

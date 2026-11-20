@@ -1,7 +1,9 @@
 #ifndef GAME_GLOBALINFO_H
 #define GAME_GLOBALINFO_H
 
+#include <cstddef>
 #include <cstdint>
+#include "game/markup.h"
 
 // Forward declarations
 struct PlayerObjects;
@@ -136,7 +138,9 @@ struct GlobalInfo {
     /* 0x088 */ int soundGroupCountOBSOLETE;
     /* 0x08c */ SoundGroup* soundGroupOBSOLETE;
     /* 0x090 */ SoundGroupAssignmentsOBSOLETE* soundGroupAssignmentsOBSOLETE;
+    /* 0x094 */ GlobalMarkupTuneDataTable markupTuneData;
 };
+static_assert(offsetof(GlobalInfo, markupTuneData) == 0x94, "GlobalInfo::markupTuneData offset mismatch");
 
 extern GlobalInfo* globalInfo; // 0x010c0998 (PDB: 0x010c16d8)
 

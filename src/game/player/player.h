@@ -423,7 +423,22 @@ struct OldRazielData {
     /* 0x4b0 */ float InterpoBlendSlewAdjustRate;
     /* 0x4b4 */ float InterpoBlendSlewRadius;
     /* 0x4b8 */ float InterpoBlendSlewExaggeration;
-    /* 0x4bc */ uint8_t pad_data4bc[0x630 - 0x4bc];
+    /* 0x4bc */ float SmoothRideDampingRatio;
+    /* 0x4c0 */ float SmoothRideHertz;
+    /* 0x4c4 */ int CostumeType;
+    /* 0x4c8 */ struct {
+        /* 0x00 */ float GroundAttachmentProbeAngle;
+        /* 0x04 */ PlayerMarkupTuneData* Ledge;
+        /* 0x08 */ PlayerMarkupTuneData* WallVPole;
+        /* 0x0c */ PlayerMarkupTuneData* VPole;
+        /* 0x10 */ PlayerMarkupTuneData* HPole;
+        /* 0x14 */ PlayerMarkupTuneData* Ladder;
+        /* 0x18 */ PlayerMarkupTuneData* Water;
+        /* 0x1c */ PlayerMarkupTuneData* Rope;
+        /* 0x20 */ PlayerMarkupTuneData* JumpLanding;
+        /* 0x24 */ PlayerMarkupTuneData* Zipline;
+    } PlayerMarkupTuneDataTable;
+    /* 0x4f0 */ uint8_t pad_data4f0[0x630 - 0x4f0];
     /* 0x630 */ struct {
         /* 0x00 */ uint8_t pad00[0x18];
         /* 0x18 */ float HPoleZDistance;
@@ -752,6 +767,7 @@ static_assert(offsetof(OldRazielData, SwimMinimumPitchAngle) == 0x14c, "OldRazie
 static_assert(offsetof(OldRazielData, RootSegment) == 0x1c4, "OldRazielData::RootSegment offset mismatch");
 static_assert(offsetof(OldRazielData, MovingTurnRate) == 0x25c, "OldRazielData::MovingTurnRate offset mismatch");
 static_assert(offsetof(OldRazielData, PhysicsDropZAcceleration) == 0x260, "OldRazielData::PhysicsDropZAcceleration offset mismatch");
+static_assert(offsetof(OldRazielData, PlayerMarkupTuneDataTable) == 0x4c8, "OldRazielData::PlayerMarkupTuneDataTable offset mismatch");
 static_assert(offsetof(OldRazielData, HPole) == 0x630, "OldRazielData::HPole offset mismatch");
 static_assert(offsetof(OldRazielData, VertPole) == 0x724, "OldRazielData::VertPole offset mismatch");
 static_assert(offsetof(OldRazielData, DebugData) == 0x850, "OldRazielData::DebugData offset mismatch");
@@ -807,6 +823,9 @@ bool IsPlayerDoingSafeGrabAttach(void);                                    // 0x
 PlayerMarkupCamInfo PLAYER_GetBestMarkupCam(void);                         // 0x00589720 (PDB: 0x0058bdb0)
 bool PLAYER_IsLedgeBraced(const cdc::Matrix& ledgeMat);                    // 0x0058b360 (PDB: 0x0058d9c0)
 AnimFrameRange* PLAYER_AnimFrameRangeFind(AnimFrameRange** table, unsigned int animBlendID, unsigned int frame); // 0x005a52a0 (PDB: 0x005a7b70)
+void PLAYER_ForgetLastMarkup(void);                                        // 0x005d7d70 (PDB: 0x005da8c0)
+bool PLAYER_CheckMarkupGroundAttachment(MarkUpBox* box);                   // 0x005776e0 (PDB: 0x00579be0)
+cdc::Vector3 PLAYER_PolyLineGetNearestPointTarget(const PolyLine* polyLine, const cdc::Vector3& pos, float* outT, float* outSeg, const cdc::Matrix* mat); // 0x005d8230 (PDB: 0x005dad80)
 
 // Player state IDs (TI: 0x6b04)
 enum PlayerStateID {
