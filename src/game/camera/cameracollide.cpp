@@ -108,9 +108,6 @@ cdc::Vector3 Mul3x3(const cdc::Matrix& m, const cdc::Vector3& v)
 } // namespace
 
 // External subsystems used by cameraCollide
-struct MultibodySystem {
-    void SetDrawLineProbes(bool enable, const cdc::Vector3& color); // 0x00515830
-};
 extern MultibodySystem* gMultibodySystem; // 0x01116f50 (PDB: 0x0111a100)
 extern cdc::Vector3 gLineProbeColor;      // 0x01116f60 (PDB: 0x0111a110)
 

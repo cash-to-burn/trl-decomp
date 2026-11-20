@@ -221,11 +221,14 @@ inline Vector3 CompMax(const Vector& a, const Vector& b)
 }
 
 struct Matrix;
+struct Quat;
 
 struct alignas(16) Euler : public Vector {
     Euler() = default;
     // 0x005dd2a0 (PDB: 0x005dfcd0 / ??0Euler@cdc@@QAE@ABVMatrix@1@@Z)
     inline Euler(const Matrix& mat);
+    // 0x005df1c0 (PDB: 0x005e1bf0 / ??0Euler@cdc@@QAE@ABVQuat@1@@Z)
+    inline explicit Euler(const Quat& q);
 
     // PDB: 0x00419dd0 / ?SetZero@Euler@cdc@@QAEXXZ
     inline void SetZero()
@@ -581,6 +584,15 @@ struct alignas(16) Matrix {
         return *this;
     }
 
+    // 0x005de1c0 (PDB: 0x005e0bf0 / ?BuildTranslation@Matrix@cdc@@QAEXABVVector3@2@@Z)
+    inline void BuildTranslation(const Vector3& t)
+    {
+        col0 = Vector3::Make(1.0f, 0.0f, 0.0f, 0.0f);
+        col1 = Vector3::Make(0.0f, 1.0f, 0.0f, 0.0f);
+        col2 = Vector3::Make(0.0f, 0.0f, 1.0f, 0.0f);
+        col3 = Vector3::Make(t.x, t.y, t.z, 1.0f);
+    }
+
     // 0x005de940 (PDB: 0x005e1370 / ?Build@Matrix@cdc@@QAEXABVQuat@2@@Z)
     inline void Build(const Quat& q)
     {
@@ -596,7 +608,22 @@ struct alignas(16) Matrix {
         col2 = Vector3::Make(xz + wy, yz - wx, 1.0f - (xx + yy), 0.0f);
         col3 = Vector3::Make(0.0f, 0.0f, 0.0f, 1.0f);
     }
+
+    // 0x005deab0 (PDB: 0x005e14e0 / ?Build@Matrix@cdc@@QAEXABVQuat@2@ABVVector3@2@@Z)
+    inline void Build(const Quat& q, const Vector3& t)
+    {
+        Build(q);
+        col3 = Vector3::Make(t.x, t.y, t.z, 1.0f);
+    }
 };
+
+// 0x005df1c0 (PDB: 0x005e1bf0 / ??0Euler@cdc@@QAE@ABVQuat@1@@Z)
+inline Euler::Euler(const Quat& q)
+{
+    Matrix m;
+    m.Build(q);
+    *this = Euler(m);
+}
 
 inline void Quat::Build(const Matrix& mat)
 {

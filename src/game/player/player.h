@@ -4,6 +4,7 @@
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/instance.h"
 #include "game/gameloop.h"
+#include "game/Objects/vehicleobj.h"
 #include "game/state.h"
 #include "game/player/markup.h"
 #include "game/player/playerforcemanager.h"
@@ -166,13 +167,6 @@ enum ANIM_DIR {
     DIR_DOWN  = 1,
 };
 
-// PDB: VehicleType (TI: 0x87aa)
-enum VehicleType {
-    DefaultVehicleType  = 0,
-    BikeVehicleType     = 1,
-    ForkliftVehicleType = 2,
-};
-
 // Size: 0x18 bytes (TI: 0x64d6)
 struct BasePlayerState : public StateObj {
     /* 0x14 */ PlayerData* mPlayer;
@@ -205,13 +199,6 @@ struct FastTraversal {
 
     // 0x00563fa0 (PDB: 0x00566270 / ?IsDoingFastTraversal@FastTraversal@@QAE_NXZ)
     bool IsDoingFastTraversal();
-};
-
-// Minimal PDB prefix for VehicleObjProp (full size: 0x8c, TI: 0x6c06)
-struct VehicleObjProp {
-    /* 0x00 */ uint8_t objProp[0x08];
-    /* 0x08 */ unsigned int vehicleType;
-    /* 0x0c */ uint8_t rest[0x8c - 0x0c];
 };
 
 // Size: 0x38 bytes (56 bytes, TI: 0x6521)
@@ -795,6 +782,7 @@ static_assert(sizeof(PlayerData) == 0x1070, "PlayerData size mismatch");
 static_assert(sizeof(PlayerSM) == 0x510, "PlayerSM size mismatch");
 
 struct InterpoBlend {
+    void Deactivate(bool reset);                                       // 0x005619b0 (PDB: 0x00563ad0)
     int16_t GetDesiredAnimation(int16_t animId);                       // 0x00562480 (PDB: 0x005645a0)
     bool ChangePlayerState(int stateID, int animIdx, bool force);      // 0x00585fb0 (PDB: 0x00588640)
     int16_t BeginAnimationWithoutAnimBlend(int16_t animId, bool mirror); // 0x00587730 (PDB: 0x00589dc0)

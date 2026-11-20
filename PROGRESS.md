@@ -1230,6 +1230,16 @@ Original Module: `f:\tr7\game\player\playerjumptargeting.cpp` (`playerjumptarget
 | Markup Extents, Containment & Main Search (`ComputeMarkupExtents`, `MarkupBoxContainsPoint`, `LineProbeSAPCallback`, `FindValidJumpTarget`) | `0x005b65e0..0x005b7e5b` (`0x0058bf10` ICF) / `0x005b8ef0..0x005ba7cb` | [x] Done | `playerjumptargeting.cpp` |
 - **Structs & Helpers Added/Updated**: `Parabola` (`0x30`), `PotentialTarget` (`0x08`), `ValidTarget` (`0x70`), `JumpTargetingInput` (`0x60`); `cdc::Pair<T1, T2>` and `cdc::Array::operator[]` in `Array.h`; `cdc::Vector::IsZero2()` (`0x005dce50`) in `Math.h`.
 
+### Priority 1 (Batch 9) — VehicleObj (`src/game/Objects/vehicleobj.h`, `src/game/Objects/vehicleobj.cpp`)
+Original Module: `f:\tr7\game\Objects\vehicleobj.cpp` (`vehicleobj.obj`, `11,704 B`, 18 procs; PDB -> Retail shift: `-0x2000`; 3 SecuROM-wrapped static helpers reconstructed from PDB/callers)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| Broadphase & LineProbe Culling (`VEHICLEOBJ_NearBodyCallback`, `VEHICLEOBJ_NearPlayerCallback`, `VEHICLEOBJ_NearEnemyCallback`, `VEHICLEOBJ_LineProbeGeometryCulling`, `VEHICLEOBJ_LineProbeMeshCulling`) | `0x00547320..0x0054757f` / `0x00549320..0x0054957f` | [x] Done | `vehicleobj.cpp` |
+| Anim Controllers & Segment Pose (`VEHICLEOBJ_AttachControllers`, `VEHICLEOBJ_DetachControllers`, `VEHICLEOBJ_AnimateControllers`, `VEHICLEOBJ_AnimateSegments`, `VEHICLEOBJ_UpdatePose`) | `0x00547580..0x005478f1`, `0x00548a70..0x005494ef` / `0x00549580..0x005498f1`, `0x0054aa70..0x0054b4ef` | [x] Done | `vehicleobj.cpp` |
+| Query, Collision, Messaging & Lifecycle (`VEHICLEOBJ_Query`, `VEHICLEOBJ_Collide`, `VEHICLEOBJ_MessageHandler`, `VEHICLEOBJ_Process`, `VEHICLEOBJ_BuildFork`, `VEHICLEOBJ_SetupPhysics`, `VEHICLEOBJ_Init`, `VEHICLEOBJ_AdditionalCollide`) | `0x00547900..0x00548a6f`, `0x005494f0..0x0054a16f` / `0x00549900..0x0054aa6f`, `0x0054b4f0..0x0054c16f` | [x] Done | `vehicleobj.cpp` |
+- **Structs, Enums & Helpers Added/Updated**: `VehicleType`, `VehicleObjState`, `WheelProp` (`0x20`), `EngagementProp` (`0x1c`), `VehicleObjProp` (`0x8c`), `VehicleObjData` (`0x84`), `VehicleSoundReport` (`0x30`); `cdc::Matrix::BuildTranslation` (`0x005de1c0`), `cdc::Matrix::Build(Quat, Vector3)` (`0x005deab0`), `cdc::Euler::Euler(Quat)` (`0x005df1c0`) in `Math.h`; `InterpoBlend::Deactivate` (`0x005619b0`) in `player.h`; `INPUTACTION_{L1,R1,L2,R2,VehicleGas,VehicleBrake}` in `inputsystem.h`; removed duplicate `VehicleType`/`VehicleObjProp` stubs in `player.h` and stale `MultibodySystem` stub in `cameracollide.cpp`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1239,14 +1249,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 5 | 130,883 B | 1 (`player.obj`) | **425,224 B** |
+| **1** | Player State Machine & Actions | 4 | 119,179 B | 1 (`player.obj`) | **413,520 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`425,224 B` remaining — 5 TODO + 1 partial; 18 Batch 1–8 modules completed)
+#### Priority 1: Player State Machine & Actions (`413,520 B` remaining — 4 TODO + 1 partial; 19 Batch 1–9 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1271,7 +1281,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/IKCloth.obj` (`183 B`, 1 proc)~~ `[DONE — Batch 5]`
 - **Player Vehicle Riding & Track**:
   - `game/Objects/splinevehicleobj.obj` (`18,897 B`)
-  - `game/Objects/vehicleobj.obj` (`11,704 B`)
+  - ~~`game/Objects/vehicleobj.obj` (`11,704 B`, 18 procs)~~ `[DONE — Batch 9]`
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 

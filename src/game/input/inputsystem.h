@@ -32,6 +32,10 @@ enum INPUTACTION {
     INPUTACTION_DPAD_LEFT                = 7,
     INPUTACTION_DPAD_RIGHT               = 8,
     INPUTACTION_START                    = 9,
+    INPUTACTION_L1                       = 20,
+    INPUTACTION_R1                       = 21,
+    INPUTACTION_L2                       = 22,
+    INPUTACTION_R2                       = 23,
     INPUTACTION_SwimmingSurfaceSwim      = 132,
     INPUTACTION_SwimmingSubmergedTurn    = 133,
     INPUTACTION_SwimmingSubmergedSwim    = 134,
@@ -40,6 +44,8 @@ enum INPUTACTION {
     INPUTACTION_SwimmingClimbOut         = 137,
     INPUTACTION_SwimmingWalkOut          = 138,
     INPUTACTION_SwimmingFast             = 139,
+    INPUTACTION_VehicleGas               = 206,
+    INPUTACTION_VehicleBrake             = 207,
 };
 
 // Size: 0x14 bytes (TI: 0x70c2)
