@@ -1201,6 +1201,16 @@ Original Modules: `WorldRep.obj` (`7,136 B`, 17 procs; shift `-0x2b20..-0x2b50`)
 | `MarkupTargetNarrowPhaseData::ParseClientData`, `PLAYER_GetOrderedMarkupExtents`, `PLAYER_ForgetLastMarkup`, `PrimDetectResult::operator<`, `FindTurn`, `PLAYER_PolyLineGetSegmentDirection`, `playerCalcPolyLinePoint`, `cdc::QSortComparer<PrimDetectResult>::Compare`, `PLAYER_NearestPointOnLine`, `PLAYER_PolyLineGetNearestPointTarget`, `PLAYER_PolyLineGet2NearestPointTargets`, `cdc::Sort<PrimDetectResult>`, `PLAYER_MarkupTargetNarrowPhase`, `PLAYER_MarkupFindIntersections`, `FindConnected`, `PLAYER_MarkupDetectForward` | `0x005d7c20..0x005d983a` / `0x005da770..0x005dc38a` | [x] Done | `WorldRep.cpp` |
 - **Structs, Enums & Helpers Added/Updated**: `ClothNode` (`0x30`), `IKSolver::IKJoint` (`0x40`), `IKSolver` (`0x30`), `ObjProp` (`0x08`), `ObjState` (`0x54`), `_WasHitData` (`0x0c`, retail-verified `int16_t` `iLastHitAtom`/`iLastHitHPrim`), `ZipLineProp` (`0x1c`), `ZipLineIntroData` (`0x2c`), `ZipLineData` (`0x80`), `MarkupTargetType`, `MarkupTarget` (`0x30`), `IgnoreMarkupSegments` (`0x1c`), `MarkupTargetNarrowPhaseData` (`0x60`), `PrimDetectType`, `MarkUpInfo` (`0x40`), `PrimDetectResult` (`0x50`), `PrimDetectResults` (`0x330`), `PrimDetectParams` (`0x340`); `MarkupManager::GetSAP()`, `cdc::Vector::Len2`, `cdc::Vector::UnitVec2`, `cdc::Dot2`, `cdc::Sign`, `cdc::Min`, `cdc::Max`, `cdc::operator*(Matrix, Vector3)`.
 
+### Priority 1 (Batch 6) — RopeObj, TrackStream & VehicleMovement (`src/game/Objects/ropeobj.*`, `src/game/VehicleSection/TrackStream.*`, `src/game/VehicleSection/VehicleMovement.*`, `src/game/Save/SaveDataWorkSpace.h`)
+Original Modules: `ropeobj.obj` (`4,448 B`, 8 procs; shift `-0x2000`), `TrackStream.obj` (`3,980 B`, 18 procs + 4 static init/atexit; shift `-0x2b20`), `VehicleMovement.obj` (`2,388 B`, 24 procs; shift `-0x2b20`)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `ROPEOBJ_Idle`, `ROPEOBJ_Query`, `ROPEOBJ_ProcessIntroData`, `ROPEOBJ_GetAtom`, `ROPEOBJ_Init`, `ROPEOBJ_GetAtomAnchor`, `ROPEOBJ_CreateRope`, `ROPEOBJ_Process` | `0x0053d1c0..0x0053e352` / `0x0053f1c0..0x00540352` | [x] Done | `ropeobj.cpp` |
+| `TrackStreamImpl` (`TrackStreamImpl`, `~TrackStreamImpl`, `Init`, `InitStatic`, `Reset`, `GetActiveTrackPoint`, `GetActiveTrackIndex`, `IsPlayerOnTrack`, `IsFinished`, `GetCurrentTrackPoint`, `GetTrackPoint`, `GetActiveTrackEndPoint`, `GetTrackPosition`, `GetNextPiece`, `GetPrevPiece`, `GetTrackPointInDirection`, `GetTrackPointInDirectionWithDist`, `GetClosestPiece`, `AdvanceTrack`, `Update`, `UpdatePlayerOnTrack`, `UpdateStreaming`, `GetActiveTrackLength`, `GetActiveTrackDistRemaining`) & `TrackStream` facade | `0x005d5ba0..0x005d6b5d` / `0x005d86c0..0x005d967d` | [x] Done | `TrackStream.cpp` |
+| `VehicleMovementImpl` (`Init`, `Reset`, `SetAutoDrive`, `GetAutoDrive`, `SetPlayerTrackOffset`, `GetPlayerTrackOffset`, `Update`, `UpdateAutoDrive`, `UpdateSpeedControl`, `UpdateSteering`, `GetPlayerDistanceFromTrack`, `GetClosestTrackPoint`, `GetTrackAngle`, `GetTrackDirection`, `GetTrackSpeed`, `IsOnTrack`, `IsFinished`, `GetDistanceRemaining`, `GetTrackLength`, `GetCurrentSpeed`, `GetDesiredSpeed`, `GetVehicleInstance`, `GetVehicle`) & `VehicleMovement` facade | `0x005d6b60..0x005d758b` / `0x005d9680..0x005da0ab` | [x] Done | `VehicleMovement.cpp` |
+- **Structs, Enums & Helpers Added/Updated**: `ROPEOBJ_ConnectionType`, `_ObjSaveData` (`0x04`), `RopeObjSaveData` (`0x08`), `RopeObjProp` (`0x48`), `RopeObjIntroData` (`0x74`), `RopeObjData` (`0x78`), `SaveDataWorkSpace` (`0x08`, `gSaveDataWorkSpace` `0x0113f7a0`), `cdc::FixedArray<T, N>` (`FixedArray<int16_t, 16>` `0x24`, `FixedArray<int16_t, 64>` `0x84`), `OldRazielData::Rope.minLength`, `Player::jumpTargetInst`, `cdc::operator-(Vector)`, `cdc::CompAbs`, `cdc::ACos`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1210,14 +1220,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 10 | 164,095 B | 1 (`player.obj`) | **458,436 B** |
+| **1** | Player State Machine & Actions | 7 | 153,279 B | 1 (`player.obj`) | **447,620 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`458,436 B` remaining — 10 TODO + 1 partial; 13 Batch 1–5 modules completed)
+#### Priority 1: Player State Machine & Actions (`447,620 B` remaining — 7 TODO + 1 partial; 16 Batch 1–6 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1234,7 +1244,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - `game/Objects/watervolume.obj` (`8,493 B`)
   - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
   - ~~`game/markup.obj` (`6,756 B`, 31 procs)~~ `[DONE — Batch 4]`
-  - `game/Objects/ropeobj.obj` (`4,448 B`)
+  - ~~`game/Objects/ropeobj.obj` (`4,448 B`, 8 procs)~~ `[DONE — Batch 6]`
   - ~~`game/InverseKinematics.obj` (`1,702 B`, 6 procs)~~ `[DONE — Batch 5]`
   - ~~`game/WorldRep/MarkupTargeting.obj` (`1,657 B`, 4 procs)~~ `[DONE — Batch 4]`
   - ~~`game/Objects/zipline.obj` (`911 B`, 7 procs)~~ `[DONE — Batch 5]`
@@ -1243,8 +1253,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Player Vehicle Riding & Track**:
   - `game/Objects/splinevehicleobj.obj` (`18,897 B`)
   - `game/Objects/vehicleobj.obj` (`11,704 B`)
-  - `game/VehicleSection/TrackStream.obj` (`3,980 B`)
-  - `game/VehicleSection/VehicleMovement.obj` (`2,388 B`)
+  - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
+  - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
 #### Priority 2: Weapons, Combat & Inventory (`98,341 B` — 19 TODO)
 - **Weapons, Projectiles, Turrets & Gear**: `game/Objects/weapons.obj` (`9,759 B`), `game/Objects/projectiles.obj` (`2,272 B`), `game/Objects/rigidbodyweapon.obj` (`4,180 B`), `game/Objects/turret.obj` (`14,233 B`), `game/Objects/gear.obj` (`7,472 B`), `game/Objects/chuckable.obj` (`25,514 B`)

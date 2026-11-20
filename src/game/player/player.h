@@ -438,7 +438,13 @@ struct OldRazielData {
         /* 0x20 */ PlayerMarkupTuneData* JumpLanding;
         /* 0x24 */ PlayerMarkupTuneData* Zipline;
     } PlayerMarkupTuneDataTable;
-    /* 0x4f0 */ uint8_t pad_data4f0[0x630 - 0x4f0];
+    /* 0x4f0 */ uint8_t pad_data4f0[0x554 - 0x4f0];
+    /* 0x554 */ struct {
+        /* 0x00 */ uint8_t pad00[0x5c];
+        /* 0x5c */ float minLength; // PlayerProp + 0x5e0 (OldRazielData + 0x5b0)
+        /* 0x60 */ uint8_t pad60[0x98 - 0x60];
+    } Rope;
+    /* 0x5ec */ uint8_t pad_data5ec[0x630 - 0x5ec];
     /* 0x630 */ struct {
         /* 0x00 */ uint8_t pad00[0x18];
         /* 0x18 */ float HPoleZDistance;
@@ -697,7 +703,8 @@ struct Player {
     /* 0xb94 */ float jumpSplineT;
     /* 0xb98 */ float jumpTakeOffLedgeDir;
     /* 0xb9c */ MUD_FLAGS jumpTargetType;
-    /* 0xba0 */ uint8_t padBA0[0xc00 - 0xba0];
+    /* 0xba0 */ Instance* jumpTargetInst;
+    /* 0xba4 */ uint8_t padBA4[0xc00 - 0xba4];
     /* 0xc00 */ MarkUpBox* attachedMarkup;
     /* 0xc04 */ uint8_t padC04[0xc74 - 0xc04];
     /* 0xc74 */ MarkUpBox* lastAttachedMarkup;

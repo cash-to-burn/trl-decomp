@@ -151,6 +151,29 @@ inline Vector3 operator-(const Vector& a, const Vector& b)
     return Vector3::Make(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
 }
 
+// 0x00418590 (PDB: 0x00419370 / ??Gcdc@@YA?AVVector3@0@ABV10@@Z)
+inline Vector3 operator-(const Vector& v)
+{
+    return Vector3::Make(-v.x, -v.y, -v.z, -v.w);
+}
+
+// 0x00488070 (PDB: 0x00489ab0 / ?CompAbs@cdc@@YA?AVVector3@1@ABV21@@Z)
+inline Vector3 CompAbs(const Vector& v)
+{
+    return Vector3::Make(std::fabs(v.x), std::fabs(v.y), std::fabs(v.z), std::fabs(v.w));
+}
+
+// 0x004275c0 (PDB: 0x004283b0 / ?ACos@cdc@@YAMM@Z)
+inline float ACos(float x)
+{
+    if (x < -1.0f) {
+        x = -1.0f;
+    } else if (x > 1.0f) {
+        x = 1.0f;
+    }
+    return std::acos(x);
+}
+
 inline Vector3 operator*(const Vector& v, float s)
 {
     return Vector3::Make(v.x * s, v.y * s, v.z * s, v.w * s);
