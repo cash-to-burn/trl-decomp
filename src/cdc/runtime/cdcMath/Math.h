@@ -565,6 +565,23 @@ struct alignas(16) Matrix {
         return *this;
     }
 
+    // 0x00432540 (PDB: 0x00433880 / ?RotX@Matrix@cdc@@QAEAAV12@M@Z)
+    inline Matrix& RotX(float angle)
+    {
+        return RotX(std::sin(angle), std::cos(angle));
+    }
+
+    // 0x00432560 (PDB: 0x004338a0 / ?RotY@Matrix@cdc@@QAEAAV12@M@Z)
+    inline Matrix& RotY(float angle)
+    {
+        return RotY(std::sin(angle), std::cos(angle));
+    }
+
+    inline Matrix& RotZ(float angle)
+    {
+        return RotZ(std::sin(angle), std::cos(angle));
+    }
+
     // 0x00477f00 (PDB: 0x00479870 / ?Build@Matrix@cdc@@QAEXABVVector3@2@00@Z)
     void Build(const Vector3& c0, const Vector3& c1, const Vector3& c2);
 

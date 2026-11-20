@@ -65,9 +65,110 @@ struct Array {
         }
         ++size;
     }
+
+    T* begin() { return data; }
+    T* end() { return data + size; }
+    const T* begin() const { return data; }
+    const T* end() const { return data + size; }
+    void clear() { size = 0; }
+
+    // 0x00433ea0 (PDB: 0x004351e0 / ?insert@?$ArrayImpl@...@@QAEPAU...@@PAU...@@PBU...@@1@Z)
+    T* insert(T* pos, const T* first, const T* last)
+    {
+        const uint32_t count = static_cast<uint32_t>(last - first);
+        if (count == 0) {
+            return pos;
+        }
+        const uint32_t index = (data != nullptr) ? static_cast<uint32_t>(pos - data) : 0u;
+        const uint32_t newSize = size + count;
+        if (newSize > capacity) {
+            uint32_t newCap = (capacity > 0) ? (capacity * 2) : 1;
+            if (newCap < newSize) {
+                newCap = newSize;
+            }
+            T* newData = static_cast<T*>(std::malloc(newCap * sizeof(T)));
+            for (uint32_t i = 0; i < index; ++i) {
+                newData[i] = data[i];
+            }
+            for (uint32_t i = 0; i < count; ++i) {
+                newData[index + i] = first[i];
+            }
+            for (uint32_t i = index; i < size; ++i) {
+                newData[i + count] = data[i];
+            }
+            if (capacity != 0) {
+                std::free(data);
+            }
+            data = newData;
+            capacity = newCap;
+            size = newSize;
+            return data + index;
+        }
+        for (uint32_t i = size; i > index; --i) {
+            data[i + count - 1] = data[i - 1];
+        }
+        for (uint32_t i = 0; i < count; ++i) {
+            data[index + i] = first[i];
+        }
+        size = newSize;
+        return data + index;
+    }
 };
 
 static_assert(sizeof(Array<void*>) == 0x0c, "cdc::Array size mismatch");
+
+// Sorted associative map backed by cdc::Array<cdc::Pair<K, V>> (size: 0x0c)
+template <typename K, typename V>
+struct ArrayMap {
+    typedef Pair<K, V> value_type;
+    Array<value_type> m_cont;
+
+    value_type* begin() { return m_cont.begin(); }
+    value_type* end() { return m_cont.end(); }
+    const value_type* begin() const { return m_cont.begin(); }
+    const value_type* end() const { return m_cont.end(); }
+    void clear() { m_cont.clear(); }
+
+    uint32_t lower_bound_index(const K& key) const
+    {
+        uint32_t lo = 0;
+        uint32_t hi = m_cont.size;
+        while (lo < hi) {
+            const uint32_t mid = lo + ((hi - lo) >> 1);
+            if (m_cont.data[mid].first < key) {
+                lo = mid + 1;
+            } else if (key < m_cont.data[mid].first) {
+                hi = mid;
+            } else {
+                return mid;
+            }
+        }
+        return lo;
+    }
+
+    value_type* find(const K& key)
+    {
+        const uint32_t idx = lower_bound_index(key);
+        if (idx < m_cont.size && m_cont.data[idx].first == key) {
+            return m_cont.data + idx;
+        }
+        return m_cont.end();
+    }
+
+    V& operator[](const K& key)
+    {
+        const uint32_t idx = lower_bound_index(key);
+        if (idx < m_cont.size && m_cont.data[idx].first == key) {
+            return m_cont.data[idx].second;
+        }
+        value_type entry;
+        entry.first = key;
+        value_type* inserted = m_cont.insert(m_cont.data + idx, &entry, &entry + 1);
+        return inserted->second;
+    }
+};
+
+static_assert(sizeof(ArrayMap<int, int>) == 0x0c, "cdc::ArrayMap size mismatch");
 
 // Fixed-capacity inline array matching PDB cdc::FixedArray<T, N>
 // Layout: T m_data[N] followed by uint32_t m_size.

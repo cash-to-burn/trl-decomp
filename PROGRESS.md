@@ -1240,6 +1240,17 @@ Original Module: `f:\tr7\game\Objects\vehicleobj.cpp` (`vehicleobj.obj`, `11,704
 | Query, Collision, Messaging & Lifecycle (`VEHICLEOBJ_Query`, `VEHICLEOBJ_Collide`, `VEHICLEOBJ_MessageHandler`, `VEHICLEOBJ_Process`, `VEHICLEOBJ_BuildFork`, `VEHICLEOBJ_SetupPhysics`, `VEHICLEOBJ_Init`, `VEHICLEOBJ_AdditionalCollide`) | `0x00547900..0x00548a6f`, `0x005494f0..0x0054a16f` / `0x00549900..0x0054aa6f`, `0x0054b4f0..0x0054c16f` | [x] Done | `vehicleobj.cpp` |
 - **Structs, Enums & Helpers Added/Updated**: `VehicleType`, `VehicleObjState`, `WheelProp` (`0x20`), `EngagementProp` (`0x1c`), `VehicleObjProp` (`0x8c`), `VehicleObjData` (`0x84`), `VehicleSoundReport` (`0x30`); `cdc::Matrix::BuildTranslation` (`0x005de1c0`), `cdc::Matrix::Build(Quat, Vector3)` (`0x005deab0`), `cdc::Euler::Euler(Quat)` (`0x005df1c0`) in `Math.h`; `InterpoBlend::Deactivate` (`0x005619b0`) in `player.h`; `INPUTACTION_{L1,R1,L2,R2,VehicleGas,VehicleBrake}` in `inputsystem.h`; removed duplicate `VehicleType`/`VehicleObjProp` stubs in `player.h` and stale `MultibodySystem` stub in `cameracollide.cpp`.
 
+### Priority 1 (Batch 10) — Forward Dynamics / Hair & Cloth Simulation (`src/game/forwarddynamics.h`, `src/game/forwarddynamics.cpp`)
+Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,626 B`, 39 procs; PDB -> Retail shift: `-0x1340`, zero SecuROM stubs)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| Point Pool & Setup (`CLOTH_ForwardDynamicsAllocatePoints`, `CLOTH_ForwardDynamicsDeallocatePoints`, `CLOTH_SetUpForwardDynamics`, `CLOTH_RelocateForwardDynamics`) | `0x00432580..0x004327cf`, `0x00433890..0x004338e5` / `0x004338c0..0x00433b0f`, `0x00434bd0..0x00434c25` | [x] Done | `forwarddynamics.cpp` |
+| Verlet Integration, Constraints & Collisions (`CLOTH_ForwardDynamicsExecuteHandednessRules`, `CLOTH_ForwardDynamicsExecuteCapsuleRules`, `CLOTH_ForwardDynamicsHandleSphereCollision`, `CLOTH_ForwardDynamicsExecuteDistanceRules`, `CLOTH_ForwardDynamicsMovePoints`, `CLOTH_ForwardDynamicsHandleCollisions`, `CLOTH_ForwardDynamicsExecutePlaneRules`, `CLOTH_ForwardDynamicsConstrainPoints`) | `0x004327d0..0x00432cc8`, `0x004332b0..0x00433881`, `0x00434d10..0x004352a5` / `0x00433b10..0x00434008`, `0x004345f0..0x00434bc1`, `0x00436050..0x004365e5` | [x] Done | `forwarddynamics.cpp` |
+| Cloth Lifecycle, Wind/Impulses, Relocate/Reorient & Segment Matrix Mapping (`CLOTH_SetupCloth`, `CLOTH_CleanUpCloth`, `CLOTH_ClothGetEulerAnglesFromMatrix`, `CLOTH_ClothApplyMatrixFromEulerAngles`, `CLOTH_ClothAddImpulses`, `CLOTH_ClothAddWind`, `CLOTH_SegmentPivot`, `CLOTH_ConvertMatrixToInterpState`, `CLOTH_TurnOffCloth`, `CLOTH_RelocateAllCloth`, `CLOTH_ReorientAllCloth`, `CLOTH_ClothApplyTransformInOrderUpTo`, `CLOTH_ClothSetPoints`, `CLOTH_InitClothState`, `CLOTH_TurnOnCloth`, `CLOTH_ClothConstrainMatrix`, `CLOTH_ClothJointMapToMatrix`, `CLOTH_ClothSetMatrix`, `CLOTH_ClothUpdateSegment`, `CLOTH_ClothUpdateState`, `CLOTH_RelaxAllCloth`, `CLOTH_ClothUpdateAllSegments`, `CLOTH_UpdateAllCloth`) | `0x00432cd0..0x004332a5`, `0x004338f0..0x00433e96`, `0x00434100..0x00434d01`, `0x004352b0..0x0043577e` / `0x00434010..0x004345e5`, `0x00434c30..0x004351d6`, `0x00435440..0x00436041`, `0x004365f0..0x00436abe` | [x] Done | `forwarddynamics.cpp` |
+| Supporting Math & Container Helpers (`cdc::Matrix::RotX(float)`, `cdc::Matrix::RotY(float)`, `cdc::ArrayImpl::insert` / `cdc::ArrayMap<K, V>`) | `0x00432540..0x0043257d`, `0x00433ea0..0x004340f6` / `0x00433880..0x004338bd`, `0x004351e0..0x00435436` | [x] Done | `Math.h` / `Array.h` |
+- **Structs & Globals Added**: `FDDistanceRule` (`0x10`), `FDCapsuleRule` (`0x0c`), `FDPlaneRule` (`0x08`), `FDHandednessRule` (`0x08`), `FDCollideRule` (`0x08`), `FDSphereCollideRule` (`0x08`), `FDSideCollideRule` (`0x04`), `FDPointMoveRule` (`0x04`), `Sphere` (`0x20`), `SCollideInfo` (`0x1c`), `ForwardDynamics` (`0xa0`), `ClothPoint` (`0x14`), `ClothJointMap` (`0x28`), `ClothSetup` (`0x4c`), `Cloth` (`0xf0`), `ClothMarkerPlaneData` (`0x20`); `gClothMarkerCache` (`0x0107f5e4`), `gLoadingCloth` (`0x010c0994`); `cdc::ArrayMap<K, V>` (`0x0c`) in `Array.h`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1249,14 +1260,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 4 | 119,179 B | 1 (`player.obj`) | **413,520 B** |
+| **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`413,520 B` remaining — 4 TODO + 1 partial; 19 Batch 1–9 modules completed)
+#### Priority 1: Player State Machine & Actions (`400,894 B` remaining — 3 TODO + 1 partial; 20 Batch 1–10 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1269,7 +1280,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/player/PlayerIK.obj` (`29 B`, 2 procs)~~ `[DONE — Batch 1]`
 - **World Traversal, Markup, Cloth/IK & Swimming**:
   - `game/EnvironmentalAwareness.obj` (`17,060 B`)
-  - `game/forwarddynamics.obj` (`12,626 B` — hair/cloth dynamics)
+  - ~~`game/forwarddynamics.obj` (`12,626 B`, 39 procs — hair/cloth dynamics)~~ `[DONE — Batch 10]`
   - ~~`game/Objects/watervolume.obj` (`8,493 B`, 10 procs)~~ `[DONE — Batch 7]`
   - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
   - ~~`game/markup.obj` (`6,756 B`, 31 procs)~~ `[DONE — Batch 4]`
