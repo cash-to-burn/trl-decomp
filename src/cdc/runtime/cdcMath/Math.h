@@ -29,11 +29,20 @@ struct alignas(16) Vector {
         return x * x + y * y + z * z;
     }
 
+    // 0x00427610 (PDB: 0x00428400 / ?Len2@Vector@cdc@@QBEMXZ)
+    inline float Len2() const
+    {
+        return std::sqrt(x * x + y * y);
+    }
+
     // 0x004125e0 (PDB: 0x004119b0)
     inline float Len3() const
     {
         return std::sqrt(Len3Squared());
     }
+
+    // 0x005dec00 (PDB: 0x005e1630 / ?UnitVec2@Vector@cdc@@QBE?AVVector3@2@XZ)
+    inline Vector3 UnitVec2() const;
 
     // 0x005deba0 (PDB: 0x005e15d0 / ?Normalize3@Vector@cdc@@QAEXXZ)
     inline void Normalize3()
@@ -94,6 +103,12 @@ struct alignas(16) Vector3 : public Vector {
     }
 };
 
+inline Vector3 Vector::UnitVec2() const
+{
+    const float invLen = 1.0f / std::sqrt(x * x + y * y);
+    return Vector3::Make(x * invLen, y * invLen, z * invLen, w * invLen);
+}
+
 inline Vector3 Vector::UnitVec3() const
 {
     Vector3 res;
@@ -103,6 +118,12 @@ inline Vector3 Vector::UnitVec3() const
     res.w = 0.0f;
     res.Normalize3();
     return res;
+}
+
+// 0x00492690 (PDB: 0x004941a0 / ?Dot2@cdc@@YAMABVVector@1@0@Z)
+inline float Dot2(const Vector& a, const Vector& b)
+{
+    return a.x * b.x + a.y * b.y;
 }
 
 // 0x004026b0
@@ -740,6 +761,30 @@ inline Matrix operator*(const Matrix& a, const Matrix& b)
     Matrix out;
     Mul4x4(&out, a, b);
     return out;
+}
+
+// 0x00406d00 (PDB: 0x004074e0 / ??Dcdc@@YA?AVVector3@0@ABVMatrix@0@ABV10@@Z)
+inline Vector3 operator*(const Matrix& m, const Vector3& v)
+{
+    return Mul3x4(m, v);
+}
+
+// 0x004f91b0 (PDB: 0x004fa810 / ?Sign@cdc@@YAMABM@Z)
+inline float Sign(const float& v)
+{
+    return (v < 0.0f) ? -1.0f : 1.0f;
+}
+
+// 0x00414190
+inline const float& Min(const float& a, const float& b)
+{
+    return (b < a) ? b : a;
+}
+
+// 0x00412640
+inline const float& Max(const float& a, const float& b)
+{
+    return (a < b) ? b : a;
 }
 
 inline float Limit360(float angle)

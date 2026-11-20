@@ -281,6 +281,8 @@ public:
     // 0x0045e180 (PDB: 0x0045f920 / ?Create@MarkupManager@@SAPAV1@II@Z)
     static MarkupManager* Create(unsigned int maxBoxes, unsigned int maxPairs);
 
+    SweepAndPrune* GetSAP() const { return m_sap; }
+
     // 0x0045dbe0 (PDB: 0x0045f370 / ?Relocate@MarkupManager@@QAEXABVVector3@cdc@@@Z)
     void Relocate(const cdc::Vector3& offset);
 

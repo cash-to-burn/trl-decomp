@@ -1189,6 +1189,18 @@ Original Modules: `f:\tr7\game\markup.cpp` (`markup.obj`, `6,756 B`, 31 procs; P
 | `GetTargetVector` (static), `TargetingQuery::Apply`, `TargetingMarkupTest::QueryTarget`, `TargetingSearch::RunTests` | `0x005d7590..0x005d7c1c` / `0x005da0b0..0x005da73c` | [x] Done | `MarkupTargeting.cpp` |
 - **Structs, Enums & Globals Added/Updated**: `PolyLine` (`0x10`), retail-verified `MarkUpBox` (`0x40`, `nSegments` at `+0x30`, `associateRef` at `+0x34` with `debugColor` stripped in retail), `MarkupDTPData` (`0x08`), `GroundAttachTuneData` (`0x18`), `AirAttachTuneData` (`0x10`), `JumpTargetingTuneData` (`0x10`), `MultipleOutcomeTuneData` (`0x08`), `ExtentsTuneData` (`0x08`), `PlayerMarkupTuneData` (`0x48`), `GlobalMarkupTuneData` (`0x0c`), `GlobalMarkupTuneDataTable` (`0x6c`, added at `GlobalInfo+0x94`), `MarkupManager` (`0x2c`), `OldRazielData::PlayerMarkupTuneDataTable` (`+0x4c8`), `TargetingQueryType`, `TargetingType`, `TargetingQuery` (`0x10`), `TargetingMarkupTest` (`0x14`), `TargetingSearch` (`0x0c`); globals `gMarkUpDetector` (`0x01117484`), `gPlayerMovementMarkUpID` (`0x01117488`), `gPlayerWaterMarkUpID` (`0x0111748c`); `cdc::Dist3`, `cdc::CompMin`, `cdc::CompMax`; removed temporary `MarkupManager` shim in `MultibodyClient.cpp`.
 
+### Priority 1 (Batch 5) — WorldRep, Zipline, InverseKinematics, IKCloth & WaterProxy (`src/game/WorldRep/WorldRep.*`, `src/game/Objects/zipline.*`, `src/game/InverseKinematics.*`, `src/game/IKCloth.*`, `src/game/WaterProxy.*`)
+Original Modules: `WorldRep.obj` (`7,136 B`, 17 procs; shift `-0x2b20..-0x2b50`), `zipline.obj` (`911 B`, 7 procs; shift `-0x2000`), `InverseKinematics.obj` (`1,702 B`, 6 procs; shift `-0x1680`), `IKCloth.obj` (`183 B`, 1 proc; shift `-0x1600`), `WaterProxy.obj` (`204 B`, 2 procs; shift `-0x1970`)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `WaterProxyDisturbPoint`, `WaterProxyDisturbLinear` | `0x0046f2f0..0x0046f3c5` / `0x00470c60..0x00470d35` | [x] Done | `WaterProxy.cpp` |
+| `COLLIDE_ClothFollowerInterpDone` | `0x004543c0..0x00454476` / `0x004559c0..0x00455a76` | [x] Done | `IKCloth.cpp` |
+| `IKSolver` (`IKSolver`, `~IKSolver`, `SetTargetTrans`, `GetCorrectionQuat`, `SetJoint`, `Solve`) | `0x00459210..0x004598d3` / `0x0045a890..0x0045af53` | [x] Done | `InverseKinematics.cpp` |
+| `ZIPLINE_Idle`, `ZIPLINE_Create`, `ZIPLINE_Init`, `ZIPLINE_Process`, `ZIPLINE_Draw`, `ZIPLINE_Query`, `ZIPLINE_ProcessIntroData` | `0x0054e990..0x0054ed39` / `0x00550990..0x00550d39`, `0x0053f500` | [x] Done | `zipline.cpp` |
+| `MarkupTargetNarrowPhaseData::ParseClientData`, `PLAYER_GetOrderedMarkupExtents`, `PLAYER_ForgetLastMarkup`, `PrimDetectResult::operator<`, `FindTurn`, `PLAYER_PolyLineGetSegmentDirection`, `playerCalcPolyLinePoint`, `cdc::QSortComparer<PrimDetectResult>::Compare`, `PLAYER_NearestPointOnLine`, `PLAYER_PolyLineGetNearestPointTarget`, `PLAYER_PolyLineGet2NearestPointTargets`, `cdc::Sort<PrimDetectResult>`, `PLAYER_MarkupTargetNarrowPhase`, `PLAYER_MarkupFindIntersections`, `FindConnected`, `PLAYER_MarkupDetectForward` | `0x005d7c20..0x005d983a` / `0x005da770..0x005dc38a` | [x] Done | `WorldRep.cpp` |
+- **Structs, Enums & Helpers Added/Updated**: `ClothNode` (`0x30`), `IKSolver::IKJoint` (`0x40`), `IKSolver` (`0x30`), `ObjProp` (`0x08`), `ObjState` (`0x54`), `_WasHitData` (`0x0c`, retail-verified `int16_t` `iLastHitAtom`/`iLastHitHPrim`), `ZipLineProp` (`0x1c`), `ZipLineIntroData` (`0x2c`), `ZipLineData` (`0x80`), `MarkupTargetType`, `MarkupTarget` (`0x30`), `IgnoreMarkupSegments` (`0x1c`), `MarkupTargetNarrowPhaseData` (`0x60`), `PrimDetectType`, `MarkUpInfo` (`0x40`), `PrimDetectResult` (`0x50`), `PrimDetectResults` (`0x330`), `PrimDetectParams` (`0x340`); `MarkupManager::GetSAP()`, `cdc::Vector::Len2`, `cdc::Vector::UnitVec2`, `cdc::Dot2`, `cdc::Sign`, `cdc::Min`, `cdc::Max`, `cdc::operator*(Matrix, Vector3)`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1198,14 +1210,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 15 | 174,231 B | 1 (`player.obj`) | **468,572 B** |
+| **1** | Player State Machine & Actions | 10 | 164,095 B | 1 (`player.obj`) | **458,436 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`468,572 B` remaining — 15 TODO + 1 partial; 8 Batch 1–4 modules completed)
+#### Priority 1: Player State Machine & Actions (`458,436 B` remaining — 10 TODO + 1 partial; 13 Batch 1–5 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
@@ -1220,14 +1232,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - `game/EnvironmentalAwareness.obj` (`17,060 B`)
   - `game/forwarddynamics.obj` (`12,626 B` — hair/cloth dynamics)
   - `game/Objects/watervolume.obj` (`8,493 B`)
-  - `game/WorldRep/WorldRep.obj` (`7,136 B`)
+  - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
   - ~~`game/markup.obj` (`6,756 B`, 31 procs)~~ `[DONE — Batch 4]`
   - `game/Objects/ropeobj.obj` (`4,448 B`)
-  - `game/InverseKinematics.obj` (`1,702 B`)
+  - ~~`game/InverseKinematics.obj` (`1,702 B`, 6 procs)~~ `[DONE — Batch 5]`
   - ~~`game/WorldRep/MarkupTargeting.obj` (`1,657 B`, 4 procs)~~ `[DONE — Batch 4]`
-  - `game/Objects/zipline.obj` (`911 B`)
-  - `game/WaterProxy.obj` (`204 B`)
-  - `game/IKCloth.obj` (`183 B`)
+  - ~~`game/Objects/zipline.obj` (`911 B`, 7 procs)~~ `[DONE — Batch 5]`
+  - ~~`game/WaterProxy.obj` (`204 B`, 2 procs)~~ `[DONE — Batch 5]`
+  - ~~`game/IKCloth.obj` (`183 B`, 1 proc)~~ `[DONE — Batch 5]`
 - **Player Vehicle Riding & Track**:
   - `game/Objects/splinevehicleobj.obj` (`18,897 B`)
   - `game/Objects/vehicleobj.obj` (`11,704 B`)
