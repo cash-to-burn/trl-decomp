@@ -78,6 +78,12 @@ struct alignas(16) Vector {
         return *this;
     }
 
+    // 0x005dce50 (PDB: 0x005df880 / ?IsZero2@Vector@cdc@@QBE_NXZ)
+    inline bool IsZero2() const
+    {
+        return x < 0.0001f && x > -0.0001f && y < 0.0001f && y > -0.0001f;
+    }
+
     // 0x005dcea0 (PDB: 0x005df8d0)
     inline bool IsZero3() const
     {

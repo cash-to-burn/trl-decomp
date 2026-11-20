@@ -8,6 +8,16 @@
 
 namespace cdc {
 
+// Lightweight pair matching PDB cdc::Pair<T1, T2>
+template <typename T1, typename T2>
+struct Pair {
+    T1 first;
+    T2 second;
+
+    Pair() = default;
+    Pair(const T1& a, const T2& b) : first(a), second(b) {}
+};
+
 // Lightweight dynamic array matching PDB cdc::ArrayImpl / cdc::Array<T> (size: 0x0c)
 template <typename T>
 struct Array {
@@ -23,6 +33,9 @@ struct Array {
             std::free(data);
         }
     }
+
+    T& operator[](uint32_t idx) { return data[idx]; }
+    const T& operator[](uint32_t idx) const { return data[idx]; }
 
     // 0x00415e90 (ArrayImpl::reserve)
     void reserve(uint32_t newCap)

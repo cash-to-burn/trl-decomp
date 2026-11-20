@@ -1219,6 +1219,17 @@ Original Module: `f:\tr7\game\Objects\watervolume.cpp` (`watervolume.obj`, `8,49
 | `WATERVOLUME_InitMarkupBox`, `WATERVOLUME_SetCurrentPositions`, `WATERVOLUME_Query`, `WATERVOLUME_ProcessIntroData`, `WATERVOLUME_GetCurrentAtPosition`, `WATERVOLUME_GetBobAtPosition`, `WATERVOLUME_Idle`, `WATERVOLUME_AddBuoyancyForce`, `WATERVOLUME_Init`, `WATERVOLUME_Process` | `0x0054a170..0x0054c2d2` / `0x0054c170..0x0054e2d2` | [x] Done | `watervolume.cpp` |
 - **Structs & Fields Added/Updated**: `WaterVolumeProp` (`0x1c`), `WaterVolumeIntroData` (`0x34`), `_WaterVolumeSaveData` (`0x1c`), `WaterVolumeData` (`0xd0`), `WaterReport` (`0x20`); corrected `int16_t` widths on `BaseInstance::introNum` (`+0x92`) and `Intro::{objectID,intronum,startFrame,endFrame}` in `instance.h`.
 
+### Priority 1 (Batch 8) — Player Jump Targeting (`src/game/player/playerjumptargeting.h`, `src/game/player/playerjumptargeting.cpp`)
+Original Module: `f:\tr7\game\player\playerjumptargeting.cpp` (`playerjumptargeting.obj`, `13,903 B`, 29 procs; PDB -> Retail shift: `-0x2910`)
+
+| Function / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `Parabola` (`GetPos`, `GetVel`) & `ValidTarget` (param ctor, copy ctor) | `0x005b47a0..0x005b4a18` / `0x005b70b0..0x005b7328` | [x] Done | `playerjumptargeting.cpp` |
+| Jump Validation Helpers (`SolveCubic`, `HeightCheck`, `RotationLimitCheck`, `PrimFacingCheck`, `MultipleOutcomeSuccessCheck`, `NotTooClose`, `LedgeDynoJumpCheck`, `TargetIsInIgnoreList`) | `0x005b4a20..0x005b5051` / `0x005b7330..0x005b7961` | [x] Done | `playerjumptargeting.cpp` |
+| Parabolic Geometry & Collision (`ParabolaVsPoint`, `ParabolaVsSegment`, `ParabolaVsPlane`, `ParabolaCollisionProbe`, `ComputeSplineT`, `HorizontalDistanceCheck`, `VerticalDistanceCheck`, `ComputeMultipleOutcomeDist`) | `0x005b5060..0x005b6538` / `0x005b7970..0x005b8e48` | [x] Done | `playerjumptargeting.cpp` |
+| Markup Extents, Containment & Main Search (`ComputeMarkupExtents`, `MarkupBoxContainsPoint`, `LineProbeSAPCallback`, `FindValidJumpTarget`) | `0x005b65e0..0x005b7e5b` (`0x0058bf10` ICF) / `0x005b8ef0..0x005ba7cb` | [x] Done | `playerjumptargeting.cpp` |
+- **Structs & Helpers Added/Updated**: `Parabola` (`0x30`), `PotentialTarget` (`0x08`), `ValidTarget` (`0x70`), `JumpTargetingInput` (`0x60`); `cdc::Pair<T1, T2>` and `cdc::Array::operator[]` in `Array.h`; `cdc::Vector::IsZero2()` (`0x005dce50`) in `Math.h`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1228,18 +1239,18 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 6 | 144,786 B | 1 (`player.obj`) | **439,127 B** |
+| **1** | Player State Machine & Actions | 5 | 130,883 B | 1 (`player.obj`) | **425,224 B** |
 | **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`439,127 B` remaining — 6 TODO + 1 partial; 17 Batch 1–7 modules completed)
+#### Priority 1: Player State Machine & Actions (`425,224 B` remaining — 5 TODO + 1 partial; 18 Batch 1–8 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
-  - `game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)
+  - ~~`game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)~~ `[DONE — Batch 8]`
   - ~~`game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)~~ `[DONE — Batch 3]`
   - ~~`game/player/steering.obj` (`6,395 B`, 15 procs)~~ `[DONE — Batch 2]`
   - ~~`game/player/NativePlayer.obj` (`3,073 B`, 64 procs)~~ `[DONE — Batch 1]`
