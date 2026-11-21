@@ -99,33 +99,35 @@ struct CameraDefaults {
 };
 static_assert(sizeof(CameraDefaults) == 0x108, "CameraDefaults size mismatch");
 
-// Partial retail layout (PDB TI: 0x6dbf shows cameraDefaults at 0x5c; retail trl.exe accesses cameraDefaults at +0x64)
+// Retail layout (PDB TI: 0x6dbf has playerObjects at 0x04; retail trl.exe has an 8-byte gap after serializationInfo,
+// placing playerObjects at +0x0c, menuItems at +0x10, chapterCount at +0x1c, chapterList at +0x20,
+// titleScreen at +0x40, unlockableTable at +0x4c, cameraDefaults at +0x64, percentCompleteRatio at +0x84, markupTuneData at +0x94)
 struct GlobalInfo {
     /* 0x000 */ void* serializationInfo;
-    /* 0x004 */ PlayerObjects* playerObjects;
-    /* 0x008 */ MenuItems* menuItems;
-    /* 0x00c */ int fadeGroupCount;
-    /* 0x010 */ UIFadeGroupData** fadeGroupData;
-    /* 0x014 */ int chapterCount;
-    /* 0x018 */ ChapterSpec* chapterList;
-    /* 0x01c */ SoundEffectsOBSOLETE* soundEffectsOBSOLETE;
-    /* 0x020 */ void* keyboardLocals;
-    /* 0x024 */ MenuPositions* menuPositionsPS2;
-    /* 0x028 */ MenuPositions* menuPositionsXBox;
-    /* 0x02c */ MenuPositions* menuPositionsPC;
-    /* 0x030 */ float automaticInstanceRemovalFloor;
-    /* 0x034 */ HardCodedHints* hardCodedHints;
-    /* 0x038 */ TitleScreen* titleScreen;
-    /* 0x03c */ int numDarkChronicles;
-    /* 0x040 */ DarkChronicle* darkChronicleList;
-    /* 0x044 */ UnlocksTable* unlockableTable;
-    /* 0x048 */ uint16_t costumeChangeEventVar;
-    /* 0x04a */ uint16_t samplerDemoEventVar;
-    /* 0x04c */ ActionNames* actionNames;
-    /* 0x050 */ int attractMovieCount;
-    /* 0x054 */ MovieRef* attractMovies;
-    /* 0x058 */ PlayerLightList* playerLights;
-    /* 0x05c */ uint8_t retailPad5c[8];
+    /* 0x004 */ uint8_t retailPad04[8];
+    /* 0x00c */ PlayerObjects* playerObjects;
+    /* 0x010 */ MenuItems* menuItems;
+    /* 0x014 */ int fadeGroupCount;
+    /* 0x018 */ UIFadeGroupData** fadeGroupData;
+    /* 0x01c */ int chapterCount;
+    /* 0x020 */ ChapterSpec* chapterList;
+    /* 0x024 */ SoundEffectsOBSOLETE* soundEffectsOBSOLETE;
+    /* 0x028 */ void* keyboardLocals;
+    /* 0x02c */ MenuPositions* menuPositionsPS2;
+    /* 0x030 */ MenuPositions* menuPositionsXBox;
+    /* 0x034 */ MenuPositions* menuPositionsPC;
+    /* 0x038 */ float automaticInstanceRemovalFloor;
+    /* 0x03c */ HardCodedHints* hardCodedHints;
+    /* 0x040 */ TitleScreen* titleScreen;
+    /* 0x044 */ int numDarkChronicles;
+    /* 0x048 */ DarkChronicle* darkChronicleList;
+    /* 0x04c */ UnlocksTable* unlockableTable;
+    /* 0x050 */ uint16_t costumeChangeEventVar;
+    /* 0x052 */ uint16_t samplerDemoEventVar;
+    /* 0x054 */ ActionNames* actionNames;
+    /* 0x058 */ int attractMovieCount;
+    /* 0x05c */ MovieRef* attractMovies;
+    /* 0x060 */ PlayerLightList* playerLights;
     /* 0x064 */ CameraDefaults* cameraDefaults;
     /* 0x068 */ WetDripDefaults* wetDripDefaults;
     /* 0x06c */ SuperActionDefaults* superActionDefaults;
@@ -140,6 +142,13 @@ struct GlobalInfo {
     /* 0x090 */ SoundGroupAssignmentsOBSOLETE* soundGroupAssignmentsOBSOLETE;
     /* 0x094 */ GlobalMarkupTuneDataTable markupTuneData;
 };
+static_assert(offsetof(GlobalInfo, playerObjects) == 0x0c, "GlobalInfo::playerObjects offset mismatch");
+static_assert(offsetof(GlobalInfo, menuItems) == 0x10, "GlobalInfo::menuItems offset mismatch");
+static_assert(offsetof(GlobalInfo, chapterCount) == 0x1c, "GlobalInfo::chapterCount offset mismatch");
+static_assert(offsetof(GlobalInfo, chapterList) == 0x20, "GlobalInfo::chapterList offset mismatch");
+static_assert(offsetof(GlobalInfo, unlockableTable) == 0x4c, "GlobalInfo::unlockableTable offset mismatch");
+static_assert(offsetof(GlobalInfo, cameraDefaults) == 0x64, "GlobalInfo::cameraDefaults offset mismatch");
+static_assert(offsetof(GlobalInfo, percentCompleteRatio) == 0x84, "GlobalInfo::percentCompleteRatio offset mismatch");
 static_assert(offsetof(GlobalInfo, markupTuneData) == 0x94, "GlobalInfo::markupTuneData offset mismatch");
 
 extern GlobalInfo* globalInfo; // 0x010c0998 (PDB: 0x010c16d8)

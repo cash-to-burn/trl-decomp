@@ -84,11 +84,21 @@ struct GameTracker {
     void *face;
     unsigned char pad170[0x42c - 0x170];
     CinematicHandlerHost* activeCinematic; // 0x42c
-    unsigned char pad430[0x4b8 - 0x430];
+    unsigned char pad430[0x4a0 - 0x430];
+    int currentDarkChronicle;           // 0x4a0
+    bool darkChronicleFadeComplete;     // 0x4a4
+    bool darkChronicleStartedFadeOut;   // 0x4a5
+    uint8_t pad4a6[2];                  // 0x4a6
+    int interpoBlendDebugLevel;         // 0x4a8
+    uint32_t pad4ac;                    // 0x4ac
+    uint64_t playTime;                  // 0x4b0
 
     void ResetOverrides();
     void ChangeMode(int mode);
 };
+static_assert(sizeof(GameTracker) == 0x4b8, "GameTracker size mismatch");
+static_assert(offsetof(GameTracker, currentDarkChronicle) == 0x4a0, "GameTracker::currentDarkChronicle offset mismatch");
+static_assert(offsetof(GameTracker, playTime) == 0x4b0, "GameTracker::playTime offset mismatch");
 
 // Global engine flags and options
 extern int g_noHealth;

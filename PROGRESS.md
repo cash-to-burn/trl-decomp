@@ -1253,6 +1253,24 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
 
 ---
 
+#### Priority 2, Batch 1: Progression, Difficulty, Rewards, Stats, Unlocks, Time Trial & Chronicle (`6,527 B` — 6 `.obj` modules, 45 procs)
+
+| Module / Group | Address (Retail / PDB) | Status | Source File |
+|---|---|---|---|
+| `GameDifficulty.obj` (`GameDifficultySettings::DifficultyIndex`) | `0x0044f5a0..0x0044f5ba` / `0x00450930` | [x] Done | `GameDifficulty.h/.cpp` |
+| `Rewards.obj` (All 17 `Reward_*` functions: Bronze/Silver/Gold collect, level & played getters/totals, `Reward_RefreshAllGameValues`, `Reward_Collect`) | `0x00464a10..0x004651ed` / `0x004663d0..0x00466b10+` | [x] Done | `Rewards.h/.cpp` |
+| `stats.obj` (`STATS_PlayedChapterCount`, `STATS_PlayableChapterCount`, `STATS_UpdateCurrentPercentComplete`) | `0x0046ac90..0x0046ae8e` / `0x0046c640..0x0046c6f0+` | [x] Done | `stats.h/.cpp` |
+| `TimeTrial.obj` (`TimeTrial_OKDialog`, `TimeTrial_DoFail`) | `0x0046e090..0x0046e1b2` / `0x0046f9f0..0x0046fae0+` | [x] Done | `TimeTrial.h/.cpp` |
+| `unlocks.obj` (`UnlockItem::IsUnlocked`, `PercentageUnlocked`, `UnlockItem::GetPercentUnlocked`, `UnlocksTable::GetUnlockedCount`, `IsUnlockedByTextID`, `IsUnlockedByUnlockID`, `GetCatagoryMaxPercentToUnlock`, `SetupLevelCompleteUnlocksText`, `UpdateGameValues`, `RememberUnlockedStatus`) | `0x0046e1c0..0x0046e96b` / `0x0046fb20..0x00470270+` | [x] Done | `unlocks.h/.cpp` |
+| `chronicle.obj` (All 12 `CHRONICLE_*` functions: slideshow, inventory loadout, chapter switch/vars/flow/info/check, goal points, dark chronicles) | `0x004207b0..0x00420f86` / `0x0041f7d0..0x0041ffa0+` | [x] Done | `chronicle.h/.cpp` |
+- **Structs & Retail Layout Fixes**:
+  - Updated `GlobalInfo` (`src/game/globalinfo.h`): moved 8-byte retail padding from `+0x5c` to `+0x04` (`retailPad04[8]` after `serializationInfo`), aligning retail offsets for `playerObjects` (`+0x0c`), `menuItems` (`+0x10`), `chapterCount` (`+0x1c`), `chapterList` (`+0x20`), `unlockableTable` (`+0x4c`), `cameraDefaults` (`+0x64`), `percentCompleteRatio` (`+0x84`), and `markupTuneData` (`+0x94`).
+  - Added `GameTracker::currentDarkChronicle` (`+0x4a0`) and `GameTracker::playTime` (`+0x4b0`) to `src/game/main.h` with `static_assert`s.
+  - Added PDB-verified structs & headers (`SaveInfo.h`, `GameValue.h`, `Rewards.h`, `GameDifficulty.h`, `unlocks.h`): `GameDifficultySettings` (`0x48`), `GameDifficulty` (`0x18`), `CheckPoint` (`0x18`), `LevelDialogueSaveData` (`0x118`), `PlayerInventory` (`0x0c`), `ChapterSpec` (`0x68`), `DarkChronicle` (`0x20`), `MenuItems` (`0x240`), `SaveGameHeader` (`0x60`), `PlayerSaveData` (`0x44`), `ChapterSaveData` (`0x18`), `SaveGameFlow` (`0x130`), `GlobalSaveTracker` (`0x818`), `RewardIntroData` (`0x1c`), `UnlockItem` (`0x10`), `UnlocksTable` (`0x18`), `GameValueType`, `GameTextIDType`, `RewardType`, `GameUnlockID`, `UnlockCatagory`.
+  - Documented SecuROM 13-byte/6-byte prologue hooks at `Reward_GetLevelBronzeCollected` (`0x00464bb4`) and `UnlockItem::IsUnlocked` (`0x0046e1c0`).
+
+---
+
 ## Next Targets in Execution Queue
 
 ### Modding Decompilation Roadmap (`tr7.pdb` Audit)
@@ -1261,16 +1279,16 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 19 | 98,341 B | 0 | **98,341 B** |
+| **2** | Weapons, Combat & Inventory | 13 | 91,814 B | 0 | **91,814 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`400,894 B` remaining — 3 TODO + 1 partial; 20 Batch 1–10 modules completed)
+#### Priority 1: Player State Machine & Actions (`400,894 B` remaining — `[PAUSED]`; 20 Batch 1–10 modules completed)
 - **Core Player & State Framework**:
-  - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
-  - `game/player/playerlib.obj` (`70,596 B`, 198 procs)
+  - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PAUSED / PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
+  - `game/player/playerlib.obj` (`70,596 B`, 198 procs) `[PAUSED]`
   - ~~`game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)~~ `[DONE — Batch 8]`
   - ~~`game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)~~ `[DONE — Batch 3]`
   - ~~`game/player/steering.obj` (`6,395 B`, 15 procs)~~ `[DONE — Batch 2]`
@@ -1279,7 +1297,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/player/playerforcemanager.obj` (`628 B`, 4 procs)~~ `[DONE — Batch 1]`
   - ~~`game/player/PlayerIK.obj` (`29 B`, 2 procs)~~ `[DONE — Batch 1]`
 - **World Traversal, Markup, Cloth/IK & Swimming**:
-  - `game/EnvironmentalAwareness.obj` (`17,060 B`)
+  - `game/EnvironmentalAwareness.obj` (`17,060 B`) `[PAUSED]`
   - ~~`game/forwarddynamics.obj` (`12,626 B`, 39 procs — hair/cloth dynamics)~~ `[DONE — Batch 10]`
   - ~~`game/Objects/watervolume.obj` (`8,493 B`, 10 procs)~~ `[DONE — Batch 7]`
   - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
@@ -1291,15 +1309,37 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/WaterProxy.obj` (`204 B`, 2 procs)~~ `[DONE — Batch 5]`
   - ~~`game/IKCloth.obj` (`183 B`, 1 proc)~~ `[DONE — Batch 5]`
 - **Player Vehicle Riding & Track**:
-  - `game/Objects/splinevehicleobj.obj` (`18,897 B`)
+  - `game/Objects/splinevehicleobj.obj` (`18,897 B`) `[PAUSED]`
   - ~~`game/Objects/vehicleobj.obj` (`11,704 B`, 18 procs)~~ `[DONE — Batch 9]`
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`98,341 B` — 19 TODO)
-- **Weapons, Projectiles, Turrets & Gear**: `game/Objects/weapons.obj` (`9,759 B`), `game/Objects/projectiles.obj` (`2,272 B`), `game/Objects/rigidbodyweapon.obj` (`4,180 B`), `game/Objects/turret.obj` (`14,233 B`), `game/Objects/gear.obj` (`7,472 B`), `game/Objects/chuckable.obj` (`25,514 B`)
-- **Damageable / Destructible / Flammable Objects**: `game/Objects/rigidbodybreakable.obj` (`8,941 B`), `game/Objects/breakableincidental.obj` (`4,958 B`), `game/Objects/breakablestatic.obj` (`4,582 B`), `game/Objects/flammable.obj` (`3,763 B`), `game/Objects/breakable.obj` (`2,842 B`)
-- **Pickups, Inventory Progression & Difficulty**: `game/Objects/collectibles.obj` (`2,555 B`), `game/Objects/instantpickup.obj` (`743 B`), `game/chronicle.obj` (`1,931 B`), `game/Rewards.obj` (`1,914 B`), `game/unlocks.obj` (`1,888 B`), `game/stats.obj` (`478 B`), `game/TimeTrial.obj` (`290 B`), `game/GameDifficulty.obj` (`26 B`)
+#### Priority 2: Weapons, Combat & Inventory (`91,814 B` remaining — 13 TODO, 6 Tier A Batch 1 modules completed)
+- **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
+  1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
+  2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
+  3. ~~`game/stats.obj` (`478 B`, 3 procs)~~ `[DONE — Batch 1]`
+  4. ~~`game/unlocks.obj` (`1,888 B`, 10 procs)~~ `[DONE — Batch 1]`
+  5. ~~`game/TimeTrial.obj` (`290 B`, 2 procs)~~ `[DONE — Batch 1]`
+  6. ~~`game/chronicle.obj` (`1,931 B`, 12 procs)~~ `[DONE — Batch 1]`
+- **Tier B (Pickups & Checkpoints — Batch 2)**:
+  7. `game/Objects/instantpickup.obj` (`743 B`, 4 procs)
+  8. `game/Objects/collectibles.obj` (`2,555 B`, 6 procs)
+- **Tier C (Breakables Base, Fire & Destructibles — Batch 3–4)**:
+  9. `game/Objects/breakable.obj` (`2,842 B`, 9 procs)
+  10. `game/Objects/flammable.obj` (`3,763 B`, 16 procs)
+  11. `game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)
+  12. `game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)
+  13. `game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)
+- **Tier D (Projectiles & Throwables/Explosives — Batch 5–6)**:
+  14. `game/Objects/projectiles.obj` (`2,272 B`, 7 procs)
+  15. `game/Objects/chuckable.obj` (`25,514 B`, 55 procs)
+- **Tier E (Weapons, RigidBody Weapons & Player Gear — Batch 7–8)**:
+  16. `game/Objects/weapons.obj` (`9,759 B`, 18 procs)
+  17. `game/Objects/rigidbodyweapon.obj` (`4,180 B`, 6 procs)
+  18. `game/Objects/gear.obj` (`7,472 B`, 14 procs)
+- **Tier F (Mounted Turrets & Magnetic Cannon — Batch 9)**:
+  19. `game/Objects/turret.obj` (`14,233 B`, 36 procs)
 
 #### Priority 3: AI / Enemies / NPCs (`399,118 B` — 35 TODO)
 - **Enemy State Machine, Behavior & Combat AI (`game/enemy/` & `game/Monster/`)**: `enemystateb.obj` (`102,458 B`), `enemybehaviorb.obj` (`77,446 B`), `enemydata.obj` (`27,498 B`), `enemymessage.obj` (`18,881 B`), `enemymove.obj` (`17,653 B`), `enemyanim.obj` (`17,262 B`), `enemystate.obj` (`11,566 B`), `enemynav.obj` (`10,521 B`), `enemysenses.obj` (`8,132 B`), `enemyapi.obj` (`7,903 B`), `enemyhelper.obj` (`7,040 B`), `enemybehavior.obj` (`4,226 B`), `enemybehaviorc.obj` (`3,110 B`), `enemyprocess.obj` (`1,702 B`), `enemydebug.obj` (`356 B`), `Monster/monster.obj` (`82 B`), `Monster/monlib.obj` (`36 B`)
