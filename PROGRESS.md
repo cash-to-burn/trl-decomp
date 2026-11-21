@@ -1280,6 +1280,16 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Verified all indexed switch tables in `INSTANTPICKUP_Query` (`0x49..0x4b, 0x55`) and `COLLECTIBLE_Query` (`0x0d, 0x17, 0x1b, 0x2b, 0x52, 0x55, 0x58, 0xb2, 0xb3, 0xc9, 0x12c`), retail `0 << val` `iflags3` quirk on `0x800150`/`0x800151`, and `maxCheckeeDistance` fallback (`2048.0f`).
   - Documented SecuROM VM jump stubs on `CHECKPOINT_SetMusicAndWeather` (`0x0052ae20`, `ds:0x1bf5b2c`) and `CHECKPOINT_HandlePlayer` (`0x0052ae60`, `ds:0x1bf5d00`).
 
+#### Priority 2, Batch 3: Tier C Breakables Base & Fire (`breakable`, `flammable` — 24 functions, `6,605 B`, Verified vs Retail + PDB)
+| Function / Module | Retail VA / PDB VA | Status | Implementation |
+|---|---|---|---|
+| `breakable.obj` (`BREAKABLE_SetupCollisionForIdleState`, `BREAKABLE_SetupCollisionForThrownState`, `BREAKABLE_SetupCollisionForBreakingState`, `BREAKABLE_IsVulnerable`, `BREAKABLE_HitMeOneTime`, `BREAKABLE_MessageHandler`, `BREAKABLE_Query`, `BREAKABLE_Heal`, `BREAKABLE_ApplySplashDamage`) | `0x005214c0..0x00522011` / `0x005230b0..0x00523c02` | [x] Done | `Objects/breakable.h/.cpp` |
+| `flammable.obj` (`Flammable::FLAMMABLE_BurnForTime`, `Flammable::FLAMMABLE_CheckBurnBreak`, `FLAMMABLE_IsPendingBurn`, `FLAMMABLE_IsBurning`, `FLAMMABLE_StartBurning`, `FLAMMABLE_BurnTransition`, `FLAMMABLE_Burnout`, `FLAMMABLE_Snuff`, `FLAMMABLE_Douse`, `FLAMMABLE_StateTransition`, `FLAMMABLE_Process`, `FLAMMABLE_Query`, `FLAMMABLE_MessageHandler`, `FLAMMABLE_Init`, `FLAMMABLE_ProcessIntroData`) | `0x0052bf50..0x0052ce7f` / `0x0052dc00..0x0052eb30` | [x] Done | `Objects/flammable.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `DamageType` (`0..13`), `BreakableHitResult` (`0..5`), `BreakableProp` (`0x2c`), `BreakableData` (`0x74`), `eFlammableState` (`0..9`), `eFlammableEvent` (`0..10`), `FlammableSaveState` (`0..3`), `FlammableSaveData` (`0x08`), `FlammableIntroData` (`0x1c`), and `Flammable` (`0x84`) with `static_assert` size & offset checks.
+  - Verified all switch jump tables in `BREAKABLE_Query`, `FLAMMABLE_Query`, `FLAMMABLE_StateTransition`, `FLAMMABLE_Process`, `FLAMMABLE_MessageHandler`, and `FLAMMABLE_ProcessIntroData`, plus splash damage/impulse dispatch (`SetMonsterHitData` / `SetCollideForceData` / `MULTIBODY_Explosion`).
+  - Documented SecuROM stubs on `BREAKABLE_SetupCollisionForIdleState` (`0x005214c0`), `BREAKABLE_SetupCollisionForThrownState` (`0x005214e0`), `BREAKABLE_IsVulnerable` (`0x00521520`), `BREAKABLE_MessageHandler` (`0x00521660`), `FLAMMABLE_IsPendingBurn` (`0x0052bfe0`), `FLAMMABLE_IsBurning` (`0x0052c000`), and `FLAMMABLE_StartBurning`/`FLAMMABLE_BurnTransition` prologues (`0x0052c030`, `0x0052c080`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1290,7 +1300,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 11 | 88,516 B | 0 | **88,516 B** |
+| **2** | Weapons, Combat & Inventory | 9 | 81,911 B | 0 | **81,911 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1325,7 +1335,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`88,516 B` remaining — 11 TODO, 8 Tier A–B Batch 1–2 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`81,911 B` remaining — 9 TODO, 10 Tier A–C Batch 1–3 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1337,8 +1347,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   7. ~~`game/Objects/instantpickup.obj` (`743 B`, 4 procs)~~ `[DONE — Batch 2]`
   8. ~~`game/Objects/collectibles.obj` (`2,555 B`, 6 procs)~~ `[DONE — Batch 2]`
 - **Tier C (Breakables Base, Fire & Destructibles — Batch 3–4)**:
-  9. `game/Objects/breakable.obj` (`2,842 B`, 9 procs)
-  10. `game/Objects/flammable.obj` (`3,763 B`, 16 procs)
+  9. ~~`game/Objects/breakable.obj` (`2,842 B`, 9 procs)~~ `[DONE — Batch 3]`
+  10. ~~`game/Objects/flammable.obj` (`3,763 B`, 16 procs)~~ `[DONE — Batch 3]`
   11. `game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)
   12. `game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)
   13. `game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)
