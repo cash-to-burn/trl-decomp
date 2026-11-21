@@ -1300,6 +1300,15 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Verified all switch jump tables in `BREAKABLEINCIDENTAL_Query` (`0x2b, 0x2d, 0x67, 0x6a, 0xb1, 0xbf, 0x139..0x13d`) and `BREAKABLESTATIC_Query` (`0x17, 0x2b, 0x52, 0x6a, 0xb1, 0xb4, 0xb5, 0xbf, 0x139..0x13d`), `"collectableholder"` filter & save state reload (`0x100007`), `elementType == 666` thrown-breakable impact forwarding, and retail `0 << bit` `iflags2` quirk on `0x800150`/`0x800151`.
   - Documented SecuROM stubs on `BREAKABLEINCIDENTAL_PrepLaunchBObjChooseTarget` (`0x00522b00`, `ds:0x1bf5ae4`), `BREAKABLEINCIDENTAL_InstanceSetPosRotWithRotationPivot` prologue (`0x00522b46`, `ds:0x1bf5794`), `BREAKABLESTATIC_Process` (`0x00523590`, `ds:0x1bf5b30`), and `BREAKABLESTATIC_AttemptToInflictDamage` prologue (`0x00523a90`, `ds:0x1bf5e20`).
 
+#### Priority 2, Batch 5 (`rigidbodybreakable.obj` — `8,941 B`, 18 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `rigidbodybreakable.obj` (`RIGIDBODYBREAKABLE_WeldJointDestroyed`, `CreateAtoms`, `DestroyAtoms`, `BrokenExtras`, `Shatter`, `Break`, `EvaluateConditions` x2, `SaveAll`, `RestoreAll`, `CreateUnbrokenRigidBody`, `Explode`, `ReallyBreak`, `Process`, `CheckForCollisionBreak`, `Idle`, `Init`, `Query`) | `0x00534f50..0x0053722f` / `0x00536c00..0x00538f4b` | [x] Done | `Objects/rigidbodybreakable.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `AtomBreakState` (`0x0c`), `BreakConditionFlags` & `BreakCondition` (`0x14`), `AtomProp` (`0x1c`), `AtomState` (`0x0c`), `AtomGroup` (`0x1c4`), `BreakResultType`, `BreakResultFlags`, `UnbrokenBreakResult` (`0x3c`), `BreakTransition` (`0x18`), `ManualKnockback` (`0x08`), `RigidBodyBreakableProp` (`0x28`), `RigidBodyBreakableDataFlags`, `RigidBodyBreakableData` (`0x280`), `RBAtomSaveData` (`0x20`), `RBBreakableSaveGuts` (`0x34`), and global `whichAtomToFollow` (`0x00f17154`) with `static_assert` size & offset checks.
+  - Verified all switch jump tables in `RIGIDBODYBREAKABLE_Idle` (`0x4000a, 0x4000b, 0x40013, 0x40084, 0x400a0, 0x400a2, 0x400a3, 0x100007, 0x100008, 0x800021, 0x800022, 0x80004f, 0x800080, 0x800083, 0x800088, 0x800089, 0x8000b0..0x8000b2, 0x800150..0x800152, 0x800160, 0x800170, 0x800300, 0x800301, 0x1000000`) and `RIGIDBODYBREAKABLE_Query` (`0x01, 0x17, 0x1d, 0x52, 0xbf, 0xcc, 0xcf, 0xd1, 0xd2, 0xeb..0xee, 0x130, 0x131, 0x13e, 0x145`), `m_fakeIntroPos` save/restore delta encoding, `WeldToGround` joint setup & destruction callback, `CheckForCollisionBreak` (`25.0f` threshold), and `Explode` marker lookup & multibody explosion dispatch.
+  - Documented SecuROM stubs on `CreateAtoms`, `DestroyAtoms`, `BrokenExtras`, `Shatter`, `Break`, and both `EvaluateConditions` overloads (`0x00534f80..0x0053534f`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1310,7 +1319,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 7 | 72,371 B | 0 | **72,371 B** |
+| **2** | Weapons, Combat & Inventory | 6 | 63,430 B | 0 | **63,430 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1345,7 +1354,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`72,371 B` remaining — 7 TODO, 12 Tier A–C Batch 1–4 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`63,430 B` remaining — 6 TODO, 13 Tier A–C Batch 1–5 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1356,12 +1365,12 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier B (Pickups & Checkpoints — Batch 2)**:
   7. ~~`game/Objects/instantpickup.obj` (`743 B`, 4 procs)~~ `[DONE — Batch 2]`
   8. ~~`game/Objects/collectibles.obj` (`2,555 B`, 6 procs)~~ `[DONE — Batch 2]`
-- **Tier C (Breakables Base, Fire & Destructibles — Batch 3–4)**:
+- **Tier C (Breakables Base, Fire & Destructibles — Batch 3–5)**:
   9. ~~`game/Objects/breakable.obj` (`2,842 B`, 9 procs)~~ `[DONE — Batch 3]`
   10. ~~`game/Objects/flammable.obj` (`3,763 B`, 16 procs)~~ `[DONE — Batch 3]`
   11. ~~`game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)~~ `[DONE — Batch 4]`
   12. ~~`game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)~~ `[DONE — Batch 4]`
-  13. `game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)
+  13. ~~`game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)~~ `[DONE — Batch 5]`
 - **Tier D (Projectiles & Throwables/Explosives — Batch 5–6)**:
   14. `game/Objects/projectiles.obj` (`2,272 B`, 7 procs)
   15. `game/Objects/chuckable.obj` (`25,514 B`, 55 procs)
