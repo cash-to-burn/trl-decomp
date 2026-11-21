@@ -1335,6 +1335,14 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `EInvItem`, `WeaponFlag`, `_RealignData` (`0x50`), `_InvItemProp` (`0x70`), `_WeaponProp` (`0x124`), `RBWeaponProp` (`0x128`), `_WeaponData` (`0x140`), `SingleFireDataBlock` (`0x40`), `STraceFireData` (`0x70`), and `evMonsterFireProjectileData` (`0x28`) with `static_assert` size & offset checks (verifying 1-byte `uProjectileAttach`/`uProjectileAttach2` & `uAmmoClip` widths from retail `movsbl`/`movzbl`/`mov byte ptr` accesses where DTP PDB listed `short`).
   - Verified float constants (`PI`, `PI/180`, `2*PI/32768`, `-30.0f`, `2048.0f`), decoded both `WEAPON_Query` jump tables (`0x02..0x33`, `0x34..0x12c`) and both `RBWEAPON_Default` jump tables (`0x40003..0x40017`, `0x800083..0x800152`), factored shared `WEAPON_HandleCommonDefaultMessage` / `WEAPON_InitCommonData` / `WEAPON_PlayAnimIfNeeded` helpers without duplication, and documented SecuROM-wrapped `WEAPON_RequestReload`, `WEAPON_GetTotalAmmo`, and `WEAPON_Default` alongside the retail `+0x140` `bKeepBodyOnSleep` tail byte in `RBWeaponRuntimeData`.
 
+#### Priority 2, Batch 9 (`gear.obj` — `7,472 B`, 14 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `gear.obj` (`GEAR_Query`, `Process`, `ThrowProjectile`, `StickyBombProcess`, `BinocularsProcess`, `LaunchProjectile`, `Default`, `Idle`, `BinocularsMessage`, `FlareMessage`, `HealthPackMessage`, `GrappleMessage`, `StickyBombMessage`, `Init`) | `0x0052ce80..0x0052ec01` / `0x0052eb30..0x005308e1` | [x] Done | `Objects/gear.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `_GearFunctions` (`0x10`), `_GearProp` (`0x90`), and `_GearData` (`0x78`) with `static_assert` size & offset checks, verifying 16-bit retail accesses on `_GearProp::quantityMax`, `quantityPickup`, `iToggleDrainTime`, and `iToggleChargeTime`.
+  - Dumped `GEAR_FUNC[7]` (`0x00f17030`) directly from `trl.exe` (`""`, `"Binoculars"`, `"Flare"`, `"Healthpack"`, `"Grappling Gun"`, `"Sticky Bomb"`, `"Electronic Tool"`), decoded all 3 jump tables (`GEAR_Query` `0x2f..0x12b`, `GEAR_Default` JT1 `0x800008..0x800083` & JT2 `0x8000b0..0x800124`), verified camera ray-probe (`theCamera.core.Rotation`, `theCamera.targetPos`) & `SetObjectChuckableThrowData` / `CHUCKABLE_FireProjectile` launch args, and documented SecuROM-wrapped `GEAR_ThrowProjectile` (`0x0052d2a0`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1345,7 +1353,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 4 | 35,644 B | 0 | **35,644 B** |
+| **2** | Weapons, Combat & Inventory | 1 | 14,233 B | 0 | **14,233 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1380,7 +1388,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`21,705 B` remaining — 2 TODO, 17 Tier A–E Batch 1–8 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`14,233 B` remaining — 1 TODO, 18 Tier A–E Batch 1–9 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1403,7 +1411,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier E (Weapons, RigidBody Weapons & Player Gear — Batch 8–9)**:
   16. ~~`game/Objects/weapons.obj` (`9,759 B`, 18 procs)~~ `[DONE — Batch 8]`
   17. ~~`game/Objects/rigidbodyweapon.obj` (`4,180 B`, 6 procs)~~ `[DONE — Batch 8]`
-  18. `game/Objects/gear.obj` (`7,472 B`, 14 procs)
+  18. ~~`game/Objects/gear.obj` (`7,472 B`, 14 procs)~~ `[DONE — Batch 9]`
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. `game/Objects/turret.obj` (`14,233 B`, 36 procs)
 
