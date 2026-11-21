@@ -1290,6 +1290,16 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Verified all switch jump tables in `BREAKABLE_Query`, `FLAMMABLE_Query`, `FLAMMABLE_StateTransition`, `FLAMMABLE_Process`, `FLAMMABLE_MessageHandler`, and `FLAMMABLE_ProcessIntroData`, plus splash damage/impulse dispatch (`SetMonsterHitData` / `SetCollideForceData` / `MULTIBODY_Explosion`).
   - Documented SecuROM stubs on `BREAKABLE_SetupCollisionForIdleState` (`0x005214c0`), `BREAKABLE_SetupCollisionForThrownState` (`0x005214e0`), `BREAKABLE_IsVulnerable` (`0x00521520`), `BREAKABLE_MessageHandler` (`0x00521660`), `FLAMMABLE_IsPendingBurn` (`0x0052bfe0`), `FLAMMABLE_IsBurning` (`0x0052c000`), and `FLAMMABLE_StartBurning`/`FLAMMABLE_BurnTransition` prologues (`0x0052c030`, `0x0052c080`).
 
+#### Priority 2, Batch 4: Tier C Incidental & Static Breakables (`breakableincidental`, `breakablestatic` — 29 functions, `9,540 B`, Verified vs Retail + PDB)
+| Function / Module | Retail VA / PDB VA | Status | Implementation |
+|---|---|---|---|
+| `breakableincidental.obj` (`BREAKABLEINCIDENTAL_Break`, `Process`, `SetSpeedAndGravityFromTarget`, `Throw`, `AttemptToInflictDamage`, `Query`, `Collide`, `LookForTarget`, `SetVelAndPosForThrow`, `MakeThrowTargetPos`, `PrepLaunchBObjChooseTarget`, `InstanceSetPosRotWithRotationPivot`, `ProceduralTKAcquireAnimation`, `MessageHandler`, `Init`) | `0x00522020..0x005233ef` / `0x00523c10..0x00524fe0` | [x] Done | `Objects/breakableincidental.h/.cpp` |
+| `breakablestatic.obj` (`BREAKABLESTATIC_PickCurrentDamageState`, `UpdateDamageState`, `IsActivated`, `Process`, `Query`, `Collide`, `Break`, `AttemptToInflictDamage`, `CommonUninit`, `ProcessIntroData`, `ProceduralTKAcquireAnimation`, `MessageHandler`, `CommonInit`, `Init`) | `0x005233f0..0x0052463f` / `0x00524fe0..0x00526227` | [x] Done | `Objects/breakablestatic.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `BreakableIncidentalState` (`0..6`), `BreakableIncidentalProp` (`0x48`), `BreakableIncidentalData` (`0x100`), `BreakableStaticState` (`0..7`), `BreakableStaticSaveDataState` (`0..2`), `BreakableStaticDamageState` (`0x08`), `BreakableStaticSaveData` (`0x08`), `BreakableStaticProp` (`0x48`), `BreakableStaticData` (`0xa0`), and `BreakableStaticIntroData` (`0x20`) with `static_assert` size & offset checks.
+  - Verified all switch jump tables in `BREAKABLEINCIDENTAL_Query` (`0x2b, 0x2d, 0x67, 0x6a, 0xb1, 0xbf, 0x139..0x13d`) and `BREAKABLESTATIC_Query` (`0x17, 0x2b, 0x52, 0x6a, 0xb1, 0xb4, 0xb5, 0xbf, 0x139..0x13d`), `"collectableholder"` filter & save state reload (`0x100007`), `elementType == 666` thrown-breakable impact forwarding, and retail `0 << bit` `iflags2` quirk on `0x800150`/`0x800151`.
+  - Documented SecuROM stubs on `BREAKABLEINCIDENTAL_PrepLaunchBObjChooseTarget` (`0x00522b00`, `ds:0x1bf5ae4`), `BREAKABLEINCIDENTAL_InstanceSetPosRotWithRotationPivot` prologue (`0x00522b46`, `ds:0x1bf5794`), `BREAKABLESTATIC_Process` (`0x00523590`, `ds:0x1bf5b30`), and `BREAKABLESTATIC_AttemptToInflictDamage` prologue (`0x00523a90`, `ds:0x1bf5e20`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1300,7 +1310,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 9 | 81,911 B | 0 | **81,911 B** |
+| **2** | Weapons, Combat & Inventory | 7 | 72,371 B | 0 | **72,371 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1335,7 +1345,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`81,911 B` remaining — 9 TODO, 10 Tier A–C Batch 1–3 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`72,371 B` remaining — 7 TODO, 12 Tier A–C Batch 1–4 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1349,8 +1359,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier C (Breakables Base, Fire & Destructibles — Batch 3–4)**:
   9. ~~`game/Objects/breakable.obj` (`2,842 B`, 9 procs)~~ `[DONE — Batch 3]`
   10. ~~`game/Objects/flammable.obj` (`3,763 B`, 16 procs)~~ `[DONE — Batch 3]`
-  11. `game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)
-  12. `game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)
+  11. ~~`game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)~~ `[DONE — Batch 4]`
+  12. ~~`game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)~~ `[DONE — Batch 4]`
   13. `game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)
 - **Tier D (Projectiles & Throwables/Explosives — Batch 5–6)**:
   14. `game/Objects/projectiles.obj` (`2,272 B`, 7 procs)
