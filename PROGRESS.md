@@ -1309,6 +1309,14 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Verified all switch jump tables in `RIGIDBODYBREAKABLE_Idle` (`0x4000a, 0x4000b, 0x40013, 0x40084, 0x400a0, 0x400a2, 0x400a3, 0x100007, 0x100008, 0x800021, 0x800022, 0x80004f, 0x800080, 0x800083, 0x800088, 0x800089, 0x8000b0..0x8000b2, 0x800150..0x800152, 0x800160, 0x800170, 0x800300, 0x800301, 0x1000000`) and `RIGIDBODYBREAKABLE_Query` (`0x01, 0x17, 0x1d, 0x52, 0xbf, 0xcc, 0xcf, 0xd1, 0xd2, 0xeb..0xee, 0x130, 0x131, 0x13e, 0x145`), `m_fakeIntroPos` save/restore delta encoding, `WeldToGround` joint setup & destruction callback, `CheckForCollisionBreak` (`25.0f` threshold), and `Explode` marker lookup & multibody explosion dispatch.
   - Documented SecuROM stubs on `CreateAtoms`, `DestroyAtoms`, `BrokenExtras`, `Shatter`, `Break`, and both `EvaluateConditions` overloads (`0x00534f80..0x0053534f`).
 
+#### Priority 2, Batch 6 (`projectiles.obj` — `2,272 B`, 7 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `projectiles.obj` (`PROJECTILE_Process`, `Query`, `Fly`, `GetObliqueDirection`, `Idle`, `Init`, `Collide`) | `0x00533f10..0x0053480f` / `0x00535bc0..0x005364bf` | [x] Done | `Objects/projectiles.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `_ObjWeaponAttributes` (`0xa8`), `__Projectile` (`0x2c`), `__ProjectileProp` (`0x10`), `_ThrowData` (`0x30`), `_GravitateData` (`0x40`), `_ProjectileData` (`0xe0`), and `evObjectThrowData` (`0x80`) with `static_assert` size & offset checks (verifying `int16_t` `throwangle`..`knockbackDist` and `uint8_t` `knockbackFrames`/`hitFXID` fields in `__Projectile` directly from `movsx`/`movzx` instructions).
+  - Decoded `PROJECTILE_Query` jump table (`0x04, 0x2e, 0x30, 0x31, 0x33, 0x3b, 0x64` — noting `0x3b` returns the precomputed `__Projectile*` entry), `PROJECTILE_GetObliqueDirection` axis snapping (`0.5f` oblique ratio / `4096.0f` vector), and `PROJECTILE_Collide` `SetMonsterHitData` + `SetCollideForceData` dispatch & terrain vs object/breakable filtering.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1319,7 +1327,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 6 | 63,430 B | 0 | **63,430 B** |
+| **2** | Weapons, Combat & Inventory | 5 | 61,158 B | 0 | **61,158 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1354,7 +1362,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`63,430 B` remaining — 6 TODO, 13 Tier A–C Batch 1–5 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`61,158 B` remaining — 5 TODO, 14 Tier A–D Batch 1–6 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1371,8 +1379,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   11. ~~`game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)~~ `[DONE — Batch 4]`
   12. ~~`game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)~~ `[DONE — Batch 4]`
   13. ~~`game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)~~ `[DONE — Batch 5]`
-- **Tier D (Projectiles & Throwables/Explosives — Batch 5–6)**:
-  14. `game/Objects/projectiles.obj` (`2,272 B`, 7 procs)
+- **Tier D (Projectiles & Throwables/Explosives — Batch 6+)**:
+  14. ~~`game/Objects/projectiles.obj` (`2,272 B`, 7 procs)~~ `[DONE — Batch 6]`
   15. `game/Objects/chuckable.obj` (`25,514 B`, 55 procs)
 - **Tier E (Weapons, RigidBody Weapons & Player Gear — Batch 7–8)**:
   16. `game/Objects/weapons.obj` (`9,759 B`, 18 procs)
