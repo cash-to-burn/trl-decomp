@@ -84,7 +84,9 @@ struct GameTracker {
     void *face;
     unsigned char pad170[0x42c - 0x170];
     CinematicHandlerHost* activeCinematic; // 0x42c
-    unsigned char pad430[0x4a0 - 0x430];
+    unsigned char pad430[0x49c - 0x430];
+    bool playingDarkChronicleCinematic; // 0x49c
+    uint8_t pad49d[3];                  // 0x49d
     int currentDarkChronicle;           // 0x4a0
     bool darkChronicleFadeComplete;     // 0x4a4
     bool darkChronicleStartedFadeOut;   // 0x4a5

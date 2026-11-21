@@ -1269,6 +1269,17 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added PDB-verified structs & headers (`SaveInfo.h`, `GameValue.h`, `Rewards.h`, `GameDifficulty.h`, `unlocks.h`): `GameDifficultySettings` (`0x48`), `GameDifficulty` (`0x18`), `CheckPoint` (`0x18`), `LevelDialogueSaveData` (`0x118`), `PlayerInventory` (`0x0c`), `ChapterSpec` (`0x68`), `DarkChronicle` (`0x20`), `MenuItems` (`0x240`), `SaveGameHeader` (`0x60`), `PlayerSaveData` (`0x44`), `ChapterSaveData` (`0x18`), `SaveGameFlow` (`0x130`), `GlobalSaveTracker` (`0x818`), `RewardIntroData` (`0x1c`), `UnlockItem` (`0x10`), `UnlocksTable` (`0x18`), `GameValueType`, `GameTextIDType`, `RewardType`, `GameUnlockID`, `UnlockCatagory`.
   - Documented SecuROM 13-byte/6-byte prologue hooks at `Reward_GetLevelBronzeCollected` (`0x00464bb4`) and `UnlockItem::IsUnlocked` (`0x0046e1c0`).
 
+#### Priority 2, Batch 2: Tier B Pickups & Checkpoints (`instantpickup`, `collectibles` — 10 functions, `3,298 B`, Verified vs Retail + PDB)
+| Function / Module | Retail VA / PDB VA | Status | Implementation |
+|---|---|---|---|
+| `instantpickup.obj` (`INSTANTPICKUP_Query`, `INSTANTPICKUP_MessageHandler`, `INSTANTPICKUP_Process`, `INSTANTPICKUP_Init`) | `0x0052ec10..0x0052ef2f` / `0x005308f0..0x00530b20+` | [x] Done | `Objects/instantpickup.h/.cpp` |
+| `collectibles.obj` (`COLLECTIBLE_Process`, `COLLECTIBLE_Query`, `CHECKPOINT_SetMusicAndWeather`, `CHECKPOINT_HandlePlayer`, `COLLECTIBLE_Idle`, `COLLECTIBLE_Init`) | `0x0052aae0..0x0052b501` / `0x0052c790..0x0052d010+` | [x] Done | `Objects/collectibles.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `InstantPickupProp` (`0x10`), `InstantPickupData` (`0x58`), `COLLECTIBLEType` (`0..12`), `_CollectibleProp` (`0x18`), `_CollectibleSaveData` (`0x10`), `_CollectibleData` (`0x5c`), and `CheckPointIntroData` (`0x28`) with `static_assert` size & offset checks.
+  - Exposed `GameTracker::playingDarkChronicleCinematic` (`+0x49c`) in `src/game/main.h` (`static_assert(sizeof(GameTracker) == 0x4b8)`).
+  - Verified all indexed switch tables in `INSTANTPICKUP_Query` (`0x49..0x4b, 0x55`) and `COLLECTIBLE_Query` (`0x0d, 0x17, 0x1b, 0x2b, 0x52, 0x55, 0x58, 0xb2, 0xb3, 0xc9, 0x12c`), retail `0 << val` `iflags3` quirk on `0x800150`/`0x800151`, and `maxCheckeeDistance` fallback (`2048.0f`).
+  - Documented SecuROM VM jump stubs on `CHECKPOINT_SetMusicAndWeather` (`0x0052ae20`, `ds:0x1bf5b2c`) and `CHECKPOINT_HandlePlayer` (`0x0052ae60`, `ds:0x1bf5d00`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1279,7 +1290,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 13 | 91,814 B | 0 | **91,814 B** |
+| **2** | Weapons, Combat & Inventory | 11 | 88,516 B | 0 | **88,516 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1314,7 +1325,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`91,814 B` remaining — 13 TODO, 6 Tier A Batch 1 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`88,516 B` remaining — 11 TODO, 8 Tier A–B Batch 1–2 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1323,8 +1334,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   5. ~~`game/TimeTrial.obj` (`290 B`, 2 procs)~~ `[DONE — Batch 1]`
   6. ~~`game/chronicle.obj` (`1,931 B`, 12 procs)~~ `[DONE — Batch 1]`
 - **Tier B (Pickups & Checkpoints — Batch 2)**:
-  7. `game/Objects/instantpickup.obj` (`743 B`, 4 procs)
-  8. `game/Objects/collectibles.obj` (`2,555 B`, 6 procs)
+  7. ~~`game/Objects/instantpickup.obj` (`743 B`, 4 procs)~~ `[DONE — Batch 2]`
+  8. ~~`game/Objects/collectibles.obj` (`2,555 B`, 6 procs)~~ `[DONE — Batch 2]`
 - **Tier C (Breakables Base, Fire & Destructibles — Batch 3–4)**:
   9. `game/Objects/breakable.obj` (`2,842 B`, 9 procs)
   10. `game/Objects/flammable.obj` (`3,763 B`, 16 procs)
