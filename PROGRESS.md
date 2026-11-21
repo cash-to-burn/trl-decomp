@@ -1317,6 +1317,15 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `_ObjWeaponAttributes` (`0xa8`), `__Projectile` (`0x2c`), `__ProjectileProp` (`0x10`), `_ThrowData` (`0x30`), `_GravitateData` (`0x40`), `_ProjectileData` (`0xe0`), and `evObjectThrowData` (`0x80`) with `static_assert` size & offset checks (verifying `int16_t` `throwangle`..`knockbackDist` and `uint8_t` `knockbackFrames`/`hitFXID` fields in `__Projectile` directly from `movsx`/`movzx` instructions).
   - Decoded `PROJECTILE_Query` jump table (`0x04, 0x2e, 0x30, 0x31, 0x33, 0x3b, 0x64` — noting `0x3b` returns the precomputed `__Projectile*` entry), `PROJECTILE_GetObliqueDirection` axis snapping (`0.5f` oblique ratio / `4096.0f` vector), and `PROJECTILE_Collide` `SetMonsterHitData` + `SetCollideForceData` dispatch & terrain vs object/breakable filtering.
 
+#### Priority 2, Batch 7 (`chuckable.obj` — `25,514 B`, 55 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `chuckable.obj` (`CHUCKABLE_AnimCallback`, `Collide`, `KillChuckableObject`, `CheckNearbyInstances`, `PrepFadeOut`, `DoFadeout`, `ApplyWaveBlastDamageToInstance`, `UpdateWaveBlastWorldMarkers`, `CheckBlastWaveIntersectionWithTerrain`, `TriggerEffects`, `BirthChuckable`, `CreateProjectile`, `TrackTarget`, `LeadTarget`, `DoTrackTarget`, `RBTrackTarget`, `SetupLineUp`, `Reflect`, `GetLaunchVel`, `FireProjectile`, `CheckAttachedMovement`, `ApplyWaveBlastDamage`, `Blast`, `DoSplashDamage`, `GetVelocity`, `Retract`, `Detonate`, `Query`, `AdditionalCollide`, `ReleaseGrapple`, `Default`, `Idle`, `Fizzle`, `Grappled`, `DoFizzle`, `Land`, `DoLand`, `HandleCollision`, `Fall`, `HitDone`, `Hit`, `HandleRBCollision`, `Fly`, `LaunchProjectile`, `Throw`, `InFlight`, `HandleOrientation`, `DoFlight`, `Held`, `Init`, `Process`) | `0x00524640..0x0052aaff` / `0x00526290..0x0052c781` | [x] Done | `Objects/chuckable.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `BlastWaveData` (`0xf0`), `_ChuckableObject` (`0x98`), `__ChuckableProp` (`0xa4`), and `_ChuckableData` (`0x1b0`) with `static_assert` size & offset checks (verifying exact `int16_t` `groundAngle`..`travelTime`, `upperLineOffset`..`heightAboveGround`, `damageCylinder*`, `waveBlastHeight`..`idleOnGroundTargetVelOffsetDist`, and `uint8_t` anim/grab fields directly from retail `trl.exe` `movsx`/`movzx`/`word`/`byte` accesses).
+  - Decoded `CHUCKABLE_Query` jump table (`0x04, 0x64, 0xd6, 0xd7, 0xda, 0xea`), `CHUCKABLE_HandleCollision` jump table (`0..5`), full state machine transitions (`Held`, `Throw`, `Fly`, `Blast`, `Hit`, `Fall`, `Land`, `Idle`, `Fizzle`, `Grappled`, `Retract`, `Detonate`), blast-wave `0x2a0`-byte `BlastWaveData` allocation & dynamic marker tracking, rigid-body & non-RB tracking/orientation paths, and grapple/melee attach logic.
+  - Documented SecuROM-wrapped entry stubs (`KillChuckableObject`, `DoFadeout`, `UpdateWaveBlastWorldMarkers`, `TriggerEffects`, `Reflect`, `GetVelocity`, `ReleaseGrapple`, `Default`, `DoLand`, `HandleRBCollision`, `LaunchProjectile`, `InFlight`, `DoFlight`) from their visible shadows, callers, and PDB signatures.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1327,7 +1336,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 5 | 61,158 B | 0 | **61,158 B** |
+| **2** | Weapons, Combat & Inventory | 4 | 35,644 B | 0 | **35,644 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1362,7 +1371,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`61,158 B` remaining — 5 TODO, 14 Tier A–D Batch 1–6 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`35,644 B` remaining — 4 TODO, 15 Tier A–D Batch 1–7 modules completed)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1379,9 +1388,9 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   11. ~~`game/Objects/breakableincidental.obj` (`4,958 B`, 15 procs)~~ `[DONE — Batch 4]`
   12. ~~`game/Objects/breakablestatic.obj` (`4,582 B`, 14 procs)~~ `[DONE — Batch 4]`
   13. ~~`game/Objects/rigidbodybreakable.obj` (`8,941 B`, 18 procs)~~ `[DONE — Batch 5]`
-- **Tier D (Projectiles & Throwables/Explosives — Batch 6+)**:
+- **Tier D (Projectiles & Throwables/Explosives — Batch 6–7)**:
   14. ~~`game/Objects/projectiles.obj` (`2,272 B`, 7 procs)~~ `[DONE — Batch 6]`
-  15. `game/Objects/chuckable.obj` (`25,514 B`, 55 procs)
+  15. ~~`game/Objects/chuckable.obj` (`25,514 B`, 55 procs)~~ `[DONE — Batch 7]`
 - **Tier E (Weapons, RigidBody Weapons & Player Gear — Batch 7–8)**:
   16. `game/Objects/weapons.obj` (`9,759 B`, 18 procs)
   17. `game/Objects/rigidbodyweapon.obj` (`4,180 B`, 6 procs)
