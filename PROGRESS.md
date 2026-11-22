@@ -1351,6 +1351,18 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `SenseTarget` (`0x14`), `SRepelTarget` (`0x08`), `TurretProp` (`0x144`), and `TurretData` (`0x160`) with `static_assert` size & offset checks in `Objects/turret.h`, and deduplicated `camera/cameralook.h` to include `Objects/turret.h` (reusing canonical `EngagementProp` from `Objects/vehicleobj.h`).
   - Verified exact retail shift `-0x2000`, decoded all 3 jump tables (`TURRET_Query` `0x0b..0x154`, `TURRET_SetState` `0..6`, `TURRET_ProcessStates` `0..6`), implemented raycast/hit/projectile/antigrav magnetic-cannon physics (`Joint::SetPointMotor`, `SetCollideConnected`, `EnableMotor`, `SetMotor`, `SetMotorMaxForce`, `MULTIBODY_ApplyExternalForces`, `MULTIBODY_LegacyLineProbe`), `MATH3D_AngleMoveTowardf` turning, and documented SecuROM-wrapped `TURRET_MannedByPlayer` (`0x00543b10`).
 
+#### Priority 4, Batch 1 (`ResolveSection`, `GenericSection`, `DTPDataSection`, `ShaderLibSection`, `Resolve` — `7,154 B`, 69 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `ResolveSection.obj` (`EmptySection::StartResource`, `ReleaseResource`, `HandleResourceData`, `HandleResourceEnd`, `HandleResourceCancel`, `GetBasePointer`, `GetSize`, `GetRefCount`, `FindResourceA`, `ResolveSection::Init`) | `0x005bab20..0x005bac89` / `0x005bd490..0x005bd5fa` | [x] Done | `resolve/resolvesection.h/.cpp` |
+| `GenericSection.obj` (`GenericSection::StartResource`, `ReleaseResource`, `HandleResourceData`, `HandleResourceEnd`, `HandleResourceCancel`, `GetBasePointer`, `GetSize`, `FindResourceA`) | `0x005b9a70..0x005b9add` / `0x005bc3e0..0x005bc44b` | [x] Done | `resolve/genericsection.h/.cpp` |
+| `DTPDataSection.obj` (`DTPDataSection::DTPDataSection`, `~DTPDataSection`, `StartResource`, `ReleaseResource`, `HandleResourceData`, `HandleResourceEnd`, `HandleResourceReady`, `HandleResourceCancel`, `GetSize`, `GetBasePointer`, `GetPointer`, `GetRefCount`, `FindResourceA`) | `0x005b9860..0x005b9a6d` / `0x005bc1d0..0x005bc3e0` | [x] Done | `resolve/dtpdatasection.h/.cpp` |
+| `ShaderLibSection.obj` (`ShaderLibSection::StartResource`, `ReleaseResource`, `HandleResourceData`, `HandleResourceEnd`, `HandleResourceCancel`, `GetBasePointer`, `GetSize`, `GetRefCount`, `FindResourceA`, `ShaderLibDB` hash map) | `0x005bacc0..0x005bb58f` / `0x005bd600..0x005bdf03` | [x] Done | `resolve/shaderlibsection.h/.cpp` |
+| `Resolve.obj` (`ResolveObject`, `ResolveReceiver::ReceiveData`, `ReceiveStarted`, `ReceiveDone`, `ReceiveCancelled`, `~ResolveReceiver`, `SectionRecord::Release`, `Resolve::Load`, `Release`, `Cancel`, `InMemory`, `IsLoaded`, `ChangeSpecialisation`) | `0x005b9ae0..0x005bab1f` / `0x005bc450..0x005bd490` | [x] Done | `resolve/resolve.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Extended `cdc/cdcFile/FileSystem.h` with `cdc::FileRequest` (`0x04`) and `cdc::FileReceiver` (`0x04`), and completed `SectionInfo` (`0x14`), `DTPData` (`0x10` header), `ShaderDBEntry` (`0x10`), `Relocation` (`0x08`), `SectionResolveList`, `SectionRecordEntry` (`0x08`), `SectionRecord` (`0x08`), `ResolveObject` (`0x18`), and `ResolveReceiver` (`0x44`) with `static_assert` checks.
+  - Verified exact retail shift `-0x2970`, decoded `ResolveReceiver::ReceiveData` state machine (`0..6`) & `Relocation` patch switch (`0..3`), `ShaderLibDB` 28-prime resize table (`53..4294967291`), `DTPDataSection::s_dtpData[0x8000]` ID range guard (`"Out of range DTPData ID!"`), and `ResolveSection::s_pSection[10]` initialization order.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1363,7 +1375,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
+| **4** | Events, Scripting & DTP Data | 39 | 191,116 B | 1 (`Instance.obj`) | **210,488 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1428,10 +1440,69 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`217,642 B` combined — 44 TODO + 1 partial)
-- **Event System, Script VM, DTP & Resource Resolve**: `game/event.obj` (`26,741 B`), `game/Tables.obj` (`16,645 B`), `game/Save/SaveInfo.obj` (`11,935 B`), `game/Spline.obj` (`5,428 B`), `game/resolve/Resolve.obj` (`4,065 B`), `game/GameValue.obj` (`3,638 B`), `game/Stream/ComponentStream.obj` (`3,014 B`), `game/Script.obj` (`2,963 B`), `game/Stream/RelocateWorld.obj` (`2,458 B`), `game/Vm.obj` (`2,406 B`), `game/resolve/ShaderLibSection.obj` (`2,224 B`), `game/reloc.obj` (`2,070 B`), `game/resolve/DTPDataSection.obj` (`433 B`), `game/resolve/ResolveSection.obj` (`341 B`), `game/demo.obj` (`245 B`), `game/Specialisation.obj` (`173 B`), `game/resolve/GenericSection.obj` (`91 B`)
-- **Interactive / Puzzle / World Objects**: `game/Instance.obj` (`19,372 B`, `[PARTIAL]`), `game/Objects/rigidbodycompound.obj` (`14,674 B`), `game/Objects/objects.obj` (`9,907 B`), `game/Objects/modifiable.obj` (`6,137 B`), `game/Objects/animated.obj` (`5,855 B`), `game/miniInstance.obj` (`4,831 B`), `game/Objects/rigidBodyUtil.obj` (`3,540 B`), `game/Objects/switches.obj` (`3,217 B`), `game/Objects/rigidbodysimple.obj` (`2,338 B`), `game/Objects/interacts.obj` (`2,271 B`), `game/Objects/doorplayer.obj` (`2,240 B`), `game/Objects/pulley.obj` (`1,790 B`), `game/Objects/animatedsimple.obj` (`1,528 B`), `game/bgobject.obj` (`1,515 B`), `game/Generic.obj` (`1,514 B`)
-- **Cinematics (`cdcCine` & Cutscene Commands)**: `game/CinematicHandler.obj` (`12,051 B`), `cdc/runtime/cdcCine/CineController.obj` (`8,498 B`), `game/GameCineCommand.obj` (`7,537 B`), `cdc/runtime/cdcCine/CineSpline.obj` (`7,498 B`), `game/CDCCine.obj` (`5,570 B`), `cdc/runtime/cdcCine/CineLoader.obj` (`4,806 B`), `game/GameCineEntity.obj` (`1,496 B`), `game/ResidentCinematic.obj` (`1,421 B`), `cdc/runtime/cdcCine/CineSplineInstance.obj` (`1,232 B`), `cdc/runtime/cdcCine/CineManager.obj` (`931 B`), `cdc/runtime/cdcCine/CineEntity.obj` (`501 B`), `cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`), `cdc/runtime/cdcCine/CineCommand.obj` (`247 B`)
+#### Priority 4: Events, Scripting & DTP Data (`210,488 B` remaining combined — 39 TODO + 1 partial; 5 Batch 1 modules completed)
+- **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`26,273 B` remaining — Batch 1–3)**:
+  - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
+    1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
+    2. ~~`game/resolve/GenericSection.obj` (`91 B`, 8 procs)~~ `[DONE — Batch 1]`
+    3. ~~`game/resolve/DTPDataSection.obj` (`433 B`, 13 procs)~~ `[DONE — Batch 1]`
+    4. ~~`game/resolve/ShaderLibSection.obj` (`2,224 B`, 21 procs)~~ `[DONE — Batch 1]`
+    5. ~~`game/resolve/Resolve.obj` (`4,065 B`, 16 procs)~~ `[DONE — Batch 1]`
+  - **Batch 2 (Relocation, Stream Sections, Specialisation, Spline & Demo — `13,388 B`)**:
+    6. `game/Specialisation.obj` (`173 B`, 2 procs)
+    7. `game/demo.obj` (`245 B`, 3 procs)
+    8. `game/reloc.obj` (`2,070 B`, 16 procs)
+    9. `game/Stream/RelocateWorld.obj` (`2,458 B`, 13 procs)
+    10. `game/Stream/ComponentStream.obj` (`3,014 B`, 7 procs)
+    11. `game/Spline.obj` (`5,428 B`, 24 procs — `src/game/spline.h` exists)
+  - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
+    12. `game/GameValue.obj` (`3,638 B`, 42 procs — `src/game/GameValue.h` exists)
+    13. `game/Save/SaveInfo.obj` (`11,935 B`, 64 procs — `src/game/Save/SaveInfo.h` exists)
+- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`84,376 B` combined — Batch 4–7)**:
+  - **Batch 4 (Generic & Base Objects — `11,421 B`)**:
+    14. `game/Generic.obj` (`1,514 B`, 6 procs)
+    15. `game/Objects/objects.obj` (`9,907 B`, 41 procs)
+  - **Batch 5 (Instance & miniInstance — `24,203 B`)**:
+    16. `game/miniInstance.obj` (`4,831 B`, 23 procs)
+    17. `game/Instance.obj` (`19,372 B`, 86 procs — `[PARTIAL]` in `src/game/instance.h/.cpp`)
+  - **Batch 6 (Script, VM & Tables — `22,014 B`)**:
+    18. `game/Script.obj` (`2,963 B`, 14 procs)
+    19. `game/Vm.obj` (`2,406 B`, 4 procs)
+    20. `game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)
+  - **Batch 7 (Event System — `26,741 B`)**:
+    21. `game/event.obj` (`26,741 B`, 272 procs)
+- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`45,064 B` — Batch 8–10)**:
+  - **Batch 8 (BG, Interacts, Switches & Modifiable — `12,140 B`)**:
+    22. `game/bgobject.obj` (`1,515 B`, 6 procs)
+    23. `game/Objects/interacts.obj` (`2,271 B`, 8 procs)
+    24. `game/Objects/switches.obj` (`3,217 B`, 8 procs)
+    25. `game/Objects/modifiable.obj` (`6,137 B`, 19 procs)
+  - **Batch 9 (Animated Objects, Doors & Pulleys — `11,413 B`)**:
+    26. `game/Objects/animatedsimple.obj` (`1,528 B`, 5 procs)
+    27. `game/Objects/animated.obj` (`5,855 B`, 6 procs)
+    28. `game/Objects/doorplayer.obj` (`2,240 B`, 8 procs)
+    29. `game/Objects/pulley.obj` (`1,790 B`, 10 procs)
+  - **Batch 10 (Rigid-Body Util, Simple & Compound — `20,552 B`)**:
+    30. `game/Objects/rigidBodyUtil.obj` (`3,540 B`, 22 procs)
+    31. `game/Objects/rigidbodysimple.obj` (`2,338 B`, 4 procs)
+    32. `game/Objects/rigidbodycompound.obj` (`14,674 B`, 26 procs)
+- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`52,038 B` — Batch 11–13)**:
+  - **Batch 11 (`cdcCine` Core & Spline — `15,470 B`)**:
+    33. `cdc/runtime/cdcCine/CineCommand.obj` (`247 B`, 7 procs)
+    34. `cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`, 3 procs)
+    35. `cdc/runtime/cdcCine/CineEntity.obj` (`501 B`, 12 procs)
+    36. `cdc/runtime/cdcCine/CineManager.obj` (`931 B`, 10 procs)
+    37. `cdc/runtime/cdcCine/CineSplineInstance.obj` (`1,232 B`, 43 procs)
+    38. `cdc/runtime/cdcCine/CineSpline.obj` (`7,498 B`, 65 procs)
+    39. `cdc/runtime/cdcCine/CineLoader.obj` (`4,806 B`, 90 procs)
+  - **Batch 12 (`CineController`, `CDCCine` & Game Cine Commands — `24,522 B`)**:
+    40. `cdc/runtime/cdcCine/CineController.obj` (`8,498 B`, 41 procs)
+    41. `game/ResidentCinematic.obj` (`1,421 B`, 21 procs)
+    42. `game/GameCineEntity.obj` (`1,496 B`, 37 procs)
+    43. `game/CDCCine.obj` (`5,570 B`, 63 procs)
+    44. `game/GameCineCommand.obj` (`7,537 B`, 106 procs)
+  - **Batch 13 (`CinematicHandler` — `12,051 B`)**:
+    45. `game/CinematicHandler.obj` (`12,051 B`, 49 procs)
 
 #### Priority 5: Rendering, FX & UI/HUD (`536,886 B` combined — 139 TODO + 3 partial)
 - **FX & Particles (`96,338 B`)**: `game/fx.obj` (`67,179 B`), `game/fxdraw.obj` (`23,082 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Objects/objectFx.obj` (`1,566 B`)
