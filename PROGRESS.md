@@ -1438,6 +1438,17 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-checked `InteractProp` (`0x38`), `InteractData` (`0x68`), `InteractSaveData` (`0x04`), `_SwitchProp` (`0x54`), `_SwitchData` (`0x90`), `_SwitchSaveData` (`0x20`), `SwitchIntroData` (`0x1c`), `_ModObjExplosionProp` (`0x14`), `_ModObjReactionProp` (`0x24`), `_ModObjStateProp` (`0x1c` + packed `NextPacked()`), `ModObjSaveData` (`0x04`), `ModObjState` (`0x70`), and enums `InteractionType`, `InteractionState`, `eReactionEvent` (`0..18`), plus retail-verified 18-entry `REACTION_FLAGS` (`0x00f170c0` / PDB `seg 3:0x73e8`).
   - Documented SecuROM-wrapped entry points (`INTERACT_EndInteraction` `ds:0x1bf5eac`, `INTERACT_EndAuxInteraction` `ds:0x1bf5e0c`, `MODIFIABLE_TransitionPossible` `ds:0x1bf5ab8`, `MODIFIABLE_SwitchState` `ds:0x1bf5ac8`, `MODIFIABLE_Query` `ds:0x1bf5d90`, `MODIFIABLE_Process` `ds:0x1bf5f20`, `MODIFIABLE_ProcessIntroData` `ds:0x1bf59ec`, `MODIFIABLE_Clear` `ds:0x1bf5bd0`, `MODIFIABLE_MessageHandler` `ds:0x1bf5934`), wired `interacts.h`/`switches.h`/`modifiable.h` into `objects.cpp`, and verified zero-warning builds.
 
+#### Priority 4, Batch 9 (`animatedsimple.obj`, `animated.obj`, `doorplayer.obj`, `pulley.obj` — `11,413 B`, 29 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `animatedsimple.obj` (`ANIMATEDSIMPLE_Process`, `ANIMATEDSIMPLE_Idle`, `ANIMATEDSIMPLE_Query`, `ANIMATEDSIMPLE_Init`) | `0x00520eb0..0x005214b9` / `0x00522aa0..0x005230aa` | [x] Done | `Objects/animatedsimple.h/.cpp`, `Objects/objects.cpp` |
+| `animated.obj` (`ANIMATE_SetAnimMode`, `ANIMATE_ProcessIntroData`, `ANIMATE_Process`, `ANIMATE_MessageHandler`, `ANIMATE_Query`, `ANIMATE_Init`) | `0x0051f860..0x00520eae` / `0x00521390..0x00522a9f` | [x] Done | `Objects/animated.h/.cpp`, `Objects/objects.cpp`, `Objects/collectibles.cpp` |
+| `doorplayer.obj` (`DOORPLAYER_Lock`, `DOORPLAYER_Process`, `DOORPLAYER_ProcessIntroData`, `DOORPLAYER_PlayerIsOnEnterSide`, `DOORPLAYER_Query`, `DOORPLAYER_MessageHandler`, `DOORPLAYER_Init`) | `0x0052b510..0x0052bdfb` / `0x0052d1c0..0x0052daac` | [x] Done | `Objects/doorplayer.h/.cpp`, `Objects/objects.cpp` |
+| `pulley.obj` (`PULLEY_MessageHandler`, `PULLEY_PulleyJointDestroyedCallback`, `PULLEY_Rope1JointDestroyedCallback`, `PULLEY_Rope2JointDestroyedCallback`, `PULLEY_Query`, `PULLEY_Create`, `PULLEY_Init`, `PULLEY_Process`) | `0x00534810..0x00534f42` / `0x005364c0..0x00536bf3` | [x] Done | `Objects/pulley.h/.cpp`, `Objects/objects.cpp` |
+- **Structs, Enums & Globals Added/Verified**:
+  - Added `static_assert`-checked `AnimatedSimpleProp` (`0x0e`), `AnimatedSimpleData` (`0x90`), `_AnimatedSimpleSaveData` (`0x0c`), `Dialogue::DialogueProp` (`0x18`), `DrawGroupSetProp` (`0x04`), `DrawGroupControllerProp` (`0x08`), `DrawgroupIntroProp` (`0x04`), `AnimatedProp` (`0x3c`), `AnimatedData` (`0xa0`), `_AnimatedSaveData` (`0x18`), `AnimatedIntroData` (`0x20`), `DoorPlayerAnims` (`0x08`), `DoorPlayerProp` (`0x40`), `DoorPlayerData` (`0x6c`), `DoorPlayerIntroData` (`0x1c`), `DoorPlayerSaveData` (`0x04`), `evObjectDoorData` (`0x10`), `PulleyProp` (`0x1c`), `PulleyData` (`0x70`), `PulleyIntroData` (`0x48`), and enums `eDoorPlayerState`, `PulleyFlags`.
+  - Wired `animated.h`, `animatedsimple.h`, `doorplayer.h`, and `pulley.h` into `objects.cpp` and `collectibles.cpp` (replacing manual `extern` blocks) and verified zero-warning MinGW single-TU builds plus full `trl_decomp_core` and `trl_hook_dll` CMake builds.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1515,7 +1526,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`84,008 B` remaining combined — 20 TODO; 25 Batch 1–8 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`72,595 B` remaining combined — 16 TODO; 29 Batch 1–9 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1546,17 +1557,17 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     20. ~~`game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)~~ `[DONE — Batch 6]`
   - **Batch 7 (Event System — `26,741 B`)**:
     21. ~~`game/event.obj` (`26,741 B`, 272 procs)~~ `[DONE — Batch 7]`
-- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`31,965 B` remaining — Batch 8–10)**:
+- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`20,552 B` remaining — Batch 8–10)**:
   - **Batch 8 (BG, Interacts, Switches & Modifiable — `13,140 B` — COMPLETE)**:
     22. ~~`game/bgobject.obj` (`1,515 B`, 6 procs)~~ `[DONE — Batch 8]`
     23. ~~`game/Objects/interacts.obj` (`2,271 B`, 8 procs)~~ `[DONE — Batch 8]`
     24. ~~`game/Objects/switches.obj` (`3,217 B`, 8 procs)~~ `[DONE — Batch 8]`
     25. ~~`game/Objects/modifiable.obj` (`6,137 B`, 19 procs)~~ `[DONE — Batch 8]`
-  - **Batch 9 (Animated Objects, Doors & Pulleys — `11,413 B`)**:
-    26. `game/Objects/animatedsimple.obj` (`1,528 B`, 5 procs)
-    27. `game/Objects/animated.obj` (`5,855 B`, 6 procs)
-    28. `game/Objects/doorplayer.obj` (`2,240 B`, 8 procs)
-    29. `game/Objects/pulley.obj` (`1,790 B`, 10 procs)
+  - **Batch 9 (Animated Objects, Doors & Pulleys — `11,413 B` — COMPLETE)**:
+    26. ~~`game/Objects/animatedsimple.obj` (`1,528 B`, 5 procs)~~ `[DONE — Batch 9]`
+    27. ~~`game/Objects/animated.obj` (`5,855 B`, 6 procs)~~ `[DONE — Batch 9]`
+    28. ~~`game/Objects/doorplayer.obj` (`2,240 B`, 8 procs)~~ `[DONE — Batch 9]`
+    29. ~~`game/Objects/pulley.obj` (`1,790 B`, 10 procs)~~ `[DONE — Batch 9]`
   - **Batch 10 (Rigid-Body Util, Simple & Compound — `20,552 B`)**:
     30. `game/Objects/rigidBodyUtil.obj` (`3,540 B`, 22 procs)
     31. `game/Objects/rigidbodysimple.obj` (`2,338 B`, 4 procs)

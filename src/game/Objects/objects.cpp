@@ -4,16 +4,20 @@
 #include "game/GameDifficulty.h"
 #include "game/GameValue.h"
 #include "game/Generic.h"
+#include "game/Objects/animated.h"
+#include "game/Objects/animatedsimple.h"
 #include "game/Objects/breakable.h"
 #include "game/Objects/breakableincidental.h"
 #include "game/Objects/breakablestatic.h"
 #include "game/Objects/chuckable.h"
 #include "game/Objects/collectibles.h"
+#include "game/Objects/doorplayer.h"
 #include "game/Objects/flammable.h"
 #include "game/Objects/instantpickup.h"
 #include "game/Objects/interacts.h"
 #include "game/Objects/modifiable.h"
 #include "game/Objects/projectiles.h"
+#include "game/Objects/pulley.h"
 #include "game/Objects/rigidbodybreakable.h"
 #include "game/Objects/rigidbodyweapon.h"
 #include "game/Objects/ropeobj.h"
@@ -189,30 +193,18 @@ extern unsigned int DYNSFX_StartSfx(unsigned int sfxID);
 // 0x00530920 / MODIFIABLE_Process (in modifiable.h)
 
 // Family dispatch targets referenced by ObjectInit (some still outside objects.obj)
-// 0x0051f900 / ANIMATE_Process, 0x00520420 / ANIMATE_Query, 0x00520be0 / ANIMATE_Init
-extern void ANIMATE_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int ANIMATE_Query(Instance* instance, unsigned int query);
-extern void ANIMATE_Init(Instance* instance, GameTracker* gameTracker);
-// 0x00520eb0 / ANIMATEDSIMPLE_Process, 0x00521160 / ANIMATEDSIMPLE_Query, 0x00521390 / ANIMATEDSIMPLE_Init
-extern void ANIMATEDSIMPLE_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int ANIMATEDSIMPLE_Query(Instance* instance, unsigned int query);
-extern void ANIMATEDSIMPLE_Init(Instance* instance, GameTracker* gameTracker);
+// 0x0051f900 / ANIMATE_Process, 0x00520420 / ANIMATE_Query, 0x00520be0 / ANIMATE_Init (in animated.h)
+// 0x00520eb0 / ANIMATEDSIMPLE_Process, 0x00521160 / ANIMATEDSIMPLE_Query, 0x00521390 / ANIMATEDSIMPLE_Init (in animatedsimple.h)
 // 0x005246d0 / CHUCKABLE_Collide, 0x00527910 / CHUCKABLE_Query, 0x00527ac0 / CHUCKABLE_AdditionalCollide
 // 0x0052a5d0 / CHUCKABLE_Init, 0x0052a9a0 / CHUCKABLE_Process (already declared in chuckable.h)
-// 0x0052b5e0 / DOORPLAYER_Process, 0x0052b700 / DOORPLAYER_Query, 0x0052bd10 / DOORPLAYER_Init
-extern void DOORPLAYER_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int DOORPLAYER_Query(Instance* instance, unsigned int query);
-extern void DOORPLAYER_Init(Instance* instance, GameTracker* gameTracker);
+// 0x0052b5e0 / DOORPLAYER_Process, 0x0052b700 / DOORPLAYER_Query, 0x0052bd10 / DOORPLAYER_Init (in doorplayer.h)
 // 0x0052f090 / INTERACT_Process, 0x0052f0f0 / INTERACT_Query, 0x0052f680 / INTERACT_Init (in interacts.h)
 // 0x00533f10 / PRESSUREPLATE_Process, 0x00533f70 / PRESSUREPLATE_Query, 0x005344a0 / PRESSUREPLATE_Collide, 0x00534390 / PRESSUREPLATE_Init
 extern void PRESSUREPLATE_Process(Instance* instance, GameTracker* gameTracker);
 extern unsigned int PRESSUREPLATE_Query(Instance* instance, unsigned int query);
 extern void PRESSUREPLATE_Collide(Instance* instance, GameTracker* gameTracker);
 extern void PRESSUREPLATE_Init(Instance* instance, GameTracker* gameTracker);
-// 0x00534980 / PULLEY_Query, 0x00534e50 / PULLEY_Init, 0x00534f20 / PULLEY_Process
-extern void PULLEY_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int PULLEY_Query(Instance* instance, unsigned int query);
-extern void PULLEY_Init(Instance* instance, GameTracker* gameTracker);
+// 0x00534980 / PULLEY_Query, 0x00534e50 / PULLEY_Init, 0x00534f20 / PULLEY_Process (in pulley.h)
 // 0x00537ac0 / RIGIDBODYCOMPOUND_Process, 0x00537ba0 / RIGIDBODYCOMPOUND_AdditionalCollide, 0x00539d30 / RIGIDBODYCOMPOUND_Query, 0x0053abe0 / RIGIDBODYCOMPOUND_Init
 extern void RIGIDBODYCOMPOUND_Process(Instance* instance, GameTracker* gameTracker);
 extern void RIGIDBODYCOMPOUND_AdditionalCollide(Instance* instance, GameTracker* gameTracker);

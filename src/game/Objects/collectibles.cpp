@@ -1,6 +1,7 @@
 #include "game/Objects/collectibles.h"
 
 #include "cdc/cdcSys/Allocator.h"
+#include "game/Objects/animated.h"
 #include "game/Save/MSSave.h"
 #include "game/Save/SaveDataWorkSpace.h"
 #include "game/Save/SaveInfo.h"
@@ -15,11 +16,9 @@
 #include <cstring>
 #include <strings.h>
 
-// External helpers (cdccine.obj / animsimple.obj / saveinfo.obj / objects.obj / sound.obj)
+// External helpers (cdccine.obj / saveinfo.obj / objects.obj / sound.obj)
 // 0x0041e4c0 (PDB: 0x0041d490 / ?CDCCine_IsBlockingCinePlaying@@YA_NXZ)
 extern bool CDCCine_IsBlockingCinePlaying();
-// 0x0051f860 (PDB: 0x00521390 / ?ANIMATE_SetAnimMode@@YAXPAUBaseInstance@@H@Z)
-extern void ANIMATE_SetAnimMode(BaseInstance* instance, int mode);
 // 0x005c0660 (PDB: 0x005c2df0 / ?SAVE_SaveGame@@YAX_N@Z)
 extern void SAVE_SaveGame(bool manualSave);
 // 0x005cbc70 (PDB: ?SOUND_SetSFXReverb@@YAXHH@Z)
