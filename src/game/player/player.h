@@ -682,7 +682,8 @@ struct Player {
     /* 0x81c */ unsigned int swimStatus;
     /* 0x820 */ float breath;
     /* 0x824 */ float swimPitchRate;
-    /* 0x828 */ uint8_t pad828[0xb30 - 0x828];
+    /* 0x828 */ uint8_t pad828[0xb2c - 0x828];
+    /* 0xb2c */ unsigned int playerEvent;
     /* 0xb30 */ unsigned int playerEventHistory;
     /* 0xb34 */ uint8_t padB34[0xb60 - 0xb34];
     /* 0xb60 */ cdc::Vector3 jumpTarget;
@@ -719,7 +720,10 @@ struct Player {
     /* 0xfa2 */ bool isSlopeSliding;
     /* 0xfa3 */ uint8_t padFA3;
     /* 0xfa4 */ float physicsKickTimer;
-    /* 0xfa8 */ uint8_t restOfPlayer[0x1000 - 0xfa8];
+    /* 0xfa8 */ uint8_t restOfPlayer[0xff4 - 0xfa8];
+    /* 0xff4 */ bool enableDeathScream;
+    /* 0xff5 */ bool isInDeathScream;
+    /* 0xff6 */ uint8_t padFF6[0x1000 - 0xff6];
 };
 
 // Size: 0x1070 bytes (4208 bytes, TI: 0x65bb)
@@ -772,7 +776,9 @@ static_assert(offsetof(PlayerProp, oldData) == 0x30, "PlayerProp::oldData offset
 static_assert(sizeof(EngagedInstance) == 0x60, "EngagedInstance size mismatch");
 static_assert(sizeof(Player) == 0x1000, "Player size mismatch");
 static_assert(offsetof(Player, puppetRotToPoint) == 0x7e0, "Player::puppetRotToPoint offset mismatch");
+static_assert(offsetof(Player, playerEvent) == 0xb2c, "Player::playerEvent offset mismatch");
 static_assert(offsetof(Player, swimStatus) == 0x81c, "Player::swimStatus offset mismatch");
+static_assert(offsetof(Player, enableDeathScream) == 0xff4, "Player::enableDeathScream offset mismatch");
 static_assert(offsetof(Player, swimPitchRate) == 0x824, "Player::swimPitchRate offset mismatch");
 static_assert(offsetof(Player, jumpTarget) == 0xb60, "Player::jumpTarget offset mismatch");
 static_assert(offsetof(Player, jumpTargetMarkup) == 0xb90, "Player::jumpTargetMarkup offset mismatch");

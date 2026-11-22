@@ -5,6 +5,7 @@
 #include "game/camera/camera.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
+#include "game/event.h"
 #include "game/forwarddynamics.h"
 #include "game/instance.h"
 #include "game/markup.h"
@@ -23,8 +24,6 @@ extern void RelocateUnit(StreamUnit* unit, const cdc::Vector3& offset);
 extern void CDCCine_Relocate(Level* level, const cdc::Vector3& offset);
 // 0x0041f560 (PDB: 0x0041e530 / ?CdcPlannerRelocateLevel@@YAXPAULevel@@ABVVector3@cdc@@@Z)
 extern void CdcPlannerRelocateLevel(Level* level, const cdc::Vector3& offset);
-// 0x0042dbc0 (PDB: 0x0042eb00 / ?EVENT_RelocateMovingWater@@YAXPAUStreamUnit@@ABVVector3@cdc@@@Z)
-extern void EVENT_RelocateMovingWater(StreamUnit* unit, const cdc::Vector3& offset);
 // 0x00446070 (PDB: 0x00447390 / ?FX_Relocate@@YAXABVVector3@cdc@@@Z)
 extern void FX_Relocate(const cdc::Vector3& offset);
 // 0x00455180 (PDB: 0x004567c0 / ?INSTANCE_Post@@YAXPAUInstance@@HH@Z)

@@ -100,6 +100,8 @@ struct MultiSpline {
 
     // 0x0042b8d0 (PDB: 0x0042c6b0 / ?GetPoint@MultiSpline@@QBE?AVVector3@cdc@@XZ)
     cdc::Vector3 GetPoint() const;
+    // 0x0042b950 (PDB: 0x0042c730 / ?GetVelocity@MultiSpline@@QBE?AVVector3@cdc@@XZ)
+    cdc::Vector3 GetVelocity() const;
     // 0x004682c0 (PDB: 0x00469c80 / ?GetNumFrames@MultiSpline@@QBEMXZ)
     float GetNumFrames() const;
     // 0x004682f0 (PDB: 0x00469cb0 / ?GetFrameNumber@MultiSpline@@QBEMXZ)

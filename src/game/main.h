@@ -84,7 +84,14 @@ struct GameTracker {
     void *face;
     unsigned char pad170[0x42c - 0x170];
     CinematicHandlerHost* activeCinematic; // 0x42c
-    unsigned char pad430[0x49c - 0x430];
+    int playerMarkerObjectID;              // 0x430
+    int currentPlayerObjectID;             // 0x434
+    int altPlayerObjectID;                 // 0x438
+    float cameraTimeMult;                  // 0x43c
+    float speedMultiplier;                 // 0x440
+    float targetSpeedMultiplier;           // 0x444
+    float targetSpeedMultiplierInterpSpeed;// 0x448
+    unsigned char pad44c[0x49c - 0x44c];
     bool playingDarkChronicleCinematic; // 0x49c
     uint8_t pad49d[3];                  // 0x49d
     int currentDarkChronicle;           // 0x4a0

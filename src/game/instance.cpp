@@ -9,6 +9,7 @@
 #include "game/anim/footlockcontroller.h"
 #include "game/camera/camera.h"
 #include "game/collide.h"
+#include "game/event.h"
 #include "game/globalinfo.h"
 #include "game/main.h"
 #include "game/markup.h"
@@ -168,24 +169,6 @@ extern IntroDataHandler gIntroDataHandlers[];       // 0x00f15148
 // External C++ subsystem routines
 extern int COLLIDE_InsertDynamicMarker(BaseInstance* instance, HMarker* marker);                     // 0x00424680
 extern int COLLIDE_GetHMarkerTransformFromID(BaseInstance* instance, int markerID, cdc::Matrix* mat, bool useOldMatrix); // 0x00425720
-
-extern void EVENT_SoundGroupSetVolume(int group, int volume, int timeMs);                            // 0x0042c070
-extern void EVENT_SoundGroupSetPitch(int group, int pitch, int timeMs);                              // 0x0042c0a0
-extern int EVENT_IsSoundStreamPlaying(int handle);                                                   // 0x0042c3d0
-extern int EVENT_CreateSoundStream(const char* name, int blockingID);                                // 0x0042c540
-extern void EVENT_PositionSoundStream(int handle, cdc::Vector3* pos, int minDist, int maxVol);       // 0x0042c580
-extern void EVENT_PlaySoundStream(int handle);                                                       // 0x0042c5a0
-extern int EVENT_IsSoundStreamCueing(int handle);                                                    // 0x0042c620
-extern int EVENT_AnySoundStreamPlaying();                                                            // 0x0042c710
-extern void EVENT_StopSoundStream(int handle);                                                       // 0x0042c8f0
-
-extern void EVENT_InstanceSplineSet(Instance* instance, int frame);                                  // 0x0042d530
-extern void EVENT_LinkInstanceToBSP(Instance* instance);                                             // 0x0042d5b0
-extern void EVENT_InstanceSetDirection(Instance* instance, int dir);                                 // 0x0042e200
-extern void EVENT_InstanceSetMode(Instance* instance, int mode);                                     // 0x0042e260
-extern void EVENT_InstanceStart(Instance* instance, int start);                                      // 0x0042e370
-extern void EVENT_InstancePlayTo(Instance* instance, int frame);                                     // 0x0042e3b0
-extern void EVENT_InstanceSetClip(Instance* instance, int beg, int end);                             // 0x0042e520
 extern bool EVENT_RemoveInstanceFromBSP(Instance* instance, int flag);                               // 0x0042ef30
 
 extern void FONT_DebugPrint(const char* fmt, ...);                                                   // 0x00432510
@@ -276,7 +259,7 @@ inline SoundStreamHolder* GetSoundStreamHolders()
 
 inline int& GetCurrentPlayerObjectID()
 {
-    return *reinterpret_cast<int*>(&gameTrackerX.pad430[4]);
+    return gameTrackerX.currentPlayerObjectID;
 }
 
 inline cdc::Matrix* GetMatrixFromPool(cdc::Matrix* poolBase, int segIndex)

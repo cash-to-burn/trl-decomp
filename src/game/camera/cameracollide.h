@@ -106,11 +106,15 @@ struct TerrainGroup {
     /* 0x024 */ uint8_t pad024[0x10];
     /* 0x034 */ Level* level;
     /* 0x038 */ Mesh* mesh;
-    /* 0x03c */ uint8_t pad03c[0x74];
+    /* 0x03c */ float textureMorphValue;
+    /* 0x040 */ float textureMorphStep;
+    /* 0x044 */ uint8_t pad044[0x6c];
 };
 static_assert(offsetof(TerrainGroup, flags) == 0x20, "TerrainGroup::flags offset mismatch");
 static_assert(offsetof(TerrainGroup, level) == 0x34, "TerrainGroup::level offset mismatch");
 static_assert(offsetof(TerrainGroup, mesh) == 0x38, "TerrainGroup::mesh offset mismatch");
+static_assert(offsetof(TerrainGroup, textureMorphValue) == 0x3c, "TerrainGroup::textureMorphValue offset mismatch");
+static_assert(offsetof(TerrainGroup, textureMorphStep) == 0x40, "TerrainGroup::textureMorphStep offset mismatch");
 static_assert(sizeof(TerrainGroup) == 0xb0, "TerrainGroup size mismatch");
 
 // Size: 0x60 (96 bytes, TI: 0x71df)
