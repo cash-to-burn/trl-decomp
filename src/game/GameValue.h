@@ -320,6 +320,84 @@ enum GameTextIDType {
     kGameTextIDCount = 11
 };
 
+// GameValue table entry (8 bytes per entry at 0x00f14710)
+struct GameValueEntry {
+    float value;
+    void (*setter)(float);
+};
+static_assert(sizeof(GameValueEntry) == 0x08, "GameValueEntry size mismatch");
+
+// PlayerObjects costume lookup table referenced via GlobalInfo::playerObjects
+// Retail SetCostumeValueFromChapter & GVApplyPlayerCostume read int16_t object IDs at +0x02..+0x46.
+struct PlayerObjects {
+    uint16_t numPlayerObjects;     // 0x00
+    int16_t playerObjectList[35];  // 0x02..0x46
+};
+static_assert(sizeof(PlayerObjects) == 0x48, "PlayerObjects size mismatch");
+
+// 0x004dee60 (PDB: 0x004702f0 / ?GVApplyNone@@YAXM@Z)
+void GVApplyNone(float value);
+
+// 0x004521b0 (PDB: 0x00453710 / ?GVApplySfxVolume@@YAXM@Z)
+void GVApplySfxVolume(float value);
+
+// 0x004521e0 (PDB: 0x00453740 / ?GVApplyMusicVolume@@YAXM@Z)
+void GVApplyMusicVolume(float value);
+
+// 0x00452210 (PDB: 0x00453770 / ?GVApplyVoiceVolume@@YAXM@Z)
+void GVApplyVoiceVolume(float value);
+
+// 0x00452240 (PDB: 0x004537a0 / ?GVApplyWidescreen@@YAXM@Z)
+void GVApplyWidescreen(float value);
+
+// 0x004522c0 (PDB: 0x00453820 / ?GVApplyControllerConfig@@YAXM@Z)
+void GVApplyControllerConfig(float value);
+
+// 0x00452300 (PDB: 0x00453860 / ?GVApplySubtitle@@YAXM@Z)
+void GVApplySubtitle(float value);
+
+// 0x00452320 (PDB: 0x00453880 / ?GVApplyCameraInvertX@@YAXM@Z)
+void GVApplyCameraInvertX(float value);
+
+// 0x00452360 (PDB: 0x004538c0 / ?GVApplyCameraInvertY@@YAXM@Z)
+void GVApplyCameraInvertY(float value);
+
+// 0x004523a0 (PDB: 0x00453900 / ?GVApplyAimInvertX@@YAXM@Z)
+void GVApplyAimInvertX(float value);
+
+// 0x004523e0 (PDB: 0x00453940 / ?GVApplyAimInvertY@@YAXM@Z)
+void GVApplyAimInvertY(float value);
+
+// 0x00452420 (PDB: 0x00453980 / ?GVApplyLanguage@@YAXM@Z)
+void GVApplyLanguage(float value);
+
+// 0x00452440 (PDB: 0x004539a0 / ?GVApplyMouseSensitivity@@YAXM@Z)
+void GVApplyMouseSensitivity(float value);
+
+// 0x00452470 (PDB: 0x004539d0 / ?GVApplyGamepadInvertX@@YAXM@Z)
+void GVApplyGamepadInvertX(float value);
+
+// 0x004524b0 (PDB: 0x00453a10 / ?GVApplyGamepadInvertY@@YAXM@Z)
+void GVApplyGamepadInvertY(float value);
+
+// 0x004524f0 (PDB: 0x00453a50 / ?GVApplyCombatMode@@YAXM@Z)
+void GVApplyCombatMode(float value);
+
+// 0x00452520 (PDB: 0x00453a80 / ?GVApplyDifficulty@@YAXM@Z)
+void GVApplyDifficulty(float value);
+
+// 0x00452890 (PDB: 0x00453dd0 / ?GVApplyContrast@@YAXM@Z)
+void GVApplyContrast(float value);
+
+// 0x004528b0 (PDB: 0x00453df0 / ?GVApplyBrightness@@YAXM@Z)
+void GVApplyBrightness(float value);
+
+// 0x004528d0 (PDB: 0x00453e10 / ?GVApplyVibration@@YAXM@Z)
+void GVApplyVibration(float value);
+
+// 0x00452d90 (PDB: 0x004542d0 / ?GVApplyPlayerCostume@@YAXM@Z)
+void GVApplyPlayerCostume(float value);
+
 // 0x00452570 (PDB: 0x00453ad0 / ?SetGameValue@@YAXW4GameValueType@@M_N@Z)
 void SetGameValue(GameValueType type, float value, bool callSetter);
 
@@ -329,7 +407,31 @@ float GetGameValue(GameValueType type);
 // 0x004525c0 (PDB: 0x00453b20 / ?SetGameTextID@@YAXW4GameTextIDType@@F@Z)
 void SetGameTextID(GameTextIDType type, short textID);
 
-// 0x00452940 (PDB: 0x00453b40 / ?GetGameTextID@@YAFW4GameTextIDType@@@Z -> wait 0x452940 SetCostumeValueFromChapter!)
+// 0x004525e0 (PDB: 0x00453b40 / ?GetGameTextID@@YAFW4GameTextIDType@@@Z)
+short GetGameTextID(GameTextIDType type);
+
+// 0x004525f0 (PDB: 0x00453b50 / ?StartTimeTrialTimerGameValue@@YAXM@Z)
+void StartTimeTrialTimerGameValue(float value);
+
+// 0x00452620 (PDB: 0x00453b80 / ?SaveOptions@@YAXXZ)
+void SaveOptions();
+
+// 0x00452650 (PDB: 0x00453bb0 / ?RevertOptions@@YAXXZ)
+void RevertOptions();
+
+// 0x004526c0 (PDB: 0x00453c00 / ?HaveOptionsChanged@@YA_NH@Z)
+bool HaveOptionsChanged(int unused);
+
+// 0x00452700 (PDB: 0x00453c40 / ?HasOptionChanged@@YA_NW4GameValueType@@@Z)
+bool HasOptionChanged(GameValueType type);
+
+// 0x00452740 (PDB: 0x00453c80 / ?SetCompletedGameValues@@YAXXZ)
+void SetCompletedGameValues();
+
+// 0x00452830 (PDB: 0x00453d70 / ?UpdateChapterSaveGameValues@@YAXXZ)
+void UpdateChapterSaveGameValues();
+
+// 0x00452940 (PDB: 0x00453e80 / ?SetCostumeValueFromChapter@@YAXH@Z)
 void SetCostumeValueFromChapter(int chapter);
 
 #endif // GAME_GAMEVALUE_H

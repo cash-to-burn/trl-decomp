@@ -201,21 +201,185 @@ static_assert(offsetof(GlobalSaveTracker, playerSaveData) == 0x4fc, "GlobalSaveT
 static_assert(offsetof(GlobalSaveTracker, saveChapter) == 0x540, "GlobalSaveTracker::saveChapter offset mismatch");
 static_assert(offsetof(GlobalSaveTracker, goalpoint) == 0x810, "GlobalSaveTracker::goalpoint offset mismatch");
 
+struct Instance;
+struct Intro;
+struct Level;
+struct SavedBasic;
+struct SavedIntro;
+struct StreamUnit;
+struct evControlSaveDataData;
+
+enum SavedBlockID {
+    kSavedLevel = 1,
+    kSavedIntroSmall = 2,
+    kSavedIntro = 3,
+    kSavedIntroWithIntro = 4,
+    kSavedIntroSpline = 5,
+    kSavedUnused6 = 6
+};
+
+// PDB TI: 0x82c6 / size: 0x10 (16 bytes, followed inline by optional Vector3f pos/rot)
+struct SavedIntroWithIntro {
+    /* 0x000 */ uint16_t savedBasicHeader;
+    /* 0x002 */ uint16_t streamUnitID;
+    /* 0x004 */ int flags;
+    /* 0x008 */ int flags2;
+    /* 0x00c */ unsigned int attachedUniqueID : 15;
+    /* 0x00c */ unsigned int introUniqueID : 15;
+    /* 0x00c */ unsigned int bHasPosition : 1;
+    /* 0x00c */ unsigned int bHasRotation : 1;
+};
+static_assert(sizeof(SavedIntroWithIntro) == 0x10, "SavedIntroWithIntro size mismatch");
+
+// PDB TI: 0x82d1 / size: 0x08 (8 bytes)
+struct SavedIntroSmall {
+    /* 0x000 */ uint16_t savedBasicHeader;
+    /* 0x002 */ uint16_t streamUnitID;
+    /* 0x004 */ int16_t introUniqueID;
+    /* 0x006 */ int16_t pad;
+};
+static_assert(sizeof(SavedIntroSmall) == 0x08, "SavedIntroSmall size mismatch");
+
+// PDB TI: 0x82bf / size: 0x10 (16 bytes)
+struct SavedIntroSpline {
+    /* 0x000 */ uint16_t savedBasicHeader;
+    /* 0x002 */ uint16_t streamUnitID;
+    /* 0x004 */ int16_t introUniqueID;
+    /* 0x006 */ uint16_t splineFlags;
+    /* 0x008 */ uint16_t splineKeyFrame;
+    /* 0x00a */ uint16_t splineClipBeg;
+    /* 0x00c */ uint16_t splineClipEnd;
+    /* 0x00e */ uint16_t pad;
+};
+static_assert(sizeof(SavedIntroSpline) == 0x10, "SavedIntroSpline size mismatch");
+
+// PDB TI: 0x82d5 / size: 0x0c (12 bytes, followed inline by BSP/Wave/VMarker blocks)
+struct SavedLevel {
+    /* 0x000 */ uint16_t savedBasicHeader;
+    /* 0x002 */ uint16_t streamUnitID;
+    /* 0x004 */ float waterZ;
+    /* 0x008 */ int8_t numberBSPTreesSaved;
+    /* 0x009 */ int8_t numberAttackWavesSaved;
+    /* 0x00a */ int8_t numberVMarkerUint32sSaved;
+    /* 0x00b */ int8_t levelCount;
+};
+static_assert(sizeof(SavedLevel) == 0x0c, "SavedLevel size mismatch");
+
+// PDB TI: 0x82e6 / size: 0x18000 (98304 bytes)
+struct SaveInfo {
+    static constexpr int kEventVarCount = 2800;
+    static constexpr int kDeadBitBytes = 1148;
+    static constexpr int kInfoStartSize = 0x147a8;
+    static constexpr uint32_t kMagicNumber = 0xdeadbeefu;
+
+    /* 0x00000 */ GlobalSaveTracker globalSave;
+    /* 0x00818 */ uint32_t eventVars[kEventVarCount];
+    /* 0x033d8 */ uint8_t deadBits[kDeadBitBytes];
+    /* 0x03854 */ uint8_t InfoStart[kInfoStartSize];
+    /* 0x17ffc */ uint32_t magicNumber;
+};
+static_assert(sizeof(SaveInfo) == 0x18000, "SaveInfo size mismatch");
+static_assert(offsetof(SaveInfo, eventVars) == 0x0818, "SaveInfo::eventVars offset mismatch");
+static_assert(offsetof(SaveInfo, deadBits) == 0x33d8, "SaveInfo::deadBits offset mismatch");
+static_assert(offsetof(SaveInfo, InfoStart) == 0x3854, "SaveInfo::InfoStart offset mismatch");
+static_assert(offsetof(SaveInfo, magicNumber) == 0x17ffc, "SaveInfo::magicNumber offset mismatch");
+
+// PDB TI: 0x8196 / size: 0x10 (16 bytes)
+struct SavedInfoTracker {
+    /* 0x000 */ SaveInfo* currentSaveInfo;
+    /* 0x004 */ SaveInfo* savedSaveInfo;
+    /* 0x008 */ void* EndOfMemory;
+    /* 0x00c */ void* InfoEnd;
+};
+static_assert(sizeof(SavedInfoTracker) == 0x10, "SavedInfoTracker size mismatch");
+
 extern GlobalSaveTracker* GlobalSave;  // 0x0113f794 (PDB: 0x011425f4)
 extern GlobalSaveTracker* GlobalSaved; // 0x0113f798 (PDB: 0x011425f8)
 
-// SaveInfo functions (retail 0x005bd990..0x005c0e60)
+// SaveInfo functions (retail 0x005bd980..0x005c0940)
+// 0x005bd980 (PDB: 0x005c00f0 / ?SAVE_GetBuffer@@YAPAEXZ)
+uint8_t* SAVE_GetBuffer();
+
 // 0x005bd990 (PDB: 0x005c0100 / ?SAVE_GetCurrentChapter@@YAHXZ)
 int SAVE_GetCurrentChapter();
 
-// 0x005bd9b0..0x005be570? Retail 0x005becf0 (SAVE_ClearChapterForReplay / SAVE_ClearMemory)
-void SAVE_ClearMemory(int chapter, bool save);
+// 0x005bd9b0 (PDB: 0x005c0120 / ?SAVE_ClearMemory@@YAX_N@Z)
+void SAVE_ClearMemory(bool setDefaultValues);
+
+// 0x005bdd10 (PDB: 0x005c0480 / ?SAVE_Init@@YAXXZ)
+void SAVE_Init();
+
+// 0x005bdd90 (PDB: 0x005c0500 / ?SAVE_UpdateSavedIntro@@YAPAUSavedIntro@@PAUInstance@@PAULevel@@PAU1@PAUevControlSaveDataData@@@Z)
+SavedIntro* SAVE_UpdateSavedIntro(Instance* instance, Level* level, SavedIntro* savedIntro, evControlSaveDataData* extraData);
+
+// 0x005bde90 (PDB: 0x005c0600 / ?SAVE_UpdateSavedIntroWithIntro@@YAPAUSavedIntroWithIntro@@PAUInstance@@PAULevel@@PAU1@PAUevControlSaveDataData@@@Z)
+SavedIntroWithIntro* SAVE_UpdateSavedIntroWithIntro(Instance* instance, Level* level, SavedIntroWithIntro* savedIntro, evControlSaveDataData* extraData);
+
+// 0x005bdfb0 (PDB: 0x005c0720 / ?SAVE_BufferIntro@@YAXPAUSavedBasic@@@Z)
+void SAVE_BufferIntro(SavedBasic* saved);
+
+// 0x005be060 (PDB: 0x005c07d0 / ?SAVE_IntroduceBufferIntros@@YAXXZ)
+void SAVE_IntroduceBufferIntros();
+
+// 0x005be100 (PDB: 0x005c0870 / ?SAVE_IntroForStreamID@@YAXPAUStreamUnit@@@Z)
+void SAVE_IntroForStreamID(StreamUnit* streamUnit);
+
+// 0x005be160 (PDB: 0x005c08d0 / ?SAVE_HasSavedIntro@@YAPAUSavedIntro@@H@Z)
+SavedIntro* SAVE_HasSavedIntro(int uniqueID);
+
+// 0x005be1d0 (PDB: 0x005c0940 / ?SAVE_HasSavedLevel@@YAPAUSavedLevel@@H@Z)
+SavedLevel* SAVE_HasSavedLevel(int streamUnitID);
+
+// 0x005be210 (PDB: 0x005c0980 / ?SAVE_DeleteBlock@@YAXPAUSavedBasic@@@Z)
+void SAVE_DeleteBlock(SavedBasic* saved);
+
+// 0x005be280 (PDB: 0x005c09f0 / ?SAVE_DeleteInstance@@YAXPAUInstance@@@Z)
+void SAVE_DeleteInstance(Instance* instance);
+
+// 0x005be320 (PDB: 0x005c0a90 / ?SAVE_SetDeadDeadBit@@YAXH_N@Z)
+void SAVE_SetDeadDeadBit(int uniqueID, bool set);
+
+// 0x005be380 (PDB: 0x005c0af0 / ?SAVE_IsUniqueIDDeadDead@@YAHH@Z)
+int SAVE_IsUniqueIDDeadDead(int uniqueID);
+
+// 0x005be3d0 (PDB: 0x005c0b40 / ?SAVE_IsIntroDeadDead@@YAHPAUIntro@@@Z)
+int SAVE_IsIntroDeadDead(Intro* intro);
+
+// 0x005be420 (PDB: 0x005c0b90 / ?SAVE_DoInstanceDeadDead@@YAXPAUInstance@@@Z)
+void SAVE_DoInstanceDeadDead(Instance* instance);
+
+// 0x005be470 (PDB: 0x005c0be0 / ?SAVE_MarkDeadDead@@YAXPAUInstance@@@Z)
+void SAVE_MarkDeadDead(Instance* instance);
+
+// 0x005be480 (PDB: 0x005c0bf0 / ?SAVE_UndestroyInstance@@YAXPAUInstance@@@Z)
+void SAVE_UndestroyInstance(Instance* instance);
+
+// 0x005be4d0 (PDB: 0x005c0c40 / ?SAVE_GetSavedSmallIntro@@YAPAUSavedIntroSmall@@PAUInstance@@@Z)
+SavedIntroSmall* SAVE_GetSavedSmallIntro(Instance* instance);
+
+// 0x005be520 (PDB: 0x005c0c90 / ?SAVE_GetIntroSpline@@YAPAUSavedIntroSpline@@PAUInstance@@@Z)
+SavedIntroSpline* SAVE_GetIntroSpline(Instance* instance);
 
 // 0x005be570 (PDB: 0x005c0ce0 / ?SAVE_SetLevelStartPlayTime@@YAXH_K@Z)
 void SAVE_SetLevelStartPlayTime(int chapter, uint64_t playTime);
 
+// 0x005be5d0 (PDB: 0x005c0d40 / ?SAVE_UpdatePlayTime@@YAXXZ)
+void SAVE_UpdatePlayTime();
+
 // 0x005be6f0 (PDB: 0x005c0e60 / ?SAVE_SaveCheckpointReplayGameRewards@@YAXXZ)
 void SAVE_SaveCheckpointReplayGameRewards();
+
+// 0x0046db80 (PDB: 0x004702f0 / ?SAVE_DebugSaveGame@@YAXXZ)
+void SAVE_DebugSaveGame();
+
+// 0x005be790 (PDB: 0x005c0f00 / ?SAVE_LoadSaveGame@@YAXXZ)
+void SAVE_LoadSaveGame();
+
+// 0x005be7a0 (PDB: 0x005c0f10 / ?SAVE_SizeOfFreeSpace@@YAHXZ)
+int SAVE_SizeOfFreeSpace();
+
+// 0x005be7b0 (PDB: 0x005c0f20 / ?SAVE_StartTimeTrial@@YAXXZ)
+void SAVE_StartTimeTrial();
 
 // 0x005be7f0 (PDB: 0x005c0f70 / ?SAVE_SetCurrentChapterPercentComplete@@YAXI_N@Z)
 void SAVE_SetCurrentChapterPercentComplete(unsigned int percent, bool updateSaved);
@@ -235,6 +399,9 @@ bool SAVE_WereAllTimeTrialsCompleted();
 // 0x005be970 (PDB: 0x005c10f0 / ?SAVE_WasChapterCompletedOnHard@@YA_NH@Z)
 bool SAVE_WasChapterCompletedOnHard(int chapter);
 
+// 0x005be9d0 (PDB: 0x005c1150 / ?SAVE_WasGameCompleted@@YA_NH@Z)
+bool SAVE_WasGameCompleted(int unused);
+
 // 0x005be9e0 (PDB: 0x005c1160 / ?SAVE_WasMansionPuzzleCompleted@@YA_NXZ)
 bool SAVE_WasMansionPuzzleCompleted();
 
@@ -244,13 +411,70 @@ bool SAVE_RememberPickedUpReward(int uniqueID);
 // 0x005bea50 (PDB: 0x005c11d0 / ?SAVE_RekillPickedUpRewards@@YAXXZ)
 void SAVE_RekillPickedUpRewards();
 
-// 0x005bedb0 (PDB: 0x005c1530 / ?SAVE_GetSaveFlow@@YAPAUSaveGameFlow@@H@Z)
+// 0x005beb00 (PDB: 0x005c1280 / ?SAVE_ClearInstancesAndUnits@@YAXHPAPBD@Z)
+void SAVE_ClearInstancesAndUnits(int numPrefixes, const char** unitPrefixes);
+
+// 0x005becf0 (PDB: 0x005c1470 / ?SAVE_ClearChapterForReplay@@YAXH_N@Z)
+void SAVE_ClearChapterForReplay(int chapter, bool save);
+
+// 0x005bedb0 (PDB: 0x005c1530 / ?SAVE_GetSaveFlow@@YAAAUSaveGameFlow@@H@Z)
 SaveGameFlow* SAVE_GetSaveFlow(int chapter);
 
-// 0x005bfb20 (PDB: 0x005c2b90? Update / Clear)
+// 0x005bee20 (PDB: 0x005c15a0 / ?SAVE_PurgeAMemoryBlock@@YAHXZ)
+int SAVE_PurgeAMemoryBlock();
+
+// 0x005bee90 (PDB: 0x005c1610 / ?SAVE_SaveableInstance@@YAHPAUInstance@@@Z)
+int SAVE_SaveableInstance(Instance* instance);
+
+// 0x005bef60 (PDB: 0x005c16e0 / ?SAVE_UpdateLevelWithSave@@YAXPAUStreamUnit@@@Z)
+void SAVE_UpdateLevelWithSave(StreamUnit* streamUnit);
+
+// 0x005bf0f0 (PDB: 0x005c1870 / ?SAVE_UpdateGlobalSaveTracker@@YAXXZ)
+void SAVE_UpdateGlobalSaveTracker();
+
+// 0x005bf400 (PDB: 0x005c1b80 / ?SAVE_RestoreFlowInfo@@YAXXZ)
+void SAVE_RestoreFlowInfo();
+
+// 0x005bf4c0 (PDB: 0x005c1c40 / ?SAVE_RestoreGlobalSaveTracker@@YAX_N@Z)
+void SAVE_RestoreGlobalSaveTracker(bool restoreReplayState);
+
+// 0x005bf870 (PDB: 0x005c1ff0 / ?SAVE_RestoreGame@@YA_N_N@Z)
+bool SAVE_RestoreGame(bool restoreReplayState);
+
+// 0x005bf990 (PDB: 0x005c2110 / ?AdvanceDialogue@@YAXH@Z)
+void AdvanceDialogue(int numToRemove);
+
+// 0x005bf950? Retail 0x005bfa50 (PDB: 0x005c21d0 / ?SAVE_RememberDialogue@@YAXPBD@Z)
+void SAVE_RememberDialogue(const char* text);
+
+// 0x005bfb20 (PDB: 0x005c22a0 / ?SAVE_ForgetDialogues@@YAXXZ)
+void SAVE_ForgetDialogues();
+
+// 0x005bfc60 (PDB: 0x005c23e0 / ?SAVE_GetDialogueText@@YAPBDH@Z)
+const char* SAVE_GetDialogueText(int index);
+
+// 0x005bfca0 (PDB: 0x005c2420 / ?SAVE_GetDialogueCount@@YAHXZ)
+int SAVE_GetDialogueCount();
+
+// 0x005bfcd0 (PDB: 0x005c2450 / ?SAVE_GetSavedBlock@@YAPAUSavedBasic@@HH@Z)
+SavedBasic* SAVE_GetSavedBlock(int savedID, int sizeBytes);
+
+// 0x005bfd80 (PDB: 0x005c2500 / ?SAVE_CreatedSavedLevel@@YAPAUSavedLevel@@HPAULevel@@@Z)
+SavedLevel* SAVE_CreatedSavedLevel(int streamUnitID, Level* level);
+
+// 0x005c03a0 (PDB: 0x005c2b30 / ?SAVE_Instance@@YAXPAUInstance@@PAULevel@@@Z)
+void SAVE_Instance(Instance* instance, Level* level);
+
+// 0x005c05f0 (PDB: 0x005c2d80 / ?SAVE_SaveEverythingInMemory@@YAXXZ)
 void SAVE_SaveEverythingInMemory();
 
-// 0x005c0720 (PDB: 0x005c22c0? SAVE_RestoreChapter?)
-void SAVE_ClearInstancesAndUnits();
+// 0x005c0660 (PDB: 0x005c2df0 / ?SAVE_SaveGame@@YAX_N@Z)
+void SAVE_SaveGame(bool autosave);
+
+// 0x005c0720 (PDB: 0x005c2eb0 / ?SAVE_UpdateChapterCompleted@@YAXXZ)
+void SAVE_UpdateChapterCompleted();
+
+// 0x005c08e0 (PDB: 0x005c3070 / ?SAVE_UpdateGameCompleted@@YAXXZ)
+void SAVE_UpdateGameCompleted();
 
 #endif // GAME_SAVE_SAVEINFO_H

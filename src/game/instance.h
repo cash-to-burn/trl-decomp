@@ -199,8 +199,8 @@ static_assert(sizeof(Intro) == 0x70, "Intro size mismatch");
 
 // 0x82b7 in PDB / size: 0x4 (4 bytes)
 struct SavedBasic {
-    unsigned short savedID : 10;
-    unsigned short shiftedSaveSize : 6;
+    unsigned short savedID : 4;
+    unsigned short shiftedSaveSize : 12;
     unsigned short streamUnitID;
 };
 static_assert(sizeof(SavedBasic) == 0x4, "SavedBasic size mismatch");
@@ -208,12 +208,9 @@ static_assert(sizeof(SavedBasic) == 0x4, "SavedBasic size mismatch");
 // 0x82bb in PDB / size: 0x2c (44 bytes)
 struct SavedIntro : public SavedBasic {
     unsigned short objectID;                // 0x04
-    unsigned char birthUnitID;              // 0x06
-    unsigned char pad007;                   // 0x07
-    unsigned char attachedUniqueID;         // 0x08
-    unsigned char pad009;                   // 0x09
-    unsigned char introUniqueID;            // 0x0a
-    unsigned char pad00b;                   // 0x0b
+    uint16_t birthUnitID;                   // 0x06
+    uint16_t attachedUniqueID;              // 0x08
+    uint16_t introUniqueID;                 // 0x0a
     int flags;                              // 0x0c
     int flags2;                             // 0x10
     Vector3f position;                      // 0x14

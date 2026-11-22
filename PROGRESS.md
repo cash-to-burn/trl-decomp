@@ -1377,6 +1377,16 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-verified structs `_ControllerRecord` (`0x14`), `_RecordedDemo` (`0x40`), `PEDIRECTORYENTRY` (`0x08`), `PEHEADER` (`0xc8`), `PESECTIONHEADER` (`0x28`), `PEHANDLE` (`0x10`), `PERELOCHEADER` (`0x08`), `PEIMPORTDESCRIPTOR` (`0x14`), `PEEXPORTDIRECTORY` (`0x28`), `VMObject` (`0x70`), `SFXMkr` (`0x104`), `RelocBGInstance` (`0xf0`), and `ComponentLoadData` (`0x114`), reusing existing `Spline`/`RSpline`/`MultiSpline`, `TerrainGroup`, `MarkUp`/`PolyLine`, `StreamUnitPortal`, `Terrain`, `Intro`, and `Camera`.
   - Decoded Hermite & cubic-Bezier (`flags & 8`) polynomial evaluation/derivatives and Newton-Raphson `FindTargetLocal` (16-iter clamp `[-10, 10]`, `0.001f` orthogonal exit, `1000.0f` global fallback) in `Spline.obj`, PE relocation blocks (`ABSOLUTE`, `LOW`, `HIGHLOW`, `HIGHADJ`, `MIPS_JMPADDR`) and `"EventMain"`/`"EventRelocate"`/`"CallTrigger"`/`"IsTriggerActive"` exports in `reloc.obj`, `AttackWaveList` half-word-aligned `AttackWaveRuntime*` table offset and `SavedCinematic[3]` relocation in `RelocateWorld.obj`, and `"comp_entry1"`/`"comp_exit1"` portal rewiring + `"vehone17"`/`"vehoneend1"`/`"vtrainstart1"`/`"vtrainend1"` terrain-group masking in `ComponentStream.obj`.
 
+#### Priority 4, Batch 3 (`GameValue`, `SaveInfo` — `15,573 B`, 106 procs — **Tier A 100% Complete**)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `GameValue.obj` (`GVApply*` x20, `SetGameValue`, `GetGameValue`, `SetGameTextID`, `GetGameTextID`, `StartTimeTrialTimerGameValue`, `SaveOptions`, `RevertOptions`, `HaveOptionsChanged`, `HasOptionChanged`, `SetCompletedGameValues`, `UpdateChapterSaveGameValues`, `SetCostumeValueFromChapter`, `GVApplyPlayerCostume`, 9 ICF `GVApplyNone` aliases) | `0x004521b0..0x0045307f` / `0x00453710..0x0045464c` (`GVApplyNone` ICF at `0x004dee60`) | [x] Done | `GameValue.h/.cpp` |
+| `SaveInfo.obj` (`SaveDataWorkSpace::GetStorage`, `SAVE_GetBuffer`, `SAVE_GetCurrentChapter`, `SAVE_ClearMemory`, `SAVE_Init`, `SAVE_UpdateSavedIntro`, `SAVE_UpdateSavedIntroWithIntro`, `SAVE_BufferIntro`, `SAVE_IntroduceBufferIntros`, `SAVE_IntroForStreamID`, `SAVE_HasSavedIntro`, `SAVE_HasSavedLevel`, `SAVE_DeleteBlock`, `SAVE_DeleteInstance`, `SAVE_SetDeadDeadBit`, `SAVE_IsUniqueIDDeadDead`, `SAVE_IsIntroDeadDead`, `SAVE_DoInstanceDeadDead`, `SAVE_MarkDeadDead`, `SAVE_UndestroyInstance`, `SAVE_GetSavedSmallIntro`, `SAVE_GetIntroSpline`, `SAVE_SetLevelStartPlayTime`, `SAVE_UpdatePlayTime`, `SAVE_SaveCheckpointReplayGameRewards`, `SAVE_DebugSaveGame`, `SAVE_LoadSaveGame`, `SAVE_SizeOfFreeSpace`, `SAVE_StartTimeTrial`, `SAVE_SetCurrentChapterPercentComplete`, `SAVE_IsCurrentChapterCompleted`, `SAVE_WasChapterCompleted`, `SAVE_WasChapterTimeTrialCompleted`, `SAVE_WereAllTimeTrialsCompleted`, `SAVE_WasChapterCompletedOnHard`, `SAVE_WasGameCompleted`, `SAVE_WasMansionPuzzleCompleted`, `SAVE_RememberPickedUpReward`, `SAVE_RekillPickedUpRewards`, `SAVE_ClearInstancesAndUnits`, `SAVE_ClearChapterForReplay`, `SAVE_GetSaveFlow`, `SAVE_PurgeAMemoryBlock`, `SAVE_SaveableInstance`, `SAVE_UpdateLevelWithSave`, `SAVE_UpdateGlobalSaveTracker`, `SAVE_RestoreFlowInfo`, `SAVE_RestoreGlobalSaveTracker`, `SAVE_RestoreGame`, `AdvanceDialogue`, `SAVE_RememberDialogue`, `SAVE_ForgetDialogues`, `SAVE_GetDialogueText`, `SAVE_GetDialogueCount`, `SAVE_GetSavedBlock`, `SAVE_CreatedSavedLevel`, `SAVE_Instance`, `SAVE_SaveEverythingInMemory`, `SAVE_SaveGame`, `SAVE_UpdateChapterCompleted`, `SAVE_UpdateGameCompleted`) | `0x005bd940..0x005c0942` / `0x005c00b0..0x005c30d2` | [x] Done | `Save/SaveInfo.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Verified exact retail shifts: `-0x1560` (`GameValue.obj`), `-0x2770` (`SaveInfo.obj`), and ICF aliases (`GVApplyNone` at `0x004dee60`, `SAVE_DebugSaveGame` at `0x0046db80`).
+  - Extracted the full 295-entry `GameValueTable` (`0x00f14710`) defaults and setter callbacks, verified `PlayerObjects` (`0x48` B) uses 16-bit costume object IDs across slots `+0x02..+0x46` (`SetCostumeValueFromChapter` + `GVApplyPlayerCostume` cases `100..134`), and confirmed float-sign inversion rules (`invertCameraX`/`AimX` `< 0.0f`, `invertCameraY`/`AimY` `> 0.0f`) and `RevertOptions` pre-assignment before `GVApplyVibration`.
+  - Added `static_assert`-verified `SaveInfo` (`0x18000` B), `SavedInfoTracker` (`0x10` B), `SavedIntroWithIntro` (`0x10` B), `SavedIntroSmall` (`0x08` B), `SavedIntroSpline` (`0x10` B), and `SavedLevel` (`0x0c` B); fixed `SavedBasic` (`savedID:4; shiftedSaveSize:12;`) and `SavedIntro` 16-bit aligned IDs in `instance.h`; fixed `TimeTrial_Restart` in `TimeTrial.cpp` to call `SAVE_ClearChapterForReplay(chapter, false)` matching retail `0x0046e155`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1389,7 +1399,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 33 | 177,728 B | 1 (`Instance.obj`) | **197,100 B** |
+| **4** | Events, Scripting & DTP Data | 31 | 162,155 B | 1 (`Instance.obj`) | **181,527 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1454,8 +1464,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`197,100 B` remaining combined — 33 TODO + 1 partial; 11 Batch 1–2 modules completed)
-- **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`15,573 B` remaining — Batch 1–3)**:
+#### Priority 4: Events, Scripting & DTP Data (`181,527 B` remaining combined — 31 TODO + 1 partial; 13 Batch 1–3 modules completed)
+- **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
     2. ~~`game/resolve/GenericSection.obj` (`91 B`, 8 procs)~~ `[DONE — Batch 1]`
@@ -1470,8 +1480,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     10. ~~`game/Stream/ComponentStream.obj` (`3,014 B`, 7 procs)~~ `[DONE — Batch 2]`
     11. ~~`game/Spline.obj` (`5,428 B`, 24 procs)~~ `[DONE — Batch 2]`
   - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
-    12. `game/GameValue.obj` (`3,638 B`, 42 procs — `src/game/GameValue.h` exists)
-    13. `game/Save/SaveInfo.obj` (`11,935 B`, 64 procs — `src/game/Save/SaveInfo.h` exists)
+    12. ~~`game/GameValue.obj` (`3,638 B`, 42 procs)~~ `[DONE — Batch 3]`
+    13. ~~`game/Save/SaveInfo.obj` (`11,935 B`, 64 procs)~~ `[DONE — Batch 3]`
 - **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`84,376 B` combined — Batch 4–7)**:
   - **Batch 4 (Generic & Base Objects — `11,421 B`)**:
     14. `game/Generic.obj` (`1,514 B`, 6 procs)

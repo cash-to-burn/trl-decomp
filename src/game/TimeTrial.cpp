@@ -62,7 +62,7 @@ void TimeTrial_OKDialog(void* /*param*/) {
     host->vtbl->Reset(host);
 
     GAMELOOP_ResetGameStates();
-    SAVE_ClearMemory(chapter, false);
+    SAVE_ClearChapterForReplay(chapter, false);
     g_gameTracker.gameMode = 0;
 
     MenuCommandFn loadCmd = GetMenuCommand(0x11);
