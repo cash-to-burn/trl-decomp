@@ -4,6 +4,7 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include "game/Objects/rigidbodyutil.h"
 #include "game/anim/anim.h"
 #include "game/camera/cameracollide.h"
 #include "game/g2/quatg2.h"
@@ -33,7 +34,6 @@ extern PhysicsSoundSystem gPhysicsSoundSystem; // 0x0114d1a4
 extern InstanceList gInstanceList;              // 0x010c59e0
 extern Instance* INSTANCE_GetFromBaseInstance(BaseInstance* base); // 0x004560a0 (PDB: 0x00457720)
 extern void* EVENT_AllocateMonsterHitData(Instance* attacker, Instance* victim, int damage);
-extern void RBUTIL_MarkerPos2World(BaseInstance* inst, HMarker* marker, cdc::Vector3* out);
 
 // Globals defined in MultibodyClient.obj
 MultibodySystem* gMultibodySystem = nullptr;            // 0x01116f50 (PDB: 0x0111a100)

@@ -1449,6 +1449,18 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-checked `AnimatedSimpleProp` (`0x0e`), `AnimatedSimpleData` (`0x90`), `_AnimatedSimpleSaveData` (`0x0c`), `Dialogue::DialogueProp` (`0x18`), `DrawGroupSetProp` (`0x04`), `DrawGroupControllerProp` (`0x08`), `DrawgroupIntroProp` (`0x04`), `AnimatedProp` (`0x3c`), `AnimatedData` (`0xa0`), `_AnimatedSaveData` (`0x18`), `AnimatedIntroData` (`0x20`), `DoorPlayerAnims` (`0x08`), `DoorPlayerProp` (`0x40`), `DoorPlayerData` (`0x6c`), `DoorPlayerIntroData` (`0x1c`), `DoorPlayerSaveData` (`0x04`), `evObjectDoorData` (`0x10`), `PulleyProp` (`0x1c`), `PulleyData` (`0x70`), `PulleyIntroData` (`0x48`), and enums `eDoorPlayerState`, `PulleyFlags`.
   - Wired `animated.h`, `animatedsimple.h`, `doorplayer.h`, and `pulley.h` into `objects.cpp` and `collectibles.cpp` (replacing manual `extern` blocks) and verified zero-warning MinGW single-TU builds plus full `trl_decomp_core` and `trl_hook_dll` CMake builds.
 
+#### Priority 4, Batch 10 (`rigidBodyUtil.obj`, `rigidbodysimple.obj`, `rigidbodycompound.obj` — `20,552 B`, `52` procs)
+
+| Module | Source / Header | Code Size | Procs | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `game/Objects/rigidBodyUtil.obj` | `src/game/Objects/rigidbodyutil.{h,cpp}` | `3,540 B` | 22 | DONE |
+| `game/Objects/rigidbodysimple.obj` | `src/game/Objects/rigidbodysimple.{h,cpp}` | `2,338 B` | 4 | DONE |
+| `game/Objects/rigidbodycompound.obj` | `src/game/Objects/rigidbodycompound.{h,cpp}` | `14,674 B` | 26 | DONE |
+
+- **Structs, Enums & Globals Added/Verified**:
+  - Added `static_assert`-checked `evHideAtomData` (`0x08`), `evSetAtomStateData` (`0x08`), `evGetAtomDataData` (`0x0c`), `GetManualKnockbackData` (`0x14`), `RigidBodySimpleProp` (`0x10`), `RigidBodySimpleData` (`0x80`), `evRigidBodyJointData` (`0x10`), `RigidBodyCompoundJoint` (`0x68`), `RBCompoundSoundHookProp` (`0x04`), `RigidBodyCompoundProp` (`0x2c`), `SplineJointData` (`0x14`), `RbCompoundJointClientData` (`0x08`), `RigidBodyCompoundData` (`0x3f0`), `AtomSaveData` (`0x20`), `JointSaveData` (`0x48`), `RigidBodySaveData` (`0x40`), and enums `RigidBodyCompoundJointType`, `RigidBodyCompoundFlags`, `SplineJointStatus`, `SplineJointPlayback`, `SplineJointState`, `JointSaveFlags`, `RigidBodyCompoundJoint::RigidBodyCompoundJointFlags`.
+  - Wired `rigidbodyutil.h`, `rigidbodysimple.h`, and `rigidbodycompound.h` into `rigidbodybreakable.cpp`, `objects.cpp`, `MultibodyClient.cpp`, and `collide.cpp` (replacing manual `extern` declarations) and verified zero-warning MinGW single-TU builds plus full `trl_decomp_core` and `trl_hook_dll` CMake builds.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1461,7 +1473,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 20 | 84,008 B | 0 | **84,008 B** |
+| **4** | Events, Scripting & DTP Data | 13 | 52,043 B | 0 | **52,043 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1526,7 +1538,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`72,595 B` remaining combined — 16 TODO; 29 Batch 1–9 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`52,043 B` remaining combined — 13 TODO; 32 Batch 1–10 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1557,7 +1569,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     20. ~~`game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)~~ `[DONE — Batch 6]`
   - **Batch 7 (Event System — `26,741 B`)**:
     21. ~~`game/event.obj` (`26,741 B`, 272 procs)~~ `[DONE — Batch 7]`
-- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`20,552 B` remaining — Batch 8–10)**:
+- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`0 B` remaining — 100% COMPLETE, Batch 8–10)**:
   - **Batch 8 (BG, Interacts, Switches & Modifiable — `13,140 B` — COMPLETE)**:
     22. ~~`game/bgobject.obj` (`1,515 B`, 6 procs)~~ `[DONE — Batch 8]`
     23. ~~`game/Objects/interacts.obj` (`2,271 B`, 8 procs)~~ `[DONE — Batch 8]`
@@ -1568,11 +1580,11 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     27. ~~`game/Objects/animated.obj` (`5,855 B`, 6 procs)~~ `[DONE — Batch 9]`
     28. ~~`game/Objects/doorplayer.obj` (`2,240 B`, 8 procs)~~ `[DONE — Batch 9]`
     29. ~~`game/Objects/pulley.obj` (`1,790 B`, 10 procs)~~ `[DONE — Batch 9]`
-  - **Batch 10 (Rigid-Body Util, Simple & Compound — `20,552 B`)**:
-    30. `game/Objects/rigidBodyUtil.obj` (`3,540 B`, 22 procs)
-    31. `game/Objects/rigidbodysimple.obj` (`2,338 B`, 4 procs)
-    32. `game/Objects/rigidbodycompound.obj` (`14,674 B`, 26 procs)
-- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`52,038 B` — Batch 11–13)**:
+  - **Batch 10 (Rigid-Body Util, Simple & Compound — `20,552 B` — COMPLETE)**:
+    30. ~~`game/Objects/rigidBodyUtil.obj`~~ (`3,540 B`, 22 procs) [DONE — Batch 10]
+    31. ~~`game/Objects/rigidbodysimple.obj`~~ (`2,338 B`, 4 procs) [DONE — Batch 10]
+    32. ~~`game/Objects/rigidbodycompound.obj`~~ (`14,674 B`, 26 procs) [DONE — Batch 10]
+- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`52,043 B` — Batch 11–13)**:
   - **Batch 11 (`cdcCine` Core & Spline — `15,470 B`)**:
     33. `cdc/runtime/cdcCine/CineCommand.obj` (`247 B`, 7 procs)
     34. `cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`, 3 procs)

@@ -5,6 +5,8 @@
 #include "game/Multibody/src/Joint.h"
 #include "game/Multibody/src/MassProperties.h"
 #include "game/Multibody/src/MultibodyTypes.h"
+#include "game/Objects/rigidbodycompound.h"
+#include "game/Objects/rigidbodyutil.h"
 #include "game/Physics/MultibodyClient.h"
 #include "game/Save/SaveDataWorkSpace.h"
 #include "game/anim/anim.h"
@@ -18,10 +20,6 @@
 #include <cstring>
 
 struct AnimProcessor;
-struct evGetAtomDataData;
-struct evHideAtomData;
-struct evSetAtomStateData;
-struct GetManualKnockbackData;
 
 struct CSenseManager {
     // 0x0059d520 (PDB: 0x0059edb0 / ?SetTargetStatus@CSenseManager@@QAEX_NPAUBaseInstance@@H@Z)
@@ -88,50 +86,6 @@ extern void OBJ_InitRADData(Instance* instance);
 extern void OBJ_DisplayRADData(Instance* instance);
 // 0x00532ad0 (PDB: 0x00534780 / ?ObjectQuery@@YAIPAUInstance@@I@Z)
 extern unsigned int ObjectQuery(Instance* instance, unsigned int query);
-
-// 0x00537830 (PDB: 0x00539550 / ?RIGIDBODY_HideAtoms@@YAXPAUInstance@@PBUevHideAtomData@@PAPAUBaseInstance@@H@Z)
-extern void RIGIDBODY_HideAtoms(Instance* instance, const evHideAtomData* hideData, BaseInstance** atoms, int numAtoms);
-
-// RigidBodyUtil helpers (rigidBodyUtil.obj)
-// 0x0053b4c0 (PDB: 0x0053d2b0 / ?RBUTIL_CreateRigidBodies@@YAXAAVAtomGroup@@ABVVector3@cdc@@_NPBUAtomProp@@I@Z)
-extern void RBUTIL_CreateRigidBodies(
-    AtomGroup& atomGroup,
-    const cdc::Vector3& comOffset,
-    bool terrainOnly,
-    const AtomProp* atomProps,
-    unsigned int initialState);
-// 0x0053b620 (PDB: 0x0053d410 / ?RBUTIL_DetachAll@@YAXAAVAtomGroup@@PBUAtomProp@@@Z)
-extern void RBUTIL_DetachAll(AtomGroup& atomGroup, const AtomProp* atomProps);
-// 0x0053b660 (PDB: 0x0053d450 / ?RBUTIL_HandleWakeup@@YAXPAUMessage@@AAVAtomGroup@@@Z)
-extern void RBUTIL_HandleWakeup(Message* msg, AtomGroup& atomGroup);
-// 0x0053b700 (PDB: 0x0053d4f0 / ?RBUTIL_HandleDestroyAtom@@YAXPAUMessage@@AAVAtomGroup@@@Z)
-extern void RBUTIL_HandleDestroyAtom(Message* msg, AtomGroup& atomGroup);
-// 0x0053d5a0 in PDB / ?RBUTIL_EvalMonsterHit@@YA_NPBUBreakCondition@@PAUevMonsterHitData@@@Z
-extern bool RBUTIL_EvalMonsterHit(const BreakCondition* condition, evMonsterHitData* hitData);
-// 0x0053d660 in PDB / ?RBUTIL_EvalForce@@YA_NPBUBreakCondition@@PAUevExternalForceData@@@Z
-extern bool RBUTIL_EvalForce(const BreakCondition* condition, evExternalForceData* forceData);
-// 0x0053bab0 (PDB: 0x0053d800 / ?RBUTIL_SetAtomState@@YAXPAUInstance@@PBUevSetAtomStateData@@PAVAtomGroup@@PBUAtomProp@@@Z)
-extern void RBUTIL_SetAtomState(
-    Instance* instance,
-    const evSetAtomStateData* stateData,
-    AtomGroup* atomGroup,
-    const AtomProp* atomProps);
-// 0x0053b9c0 (PDB: 0x0053d890 / ?RBUTIL_SetAtomStateDead@@YAXPAUInstance@@HPAVAtomGroup@@PBUAtomProp@@@Z)
-extern void RBUTIL_SetAtomStateDead(Instance* instance, int atomId, AtomGroup* atomGroup, const AtomProp* atomProps);
-// 0x0053ba50 (PDB: 0x0053d8f0 / ?RBUTIL_GetAtomData@@YAXPAUInstance@@PAUevGetAtomDataData@@PAVAtomGroup@@PBUAtomProp@@@Z)
-extern void RBUTIL_GetAtomData(
-    Instance* instance,
-    evGetAtomDataData* outData,
-    AtomGroup* atomGroup,
-    const AtomProp* atomProps);
-// 0x0053bcd0 (PDB: 0x0053db10 / ?RBUTIL_CheckForFallenAtoms@@YAXPAUInstance@@AAVAtomGroup@@@Z)
-extern void RBUTIL_CheckForFallenAtoms(Instance* instance, AtomGroup& atomGroup);
-// 0x0053bd70 (PDB: 0x0053dbb0 / ?RBUTIL_HandleHitAtoms@@YAXPAUMessage@@AAVAtomGroup@@PBUAtomProp@@@Z)
-extern void RBUTIL_HandleHitAtoms(Message* msg, AtomGroup& atomGroup, const AtomProp* atomProps);
-// 0x0053c010 (PDB: 0x0053df70 / ?RBUTIL_GetManualKnockback@@YAXPAUInstance@@PAUGetManualKnockbackData@@HH@Z)
-extern void RBUTIL_GetManualKnockback(Instance* instance, GetManualKnockbackData* knockbackData, int radius, int throwEnergy);
-// 0x0053c110 (PDB: 0x0053e070 / ?RBUTIL_Update@@YAXPAUInstance@@AAVAtomGroup@@PBUAtomProp@@_N@Z)
-extern void RBUTIL_Update(Instance* instance, AtomGroup& atomGroup, const AtomProp* atomProps, bool broken);
 
 int whichAtomToFollow = -1; // 0x00f17154
 

@@ -19,6 +19,8 @@
 #include "game/Objects/projectiles.h"
 #include "game/Objects/pulley.h"
 #include "game/Objects/rigidbodybreakable.h"
+#include "game/Objects/rigidbodycompound.h"
+#include "game/Objects/rigidbodysimple.h"
 #include "game/Objects/rigidbodyweapon.h"
 #include "game/Objects/ropeobj.h"
 #include "game/Objects/switches.h"
@@ -205,15 +207,8 @@ extern unsigned int PRESSUREPLATE_Query(Instance* instance, unsigned int query);
 extern void PRESSUREPLATE_Collide(Instance* instance, GameTracker* gameTracker);
 extern void PRESSUREPLATE_Init(Instance* instance, GameTracker* gameTracker);
 // 0x00534980 / PULLEY_Query, 0x00534e50 / PULLEY_Init, 0x00534f20 / PULLEY_Process (in pulley.h)
-// 0x00537ac0 / RIGIDBODYCOMPOUND_Process, 0x00537ba0 / RIGIDBODYCOMPOUND_AdditionalCollide, 0x00539d30 / RIGIDBODYCOMPOUND_Query, 0x0053abe0 / RIGIDBODYCOMPOUND_Init
-extern void RIGIDBODYCOMPOUND_Process(Instance* instance, GameTracker* gameTracker);
-extern void RIGIDBODYCOMPOUND_AdditionalCollide(Instance* instance, GameTracker* gameTracker);
-extern unsigned int RIGIDBODYCOMPOUND_Query(Instance* instance, unsigned int query);
-extern void RIGIDBODYCOMPOUND_Init(Instance* instance, GameTracker* gameTracker);
-// 0x0053ac00 / RIGIDBODYSIMPLE_Process, 0x0053b090 / RIGIDBODYSIMPLE_Init, 0x0053b170 / RIGIDBODYSIMPLE_Query
-extern void RIGIDBODYSIMPLE_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int RIGIDBODYSIMPLE_Query(Instance* instance, unsigned int query);
-extern void RIGIDBODYSIMPLE_Init(Instance* instance, GameTracker* gameTracker);
+// 0x00537ac0 / RIGIDBODYCOMPOUND_Process, 0x00537ba0 / RIGIDBODYCOMPOUND_AdditionalCollide, 0x00539d30 / RIGIDBODYCOMPOUND_Query, 0x0053abe0 / RIGIDBODYCOMPOUND_Init (in rigidbodycompound.h)
+// 0x0053ac00 / RIGIDBODYSIMPLE_Process, 0x0053b090 / RIGIDBODYSIMPLE_Init, 0x0053b170 / RIGIDBODYSIMPLE_Query (in rigidbodysimple.h)
 // 0x0053e560 / SPLINEVEHICLEOBJ_Collide, 0x0053fc60 / SPLINEVEHICLEOBJ_Process, 0x00541cf0 / SPLINEVEHICLEOBJ_Init
 // 0x00542210 / SPLINEVEHICLEOBJ_AdditionalCollide, 0x00542700 / SPLINEVEHICLEOBJ_Query
 extern void SPLINEVEHICLEOBJ_Process(Instance* instance, GameTracker* gameTracker);

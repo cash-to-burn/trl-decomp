@@ -3,11 +3,9 @@
 #include "game/anim/anim.h"
 #include "game/camera/camera.h"
 #include "game/main.h"
+#include "game/Objects/rigidbodyutil.h"
 
 #include <cstring>
-
-// Cross-subsystem externs
-extern int RBUTIL_GetMovingMarker(BaseInstance** outInst, BaseInstance* instance, int markerID, cdc::Matrix* mat, bool useOldMat); // 0x0053bf20 (PDB: 0x0053dd60)
 
 namespace cdc {
 
