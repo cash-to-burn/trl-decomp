@@ -1343,6 +1343,14 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `_GearFunctions` (`0x10`), `_GearProp` (`0x90`), and `_GearData` (`0x78`) with `static_assert` size & offset checks, verifying 16-bit retail accesses on `_GearProp::quantityMax`, `quantityPickup`, `iToggleDrainTime`, and `iToggleChargeTime`.
   - Dumped `GEAR_FUNC[7]` (`0x00f17030`) directly from `trl.exe` (`""`, `"Binoculars"`, `"Flare"`, `"Healthpack"`, `"Grappling Gun"`, `"Sticky Bomb"`, `"Electronic Tool"`), decoded all 3 jump tables (`GEAR_Query` `0x2f..0x12b`, `GEAR_Default` JT1 `0x800008..0x800083` & JT2 `0x8000b0..0x800124`), verified camera ray-probe (`theCamera.core.Rotation`, `theCamera.targetPos`) & `SetObjectChuckableThrowData` / `CHUCKABLE_FireProjectile` launch args, and documented SecuROM-wrapped `GEAR_ThrowProjectile` (`0x0052d2a0`).
 
+#### Priority 2, Batch 10 (`turret.obj` — `14,233 B`, 36 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `turret.obj` (`TURRET_UpdateTurnAnimTimer`, `GetUser`, `MannedByPlayer`, `ReadyToFire`, `MagGunKillMotors`, `AttractEnd`, `Query`, `TurnByAmount`, `TargetPosInRange`, `TargetInRange`, `SetUser`, `GetBestTarget`, `GetPosForUser`, `MagGunJointDestroyCallback`, `MagGunAttractUpdatePhysics`, `Turn`, `Aim`, `UpdateUser`, `MagGunCreateMotors`, `MagGunRepelPhysics`, `MagGunRepel`, `Fire`, `SetState`, `AIFiringStateProcess`, `MagGunAttractUpdate`, `FireStart`, `FireEnd`, `AttractStart`, `Enable`, `ProcessStates`, `Process`, `MessageHandler`, `Init`, `ProcessIntroData`) | `0x00543a70..0x00547313` / `0x00545a70..0x00549313` | [x] Done | `Objects/turret.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `SenseTarget` (`0x14`), `SRepelTarget` (`0x08`), `TurretProp` (`0x144`), and `TurretData` (`0x160`) with `static_assert` size & offset checks in `Objects/turret.h`, and deduplicated `camera/cameralook.h` to include `Objects/turret.h` (reusing canonical `EngagementProp` from `Objects/vehicleobj.h`).
+  - Verified exact retail shift `-0x2000`, decoded all 3 jump tables (`TURRET_Query` `0x0b..0x154`, `TURRET_SetState` `0..6`, `TURRET_ProcessStates` `0..6`), implemented raycast/hit/projectile/antigrav magnetic-cannon physics (`Joint::SetPointMotor`, `SetCollideConnected`, `EnableMotor`, `SetMotor`, `SetMotorMaxForce`, `MULTIBODY_ApplyExternalForces`, `MULTIBODY_LegacyLineProbe`), `MATH3D_AngleMoveTowardf` turning, and documented SecuROM-wrapped `TURRET_MannedByPlayer` (`0x00543b10`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1353,7 +1361,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
-| **2** | Weapons, Combat & Inventory | 1 | 14,233 B | 0 | **14,233 B** |
+| **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
 | **4** | Events, Scripting & DTP Data | 44 | 198,270 B | 1 (`Instance.obj`) | **217,642 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
@@ -1388,7 +1396,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
 
-#### Priority 2: Weapons, Combat & Inventory (`14,233 B` remaining — 1 TODO, 18 Tier A–E Batch 1–9 modules completed)
+#### Priority 2: Weapons, Combat & Inventory (`0 B` remaining — **100% COMPLETE** across all 19 Tier A–F Batch 1–10 modules)
 - **Tier A (Progression, Difficulty, Unlocks & Chapter Loadout — Batch 1)**:
   1. ~~`game/GameDifficulty.obj` (`26 B`, 1 proc)~~ `[DONE — Batch 1]`
   2. ~~`game/Rewards.obj` (`1,914 B`, 17 procs)~~ `[DONE — Batch 1]`
@@ -1413,7 +1421,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   17. ~~`game/Objects/rigidbodyweapon.obj` (`4,180 B`, 6 procs)~~ `[DONE — Batch 8]`
   18. ~~`game/Objects/gear.obj` (`7,472 B`, 14 procs)~~ `[DONE — Batch 9]`
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
-  19. `game/Objects/turret.obj` (`14,233 B`, 36 procs)
+  19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
 #### Priority 3: AI / Enemies / NPCs (`399,118 B` — 35 TODO)
 - **Enemy State Machine, Behavior & Combat AI (`game/enemy/` & `game/Monster/`)**: `enemystateb.obj` (`102,458 B`), `enemybehaviorb.obj` (`77,446 B`), `enemydata.obj` (`27,498 B`), `enemymessage.obj` (`18,881 B`), `enemymove.obj` (`17,653 B`), `enemyanim.obj` (`17,262 B`), `enemystate.obj` (`11,566 B`), `enemynav.obj` (`10,521 B`), `enemysenses.obj` (`8,132 B`), `enemyapi.obj` (`7,903 B`), `enemyhelper.obj` (`7,040 B`), `enemybehavior.obj` (`4,226 B`), `enemybehaviorc.obj` (`3,110 B`), `enemyprocess.obj` (`1,702 B`), `enemydebug.obj` (`356 B`), `Monster/monster.obj` (`82 B`), `Monster/monlib.obj` (`36 B`)

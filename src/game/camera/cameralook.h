@@ -2,38 +2,9 @@
 #define GAME_CAMERA_CAMERALOOK_H
 
 #include "cdc/runtime/cdcMath/Math.h"
+#include "game/Objects/turret.h"
 #include "game/camera/camera.h"
 #include <cstdint>
-
-#pragma pack(push, 1)
-
-// Size: 0x144 bytes (324 bytes, TI: 0x8909)
-struct TurretProp {
-    /* 0x000 */ uint8_t pad000[0x48];
-    /* 0x048 */ int8_t firingSegment;
-    /* 0x049 */ int8_t iHorizPivotSegment;
-    /* 0x04a */ int8_t iVertPivotSegment;
-    /* 0x04b */ int8_t bodySegment;
-    /* 0x04c */ uint8_t pad04c[0x108 - 0x04c];
-    /* 0x108 */ float fCameraAnchorOffset;
-    /* 0x10c */ Vector3f vCameraBoom;
-    /* 0x118 */ float fCameraInterp;
-    /* 0x11c */ float fCameraProjDistFactor;
-    /* 0x120 */ uint16_t uCameraProjInterpIn;
-    /* 0x122 */ uint16_t uCameraProjInterpOut;
-    /* 0x124 */ uint8_t flags;
-    /* 0x125 */ uint8_t turretType;
-    /* 0x126 */ uint8_t pad126[0x144 - 0x126];
-};
-
-// Size: 0x160 bytes (352 bytes, TI: 0x88cf)
-struct TurretData {
-    /* 0x000 */ uint8_t pad000[0xf0];
-    /* 0x0f0 */ float fInitialZRot;
-    /* 0x0f4 */ float fZOffset;
-    /* 0x0f8 */ float fXOffset;
-    /* 0x0fc */ uint8_t pad0fc[0x160 - 0x0fc];
-};
 
 // Size: 0x54 bytes (84 bytes, TI: 0x90fb)
 struct TurretState {
@@ -43,10 +14,6 @@ struct TurretState {
     /* 0x50 */ uint8_t pad50[4];
 };
 
-#pragma pack(pop)
-
-static_assert(sizeof(TurretProp) == 0x144, "TurretProp size mismatch");
-static_assert(sizeof(TurretData) == 0x160, "TurretData size mismatch");
 static_assert(sizeof(TurretState) == 0x54, "TurretState size mismatch");
 
 // Module global (f:\tr7\game\camera\cameraLook.c)
