@@ -682,7 +682,9 @@ struct Player {
     /* 0x81c */ unsigned int swimStatus;
     /* 0x820 */ float breath;
     /* 0x824 */ float swimPitchRate;
-    /* 0x828 */ uint8_t pad828[0xb60 - 0x828];
+    /* 0x828 */ uint8_t pad828[0xb30 - 0x828];
+    /* 0xb30 */ unsigned int playerEventHistory;
+    /* 0xb34 */ uint8_t padB34[0xb60 - 0xb34];
     /* 0xb60 */ cdc::Vector3 jumpTarget;
     /* 0xb70 */ cdc::Vector3 jumpTargetVel;
     /* 0xb80 */ cdc::Vector3 jumpTakeOffTarget;

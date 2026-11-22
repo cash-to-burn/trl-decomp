@@ -71,8 +71,7 @@ extern void OBJ_SwitchState(Instance* instance, Message* (*messageHandler)(Insta
 extern void OBJ_PlayAnimOnce(Instance* instance, uint8_t anim);
 // 0x00531b60 (PDB: 0x00533840 / ?OBJ_PlayAnimLoop@@YAXPAUInstance@@E@Z)
 extern void OBJ_PlayAnimLoop(Instance* instance, uint8_t anim);
-// 0x00531eb0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@_N@Z)
-extern void OBJ_SetRADDisplayMode(Instance* instance, bool on);
+#include "game/Objects/objects.h"
 // 0x00531f60 (PDB: 0x00533c30 / ?SetWasHitData@@YAXPBUevMonsterHitData@@AAU_WasHitData@@@Z)
 extern void SetWasHitData(const evMonsterHitData* hitData, _WasHitData& wasHitData);
 // 0x00531fb0 (PDB: 0x00533c80 / ?QueryWasHit@@YA_NABU_WasHitData@@@Z)
@@ -880,7 +879,7 @@ Message* RIGIDBODYBREAKABLE_Idle(Instance* instance, Message* message)
         return nullptr;
 
     case 0x40084:
-        OBJ_SetRADDisplayMode(instance, message->Data != 0);
+        OBJ_SetRADDisplayMode(instance, static_cast<ERAD_Display>(message->Data));
         return nullptr;
 
     case 0x400a2:

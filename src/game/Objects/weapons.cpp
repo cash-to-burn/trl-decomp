@@ -54,8 +54,8 @@ extern int G2EmulationInstanceQueryAnimation(Instance* instance, int section);
 extern void OBJ_StartBurning(Instance* instance, void* flammableData);
 // 0x005315b0 (PDB: 0x00533290 / OBJ_EndBurning)
 extern void OBJ_EndBurning(Instance* instance, void* flammableData);
-// 0x00531830 (PDB: 0x00533510 / OBJ_CheckAbility)
-extern int OBJ_CheckAbility(Instance* instance, uint32_t ability);
+// 0x00531830 (PDB: 0x00533510 / ?OBJ_CheckAbility@@YAHPAUInstance@@G@Z)
+extern int OBJ_CheckAbility(Instance* instance, uint16_t ability);
 // 0x00531850 (PDB: 0x00533530 / ?OBJ_AnimCallback@@YAHPAVAnimProcessor@@HW4G2AnimCallbackMsg@@HHPAX@Z)
 extern int OBJ_AnimCallback(AnimProcessor* ap, int segment, G2AnimCallbackMsg msg, int dataA, int dataB, void* callbackData);
 // 0x00531920 (PDB: 0x00533600 / ?OBJ_SwitchState@@YAXPAUInstance@@P6APAUMessage@@0PAU2@@ZI@Z)
@@ -68,8 +68,8 @@ extern void OBJ_CollideWithAll(Instance* instance);
 extern void OBJ_TurnOffCollision(Instance* instance, int mask);
 // 0x00531a90 (PDB: 0x00533770 / ?OBJ_TurnOnCollision@@YAXPAUInstance@@H@Z)
 extern void OBJ_TurnOnCollision(Instance* instance, int mask);
-// 0x00531eb0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@_N@Z)
-extern void OBJ_SetRADDisplayMode(Instance* instance, bool enable);
+// 0x00531dd0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@W4ERAD_Display@@@Z)
+#include "game/Objects/objects.h"
 // 0x005323a0 (PDB: 0x00534070 / ?OBJ_InitRADData@@YAXPAUInstance@@@Z)
 extern void OBJ_InitRADData(Instance* instance);
 // 0x00532a40 (PDB: 0x005346f0 / ?ObjectProcess@@YAXPAUInstance@@PAUGameTracker@@@Z)
@@ -251,7 +251,7 @@ Message* WEAPON_HandleCommonDefaultMessage(Instance* instance, Message* message,
         return nullptr;
 
     case 0x40084u:
-        OBJ_SetRADDisplayMode(instance, message->Data != 0);
+        OBJ_SetRADDisplayMode(instance, static_cast<ERAD_Display>(message->Data));
         return nullptr;
 
     case 0x100007u: {

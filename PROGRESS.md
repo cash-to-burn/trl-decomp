@@ -1387,6 +1387,16 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Extracted the full 295-entry `GameValueTable` (`0x00f14710`) defaults and setter callbacks, verified `PlayerObjects` (`0x48` B) uses 16-bit costume object IDs across slots `+0x02..+0x46` (`SetCostumeValueFromChapter` + `GVApplyPlayerCostume` cases `100..134`), and confirmed float-sign inversion rules (`invertCameraX`/`AimX` `< 0.0f`, `invertCameraY`/`AimY` `> 0.0f`) and `RevertOptions` pre-assignment before `GVApplyVibration`.
   - Added `static_assert`-verified `SaveInfo` (`0x18000` B), `SavedInfoTracker` (`0x10` B), `SavedIntroWithIntro` (`0x10` B), `SavedIntroSmall` (`0x08` B), `SavedIntroSpline` (`0x10` B), and `SavedLevel` (`0x0c` B); fixed `SavedBasic` (`savedID:4; shiftedSaveSize:12;`) and `SavedIntro` 16-bit aligned IDs in `instance.h`; fixed `TimeTrial_Restart` in `TimeTrial.cpp` to call `SAVE_ClearChapterForReplay(chapter, false)` matching retail `0x0046e155`.
 
+#### Priority 4, Batch 4 (`Generic`, `objects` — `11,421 B`, 47 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `Generic.obj` (`GenericInit`, `GenericCollide`, `GenericProcess`, `GenericQuery`, `GenericMessage`, `GenericProcessIntroData`) | `0x00453110..0x0045370c` / `0x00454650..0x00454c4c` (`GenericCollide` ICF at `0x004702f0`) | [x] Done | `Generic.h/.cpp` |
+| `objects.obj` (`GameDifficultySettings::IsEnabledInGameRADGlow`, `OBJ_Post`, `OBJ_Idle`, `OBJ_CheckObject`, `OBJ_CheckFamily`, `OBJ_CheckObjectFamily`, `OBJ_CheckAbility`, `OBJ_AnimCallback`, `OBJ_SwitchState`, `OBJ_CollideOnlyWithSpheresAndBoxes`, `OBJ_CollideWithAll`, `OBJ_TurnOffCollision`, `OBJ_TurnOnCollision`, `OBJ_PlayAnimOnce`, `OBJ_PlayAnimLoop`, `OBJ_EnableOffensiveCollision`, `OBJ_EnableDefensiveCollision`, `OBJ_InitRADTimers`, `OBJ_ProcessRADTimers`, `OBJ_SetRADDisplayMode`, `OBJ_SetRADScanTarget`, `OBJ_ReportInvalidObject`, `SetWasHitData` x2, `QueryWasHit`, `QueryLastDamageType`, `QueryLastHitAtom`, `QueryLastHitHPrim`, `ObjectCollide`, `ObjectAdditionalCollide`, `OBJ_SetThrowVelocity`, `OBJ_CheckRotation`, `OBJ_InitRADData`, `OBJ_DisplayRADData`, `ObjectProcess`, `ObjectQuery`, `OBJ_SetTrackingThrowDirection`, `OBJ_SetThrowDirection`, `OBJ_Realign`, `ObjectInit`, `OBJ_Throw`) | `0x00531720..0x00533f06` / `0x00533400..0x00535bb7` (`OBJ_ReportInvalidObject` ICF at `0x004702f0`) | [x] Done | `Objects/objects.h/.cpp`, `GameDifficulty.h` |
+- **Structs & Retail Verification Notes**:
+  - Verified exact retail shifts: `-0x1540` (`Generic.obj`) and `-0x1ce0` to `-0x1cb0` (`objects.obj`), and decoded all switch jump tables directly from `trl.exe` (`GenericQuery` JT1 `1..18` & JT2 `0x55..0x136`; `ObjectQuery` JT1 `1..12`, JT2 `0x17..0xd1`, and JT3 `0x111..0x131`).
+  - Added `static_assert`-verified `ObjectData` (`0x08` B), `RADType` (`0x0c` B), `RADInfo` (`0x70` B), `ObjectDTPData` (`0x54` B) & `ObjectDTPData::ObjectHeader` (`0x3c` B with byte-sized model indices `+0x1c..+0x1f` and `RAD_Icon_*`/`RAD_Color_Override` bitfields at `+0x20`), `SoundEffects` (`0x30` B), `SoundGroupAssignments` (`0x18` B), and `GlobalSoundInfo` (`0x20` B); exposed `Player::playerEventHistory` (`+0xb30`) in `player/player.h` and `GameDifficultySettings::IsEnabledInGameRADGlow` in `GameDifficulty.h`.
+  - Documented SecuROM-wrapped `objects.obj` helpers (`OBJ_CheckAbility`, `OBJ_CollideOnlyWithSpheresAndBoxes`, `OBJ_CollideWithAll`, `OBJ_TurnOffCollision`, `OBJ_TurnOnCollision`, `OBJ_PlayAnimOnce`, `OBJ_EnableOffensiveCollision`, `OBJ_EnableDefensiveCollision`, `OBJ_InitRADTimers`, `OBJ_SetRADDisplayMode`, `OBJ_SetRADScanTarget`, `QueryWasHit`, `ObjectProcess`), updated 7 `Objects/*.cpp` callers (`weapons.cpp`, `collectibles.cpp`, `breakablestatic.cpp`, `instantpickup.cpp`, `rigidbodybreakable.cpp`, `breakable.cpp`, `turret.cpp`) to match PDB `ERAD_Display`/`uint16_t`/`unsigned int` signatures, and verified full `ObjectInit` dispatch across all 26 object families (`0..0x2a`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1399,7 +1409,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 31 | 162,155 B | 1 (`Instance.obj`) | **181,527 B** |
+| **4** | Events, Scripting & DTP Data | 29 | 150,734 B | 1 (`Instance.obj`) | **170,106 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1464,7 +1474,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`181,527 B` remaining combined — 31 TODO + 1 partial; 13 Batch 1–3 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`170,106 B` remaining combined — 29 TODO + 1 partial; 15 Batch 1–4 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1482,10 +1492,10 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
     12. ~~`game/GameValue.obj` (`3,638 B`, 42 procs)~~ `[DONE — Batch 3]`
     13. ~~`game/Save/SaveInfo.obj` (`11,935 B`, 64 procs)~~ `[DONE — Batch 3]`
-- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`84,376 B` combined — Batch 4–7)**:
+- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`72,955 B` combined — Batch 4–7)**:
   - **Batch 4 (Generic & Base Objects — `11,421 B`)**:
-    14. `game/Generic.obj` (`1,514 B`, 6 procs)
-    15. `game/Objects/objects.obj` (`9,907 B`, 41 procs)
+    14. ~~`game/Generic.obj` (`1,514 B`, 6 procs)~~ `[DONE — Batch 4]`
+    15. ~~`game/Objects/objects.obj` (`9,907 B`, 41 procs)~~ `[DONE — Batch 4]`
   - **Batch 5 (Instance & miniInstance — `24,203 B`)**:
     16. `game/miniInstance.obj` (`4,831 B`, 23 procs)
     17. `game/Instance.obj` (`19,372 B`, 86 procs — `[PARTIAL]` in `src/game/instance.h/.cpp`)

@@ -16,8 +16,7 @@ extern unsigned int MON_GetTime(Instance* instance);
 extern void OBJ_EnableOffensiveCollision(Instance* instance, bool enable, bool bForce);
 // 0x00531c10 (PDB: 0x005338f0 / ?OBJ_EnableDefensiveCollision@@YAXPAUInstance@@_N1@Z)
 extern void OBJ_EnableDefensiveCollision(Instance* instance, bool enable, bool bForce);
-// 0x00531eb0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@_N@Z)
-extern void OBJ_SetRADDisplayMode(Instance* instance, bool on);
+#include "game/Objects/objects.h"
 // 0x00531f60 (PDB: 0x00533c30 / ?SetWasHitData@@YAXPBUevMonsterHitData@@AAU_WasHitData@@@Z)
 extern void SetWasHitData(const evMonsterHitData* hitData, _WasHitData& wasHitData);
 // 0x00531fb0 (PDB: 0x00533c80 / ?QueryWasHit@@YA_NABU_WasHitData@@@Z)
@@ -119,7 +118,7 @@ Message* BREAKABLE_MessageHandler(Instance* instance, Message* message)
     BreakableData* data = static_cast<BreakableData*>(instance->extraData);
     switch (message->ID) {
     case 0x40084:
-        OBJ_SetRADDisplayMode(instance, message->Data != 0);
+        OBJ_SetRADDisplayMode(instance, static_cast<ERAD_Display>(message->Data));
         return nullptr;
     case 0x800021:
         data->state.mode &= ~0x2000u;

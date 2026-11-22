@@ -38,8 +38,8 @@ extern void OBJ_SwitchState(Instance* instance, Message* (*messageHandler)(Insta
 extern void OBJ_PlayAnimOnce(Instance* instance, uint8_t anim);
 // 0x00531b60 (PDB: 0x00533840 / ?OBJ_PlayAnimLoop@@YAXPAUInstance@@E@Z)
 extern void OBJ_PlayAnimLoop(Instance* instance, uint8_t anim);
-// 0x00531eb0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@_N@Z)
-extern void OBJ_SetRADDisplayMode(Instance* instance, bool on);
+// 0x00531dd0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@W4ERAD_Display@@@Z)
+#include "game/Objects/objects.h"
 // 0x005323a0 (PDB: 0x00534070 / ?OBJ_InitRADData@@YAXPAUInstance@@@Z)
 extern void OBJ_InitRADData(Instance* instance);
 // 0x005be470 (PDB: 0x005c0be0 / ?SAVE_MarkDeadDead@@YAXPAUInstance@@@Z)
@@ -454,7 +454,7 @@ Message* BREAKABLESTATIC_MessageHandler(Instance* instance, Message* message)
         }
 
         if (msgId == 0x40084) {
-            OBJ_SetRADDisplayMode(instance, message->Data != 0);
+            OBJ_SetRADDisplayMode(instance, static_cast<ERAD_Display>(message->Data));
             return nullptr;
         }
 

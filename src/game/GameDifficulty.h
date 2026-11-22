@@ -20,6 +20,9 @@ struct GameDifficultySettings {
 
     // 0x0044f5a0 (PDB: 0x00450930 / ?DifficultyIndex@GameDifficultySettings@@ABEHXZ)
     int DifficultyIndex() const;
+
+    // 0x00531720 (PDB: 0x00533400 / ?IsEnabledInGameRADGlow@GameDifficultySettings@@QBE_NXZ)
+    bool IsEnabledInGameRADGlow() const;
 };
 
 static_assert(sizeof(GameDifficultySettings::GameDifficulty) == 0x18, "GameDifficulty size mismatch");

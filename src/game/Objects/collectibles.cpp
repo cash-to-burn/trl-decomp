@@ -26,15 +26,15 @@ extern void SAVE_SaveGame(bool manualSave);
 extern void SOUND_SetSFXReverb(int type, int volume);
 
 // External generic object helpers (objects.obj)
-// 0x00531750 (PDB: 0x00533430 / ?OBJ_Post@@YAXPAUInstance@@HH@Z)
-extern void OBJ_Post(Instance* instance, int message, int data);
+// 0x00531750 (PDB: 0x00533430 / ?OBJ_Post@@YAXPAUInstance@@II@Z)
+extern void OBJ_Post(Instance* instance, unsigned int message, unsigned int data);
 // 0x00531850 (PDB: 0x00533530 / OBJ_AnimCallback)
 extern int OBJ_AnimCallback(
     AnimProcessor* ap, int sectionID, G2AnimCallbackMsg msg, int msgData1, int msgData2, void* data);
 // 0x00531920 (PDB: 0x00533600 / ?OBJ_SwitchState@@YAXPAUInstance@@P6APAUMessage@@0PAU2@@ZI@Z)
 extern void OBJ_SwitchState(Instance* instance, ObjStateHandler handler, unsigned int initMode);
-// 0x00531eb0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@_N@Z)
-extern void OBJ_SetRADDisplayMode(Instance* instance, bool on);
+// 0x00531dd0 (PDB: 0x00533aa0 / ?OBJ_SetRADDisplayMode@@YAXPAUInstance@@W4ERAD_Display@@@Z)
+#include "game/Objects/objects.h"
 // 0x005323a0 (PDB: 0x00534070 / ?OBJ_InitRADData@@YAXPAUInstance@@@Z)
 extern void OBJ_InitRADData(Instance* instance);
 // 0x00532410 (PDB: 0x005340e0 / ?OBJ_DisplayRADData@@YAXPAUInstance@@@Z)
@@ -109,7 +109,7 @@ static Message* COLLECTIBLE_Idle(Instance* instance, Message* message)
         return nullptr;
 
     case 0x40084:
-        OBJ_SetRADDisplayMode(instance, message->Data != 0);
+        OBJ_SetRADDisplayMode(instance, static_cast<ERAD_Display>(message->Data));
         return nullptr;
 
     case 0x100007: {
