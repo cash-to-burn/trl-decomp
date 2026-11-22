@@ -1407,6 +1407,17 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-verified `MiniInstanceList` (`0xa010` B, removed duplicate/wrong `int` arrays from `MultibodyClient.h/.cpp`), `ObjectEffectData` (`0x04` B in `obtable.h` + fixed `Object::numberOfEffects` at `+0x56` to `int16_t`), `ObjectEffectFXA` (`0x0c` B in `anim/anim.h`), `HInfo` (`0x20` B in `collide.h`), `ObjectStreamSound` (`0x4c` B), `AnimSoundStreamData` (`0x0c` B), `SFXData` (`0x28` B), `SoundStreamHolder` (`0x98` B, mapped to `GameTracker::pad170`), and `evCollideInstanceStatsData` (`0x40` B); fixed `Instance::splineFlags` (`uint16_t`), `targetFrame`/`clipBeg`/`clipEnd`/`targetFade`/`fadeFrames` (`int16_t` widths matching retail `movsx`), and `INSTANCE_BirthObjectAtSegment(Instance*, int, int, int)`.
   - Fixed mislabeled `INSTANCE_BirthCommon` -> `INSTANCE_DefaultInit` at `0x00457a20`, decoded `INSTANCE_DefaultAnimCallback` jump tables (`0x4570d8`, `0x4570e8`, `0x457104`) & `gIntroDataHandlers` (`0x00f15148`), aligned callers (`Objects/rigidbodybreakable.cpp`, `Save/SaveInfo.cpp`, `Objects/turret.cpp`, `camera/cameralook.cpp`), and exposed `INSTANCE_DefaultEmptyAnimCallback`/`INSTANCE_DefaultAnimCallback` in `anim/anim.h`.
 
+#### Priority 4, Batch 6 (`Script`, `Vm`, `Tables` — `22,014 B`, 19 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `Script.obj` (`MultiSpline::GetQuaternion`, `MultiSpline::GetScale`, `SCRIPT_CountFramesInSpline` x2, `SCRIPT_GetSplineFrameNumber`, `SCRIPT_GetMultiSpline`, `SCRIPT_InstanceSplineInit`, `SCRIPT_InstanceSplineSet`, `SCRIPT_InstanceSplineProcess`, `SCRIPT_FadeOutProcess`, `SCRIPT_KillInstance`, `SCRIPT_BgInstanceSplineInit`, `SCRIPT_BgInstanceSplineSet`, `SCRIPT_BgInstanceSplineProcess`) | `0x004651f0..0x00465dd3` / `0x00466bb0..0x00467794` | [x] Done | `script.h/.cpp`, `spline.h` |
+| `Vm.obj` (`VM_SetTableToConstant`, `VM_VMObjectSetColor`, `VM_VMObjectSetTable`, `VM_ProcessVMObjectList`) | `0x0046e970..0x0046f2ea` / `0x004702d0..0x00470c54` (`VM_VMObjectSetColor` ICF at `0x004702f0`) | [x] Done | `vm.h/.cpp` |
+| `Tables.obj` (`$E3` startup table initializer for `gFloatNormalList[252]`, plus `objectAccess`/`objectFunc` tables retained in `obtable.cpp`) | `0x00ef6170..0x00efa284` / `0x00ef6890..0x00efa995` | [x] Done | `Tables.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Added `static_assert`-checked `BGObject` (`0x60`), `BGInstance` (`0xf0`), `VMOffsetTable` (`0x28`), and `VMObject` (`0x70`) matching exact retail field widths (`uint16_t flags`, `uint8_t currentDestTable`/`currentIdx` in `VMObject`; `int16_t`/`uint16_t` packed fields in `BGInstance`), added `MultiSpline::GetScale()` to `spline.h`, and replaced duplicate `SCRIPT_*` externs (and mis-annotated `0x00465660` comment) in `instance.cpp` & `Generic.cpp` with `#include "game/script.h"`.
+  - Verified exact constants & math in `Script.obj` & `Vm.obj`: `SCRIPT_FadeOutProcess` `0.03125f` (`1/32`) step, `SCRIPT_KillInstance` `SAVE_UndestroyInstance` (`0x005be480`) + `SFXPROG_EndInstanceSounds` (`0x005c7b70`) + `INSTANCE_PlainDeath` (`0x00456770`), SecuROM-wrapped `SCRIPT_InstanceSplineSet` prologue (`0x01bf5764`), `VM_ProcessVMObjectList` (`8.0f / (speed * 30.0f)` timer advance, `CAMERA_SphereIntersectsViewVolume` frustum check, cubic Hermite spline with monotonic extremum tangent clamping for `flags & 0x4000`, and 10-case `0x0046f2bc` algorithmic wave jump table).
+  - Extracted and IEEE-754 round-trip verified all 252 precomputed `cdc::Vector3` sphere normals initialized by CRT dynamic initializer `$E3` into `gFloatNormalList[252]` (`0x010f91d0`, PDB `0x010f9fd0`).
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1419,7 +1430,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 28 | 145,903 B | 0 | **145,903 B** |
+| **4** | Events, Scripting & DTP Data | 25 | 123,889 B | 0 | **123,889 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1484,7 +1495,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`145,903 B` remaining combined — 28 TODO; 17 Batch 1–5 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`123,889 B` remaining combined — 25 TODO; 20 Batch 1–6 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1502,7 +1513,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
     12. ~~`game/GameValue.obj` (`3,638 B`, 42 procs)~~ `[DONE — Batch 3]`
     13. ~~`game/Save/SaveInfo.obj` (`11,935 B`, 64 procs)~~ `[DONE — Batch 3]`
-- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`48,755 B` remaining — Batch 4–7)**:
+- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`26,741 B` remaining — Batch 4–7)**:
   - **Batch 4 (Generic & Base Objects — `11,421 B`)**:
     14. ~~`game/Generic.obj` (`1,514 B`, 6 procs)~~ `[DONE — Batch 4]`
     15. ~~`game/Objects/objects.obj` (`9,907 B`, 41 procs)~~ `[DONE — Batch 4]`
@@ -1510,9 +1521,9 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     16. ~~`game/miniInstance.obj` (`4,831 B`, 23 procs)~~ `[DONE — Batch 5]`
     17. ~~`game/Instance.obj` (`19,372 B`, 86 procs)~~ `[DONE — Batch 5]`
   - **Batch 6 (Script, VM & Tables — `22,014 B`)**:
-    18. `game/Script.obj` (`2,963 B`, 14 procs)
-    19. `game/Vm.obj` (`2,406 B`, 4 procs)
-    20. `game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)
+    18. ~~`game/Script.obj` (`2,963 B`, 14 procs)~~ `[DONE — Batch 6]`
+    19. ~~`game/Vm.obj` (`2,406 B`, 4 procs)~~ `[DONE — Batch 6]`
+    20. ~~`game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)~~ `[DONE — Batch 6]`
   - **Batch 7 (Event System — `26,741 B`)**:
     21. `game/event.obj` (`26,741 B`, 272 procs)
 - **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`45,064 B` — Batch 8–10)**:

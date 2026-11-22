@@ -8,6 +8,7 @@
 #include "game/markup.h"
 #include "game/obtable.h"
 #include "game/player/player.h"
+#include "game/script.h"
 #include "game/spline.h"
 #include "game/state.h"
 #include <cstdint>
@@ -17,8 +18,6 @@
 extern void INSTANCE_SetModel(Instance* instance, int model);
 // 0x00455f90 (PDB: 0x00457610 / ?INSTANCE_SetRotation@@YAXPAUInstance@@ABVEuler@cdc@@@Z)
 extern void INSTANCE_SetRotation(Instance* instance, const cdc::Euler& rot);
-// 0x00465660 (PDB: 0x00466e30 / ?SCRIPT_InstanceSplineSet@@YAXPAUInstance@@H@Z)
-extern void SCRIPT_InstanceSplineSet(Instance* instance, int mode);
 // 0x005d3740 (PDB: ?STREAM_SetInstancePosition@@YAXPAUInstance@@PBVVector3@cdc@@@Z)
 extern void STREAM_SetInstancePosition(Instance* instance, const cdc::Vector3* pos);
 

@@ -16,6 +16,7 @@
 #include "game/obtable.h"
 #include "game/player/player.h"
 #include "game/ragdoll.h"
+#include "game/script.h"
 #include "game/spline.h"
 #include <cmath>
 #include <cstring>
@@ -205,11 +206,6 @@ extern void OBTABLE_GetInstanceQueryFunc(Instance* instance);                   
 extern void OBTABLE_GetInstanceMessageFunc(Instance* instance);                                      // 0x00461dc0
 extern Object* OBTABLE_FindObject(int objectID);                                                     // 0x00461f40
 
-extern unsigned int SCRIPT_CountFramesInSpline(const MultiSpline* spline);                           // 0x004652f0
-extern unsigned int SCRIPT_GetSplineFrameNumber(const MultiSpline* spline);                          // 0x00465320
-extern MultiSpline* SCRIPT_GetMultiSpline(Instance* instance);                                       // 0x00465330
-extern void SCRIPT_InstanceSplineSet(Instance* instance, int frame);                                 // 0x00465420
-extern bool SCRIPT_InstanceSplineProcess(Instance* instance, MultiSpline* spline, float step);       // 0x00465550
 extern void* CIRC_Alloc(int size);                                                                   // 0x00469460
 
 extern void CAMERA_Control(Camera* camera, Instance* playerInstance);                                // 0x0047eff0

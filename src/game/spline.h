@@ -118,6 +118,8 @@ struct MultiSpline {
     cdc::Vector3 FindTargetLocal(const cdc::Vector3& target);
     // 0x004651f0 (PDB: 0x00466b90 / ?GetQuaternion@MultiSpline@@QBE?AVQuat@cdc@@XZ)
     cdc::Quat GetQuaternion() const;
+    // 0x00465270 (PDB: 0x00466c10 / ?GetScale@MultiSpline@@QBE?AVVector3@cdc@@XZ)
+    cdc::Vector3 GetScale() const;
 };
 static_assert(sizeof(MultiSpline) == 0x70, "MultiSpline size mismatch");
 
