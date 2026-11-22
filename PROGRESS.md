@@ -1363,6 +1363,20 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Extended `cdc/cdcFile/FileSystem.h` with `cdc::FileRequest` (`0x04`) and `cdc::FileReceiver` (`0x04`), and completed `SectionInfo` (`0x14`), `DTPData` (`0x10` header), `ShaderDBEntry` (`0x10`), `Relocation` (`0x08`), `SectionResolveList`, `SectionRecordEntry` (`0x08`), `SectionRecord` (`0x08`), `ResolveObject` (`0x18`), and `ResolveReceiver` (`0x44`) with `static_assert` checks.
   - Verified exact retail shift `-0x2970`, decoded `ResolveReceiver::ReceiveData` state machine (`0..6`) & `Relocation` patch switch (`0..3`), `ShaderLibDB` 28-prime resize table (`53..4294967291`), `DTPDataSection::s_dtpData[0x8000]` ID range guard (`"Out of range DTPData ID!"`), and `ResolveSection::s_pSection[10]` initialization order.
 
+#### Priority 4, Batch 2 (`Specialisation`, `demo`, `reloc`, `Spline`, `RelocateWorld`, `ComponentStream` — `13,388 B`, 65 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `Specialisation.obj` (`Specialisation::ContinueChange`, `BlockingChange`) | `0x00467ca0..0x00467d4e` / `0x00469660..0x0046970f` | [x] Done | `specialisation.h/.cpp` |
+| `demo.obj` (`DEMO_Load`, `DEMO_Save`, `DEMO_Init`) | `0x00426a00..0x00426afe` / `0x004277b0..0x004278af` (`DEMO_Save` ICF at `0x0061c550`) | [x] Done | `demo.h/.cpp` |
+| `reloc.obj` (`GetRelativeAddress`, `RelocatePage`, `InvalidImport`, `ResolveImports`, `MakePeHandle`, `RelocPE`, `GetProcAddress`, `RELOC_Relocate`, `RELOC_FixupAfterLoad`, `RELOC_ExtractLevelNum`, `RELOC_LoadLibrary`, `RELOC_FreeLibrary`, `RELOC_GetEntry`, `RELOC_GetCallTrigger`, `RELOC_GetIsTriggerActive`, `RELOC_ClearLibraryData`) | `0x00463b60..0x004643cd` / `0x00465520..0x00465d8d` | [x] Done | `reloc.h/.cpp` |
+| `Spline.obj` (`Spline::GetPoint` x2, `GetVelocity` x2, `GetAcceleration`, `FindTargetGlobal`, `FindTargetLocal`, `FindKey`, `SetFrameNumber`, `Step`; `RSpline::GetQuaternion` x2; `SplineSetFrameNumber<Spline/RSpline>`, `SplineStep<Spline/RSpline>`; `MultiSpline::GetNumFrames`, `GetFrameNumber`, `AtBegin`, `AtEnd`, `Step`, `SetFrameNumber`, `FindTargetGlobal`, `FindTargetLocal`) | `0x00467d50..0x00469347` / `0x00469710..0x0046ad07` | [x] Done | `spline.h/.cpp` |
+| `RelocateWorld.obj` (`STREAM_RelocateAttackWaveMovePosLimits`, `RelocateCameras`, `RelocateVMObjects`, `RelocateSFXMarkers`, `STREAM_RelocateMisc`, `RelocateSavedCameras`, `STREAM_AdjustSpline`, `STREAM_OffsetInstancePosition`, `STREAM_SetInstancePosition`, `RelocateStreamPortals`, `RelocateMarkUps`, `RelocateTerrain`, `STREAM_RelocateUnit`) | `0x005d31c0..0x005d3bb1` / `0x005d5c80..0x005d6672` | [x] Done | `Stream/relocateworld.h/.cpp` |
+| `ComponentStream.obj` (`STREAM_LoadComponentLevelReturn`, `STREAM_LoadDisconnectedComponent`, `STREAM_ConnectComponentLevel`, `STREAM_ComponentLoadAndInit`, `STREAM_LoadComponentLevel`) | `0x005d2610..0x005d31b7` / `0x005d50d0..0x005d5c78` | [x] Done | `Stream/componentstream.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Verified exact retail shifts: `-0x19c0` (`Specialisation`, `reloc`, `Spline`), `-0xdb0` (`demo` with COMDAT-folded `DEMO_Save`), and `-0x2ac0` (`RelocateWorld`, `ComponentStream`).
+  - Added `static_assert`-verified structs `_ControllerRecord` (`0x14`), `_RecordedDemo` (`0x40`), `PEDIRECTORYENTRY` (`0x08`), `PEHEADER` (`0xc8`), `PESECTIONHEADER` (`0x28`), `PEHANDLE` (`0x10`), `PERELOCHEADER` (`0x08`), `PEIMPORTDESCRIPTOR` (`0x14`), `PEEXPORTDIRECTORY` (`0x28`), `VMObject` (`0x70`), `SFXMkr` (`0x104`), `RelocBGInstance` (`0xf0`), and `ComponentLoadData` (`0x114`), reusing existing `Spline`/`RSpline`/`MultiSpline`, `TerrainGroup`, `MarkUp`/`PolyLine`, `StreamUnitPortal`, `Terrain`, `Intro`, and `Camera`.
+  - Decoded Hermite & cubic-Bezier (`flags & 8`) polynomial evaluation/derivatives and Newton-Raphson `FindTargetLocal` (16-iter clamp `[-10, 10]`, `0.001f` orthogonal exit, `1000.0f` global fallback) in `Spline.obj`, PE relocation blocks (`ABSOLUTE`, `LOW`, `HIGHLOW`, `HIGHADJ`, `MIPS_JMPADDR`) and `"EventMain"`/`"EventRelocate"`/`"CallTrigger"`/`"IsTriggerActive"` exports in `reloc.obj`, `AttackWaveList` half-word-aligned `AttackWaveRuntime*` table offset and `SavedCinematic[3]` relocation in `RelocateWorld.obj`, and `"comp_entry1"`/`"comp_exit1"` portal rewiring + `"vehone17"`/`"vehoneend1"`/`"vtrainstart1"`/`"vtrainend1"` terrain-group masking in `ComponentStream.obj`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1375,7 +1389,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 39 | 191,116 B | 1 (`Instance.obj`) | **210,488 B** |
+| **4** | Events, Scripting & DTP Data | 33 | 177,728 B | 1 (`Instance.obj`) | **197,100 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1440,8 +1454,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`210,488 B` remaining combined — 39 TODO + 1 partial; 5 Batch 1 modules completed)
-- **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`26,273 B` remaining — Batch 1–3)**:
+#### Priority 4: Events, Scripting & DTP Data (`197,100 B` remaining combined — 33 TODO + 1 partial; 11 Batch 1–2 modules completed)
+- **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`15,573 B` remaining — Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
     2. ~~`game/resolve/GenericSection.obj` (`91 B`, 8 procs)~~ `[DONE — Batch 1]`
@@ -1449,12 +1463,12 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     4. ~~`game/resolve/ShaderLibSection.obj` (`2,224 B`, 21 procs)~~ `[DONE — Batch 1]`
     5. ~~`game/resolve/Resolve.obj` (`4,065 B`, 16 procs)~~ `[DONE — Batch 1]`
   - **Batch 2 (Relocation, Stream Sections, Specialisation, Spline & Demo — `13,388 B`)**:
-    6. `game/Specialisation.obj` (`173 B`, 2 procs)
-    7. `game/demo.obj` (`245 B`, 3 procs)
-    8. `game/reloc.obj` (`2,070 B`, 16 procs)
-    9. `game/Stream/RelocateWorld.obj` (`2,458 B`, 13 procs)
-    10. `game/Stream/ComponentStream.obj` (`3,014 B`, 7 procs)
-    11. `game/Spline.obj` (`5,428 B`, 24 procs — `src/game/spline.h` exists)
+    6. ~~`game/Specialisation.obj` (`173 B`, 2 procs)~~ `[DONE — Batch 2]`
+    7. ~~`game/demo.obj` (`245 B`, 3 procs)~~ `[DONE — Batch 2]`
+    8. ~~`game/reloc.obj` (`2,070 B`, 16 procs)~~ `[DONE — Batch 2]`
+    9. ~~`game/Stream/RelocateWorld.obj` (`2,458 B`, 13 procs)~~ `[DONE — Batch 2]`
+    10. ~~`game/Stream/ComponentStream.obj` (`3,014 B`, 7 procs)~~ `[DONE — Batch 2]`
+    11. ~~`game/Spline.obj` (`5,428 B`, 24 procs)~~ `[DONE — Batch 2]`
   - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
     12. `game/GameValue.obj` (`3,638 B`, 42 procs — `src/game/GameValue.h` exists)
     13. `game/Save/SaveInfo.obj` (`11,935 B`, 64 procs — `src/game/Save/SaveInfo.h` exists)
