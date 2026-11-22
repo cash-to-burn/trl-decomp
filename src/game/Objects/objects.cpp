@@ -11,10 +11,13 @@
 #include "game/Objects/collectibles.h"
 #include "game/Objects/flammable.h"
 #include "game/Objects/instantpickup.h"
+#include "game/Objects/interacts.h"
+#include "game/Objects/modifiable.h"
 #include "game/Objects/projectiles.h"
 #include "game/Objects/rigidbodybreakable.h"
 #include "game/Objects/rigidbodyweapon.h"
 #include "game/Objects/ropeobj.h"
+#include "game/Objects/switches.h"
 #include "game/Objects/turret.h"
 #include "game/Objects/vehicleobj.h"
 #include "game/Objects/watervolume.h"
@@ -183,8 +186,7 @@ extern unsigned int DYNSFX_StopSfx(unsigned int handle);
 extern int DYNSFX_IsSfxPlaying(unsigned int handle);
 // 0x005c5530 (PDB: 0x005c7430 / ?DYNSFX_StartSfx@@YAXI@Z)
 extern unsigned int DYNSFX_StartSfx(unsigned int sfxID);
-// 0x005310c0..0x005312xx (ModObjState::MODIFIABLE_Process in modifiable.obj)
-extern void MODIFIABLE_Process(Instance* instance, GameTracker* gameTracker);
+// 0x00530920 / MODIFIABLE_Process (in modifiable.h)
 
 // Family dispatch targets referenced by ObjectInit (some still outside objects.obj)
 // 0x0051f900 / ANIMATE_Process, 0x00520420 / ANIMATE_Query, 0x00520be0 / ANIMATE_Init
@@ -201,10 +203,7 @@ extern void ANIMATEDSIMPLE_Init(Instance* instance, GameTracker* gameTracker);
 extern void DOORPLAYER_Process(Instance* instance, GameTracker* gameTracker);
 extern unsigned int DOORPLAYER_Query(Instance* instance, unsigned int query);
 extern void DOORPLAYER_Init(Instance* instance, GameTracker* gameTracker);
-// 0x0052f090 / INTERACT_Process, 0x0052f0f0 / INTERACT_Query, 0x0052f680 / INTERACT_Init
-extern void INTERACT_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int INTERACT_Query(Instance* instance, unsigned int query);
-extern void INTERACT_Init(Instance* instance, GameTracker* gameTracker);
+// 0x0052f090 / INTERACT_Process, 0x0052f0f0 / INTERACT_Query, 0x0052f680 / INTERACT_Init (in interacts.h)
 // 0x00533f10 / PRESSUREPLATE_Process, 0x00533f70 / PRESSUREPLATE_Query, 0x005344a0 / PRESSUREPLATE_Collide, 0x00534390 / PRESSUREPLATE_Init
 extern void PRESSUREPLATE_Process(Instance* instance, GameTracker* gameTracker);
 extern unsigned int PRESSUREPLATE_Query(Instance* instance, unsigned int query);
@@ -230,10 +229,7 @@ extern void SPLINEVEHICLEOBJ_Collide(Instance* instance, GameTracker* gameTracke
 extern void SPLINEVEHICLEOBJ_AdditionalCollide(Instance* instance, GameTracker* gameTracker);
 extern unsigned int SPLINEVEHICLEOBJ_Query(Instance* instance, unsigned int query);
 extern void SPLINEVEHICLEOBJ_Init(Instance* instance, GameTracker* gameTracker);
-// 0x00542db0 / SWITCH_Query, 0x005433e0 / SWITCH_Process, 0x00543900 / SWITCH_Init
-extern void SWITCH_Process(Instance* instance, GameTracker* gameTracker);
-extern unsigned int SWITCH_Query(Instance* instance, unsigned int query);
-extern void SWITCH_Init(Instance* instance, GameTracker* gameTracker);
+// 0x00542db0 / SWITCH_Query, 0x005433e0 / SWITCH_Process, 0x00543900 / SWITCH_Init (in switches.h)
 // 0x0054c2e0 / RBWEAPON_Collide, 0x0054c670 / RBWEAPON_Query, 0x0054cee0 / RBWEAPON_Process (weapons/rigidbodyweapon)
 // 0x005d6b60 / VehicleMovement::Query, 0x005d7340 / VehicleMovement::Init, 0x005d7470 / VehicleMovement::Process
 // (already in VehicleMovement.h!)

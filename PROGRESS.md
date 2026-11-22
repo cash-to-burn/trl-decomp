@@ -1427,6 +1427,17 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Decoded exact retail constants & behavior: `cdc::RenderFSEffect::Reset` diagonal identity LUTs & `0x00ffffff` colors / `sNoise.m_nMaxAlpha = 64` / `sFeedback` defaults, `EVENT_SetPostFilterFXParam`/`ColorParam`/`Palette` switch dispatch & packed `0x80000000` high-bit color convention, `EVENT_SetCinematicPosition` `[0, 2*PI)` turn wrapping, `EVENT_ProcessUnitEventVariableStorage` difficulty-mode (`0`/`1`/`2`) overrides, `EVENT_SignalAction` `Signal` array indexing & `(param <= 1) ? 0 : 1` camera stack slot nibbles, `EVENT_DoDamageWithType` (`0x1000000` + `SetMonsterHitData`), and shared force/box/angle helpers across all 20 `Apply`/`AtomApply` and `SegmentVs*` functions.
   - Replaced duplicate `EVENT_*` externs in `instance.cpp` and `relocateworld.cpp` with `#include "game/event.h"` and compiled zero-warning with `i686-w64-mingw32-g++ -std=c++14 -Wall -Wextra -Werror` and full `trl_decomp_core` + `trl_hook_dll` CMake build.
 
+#### Priority 4, Batch 8 (`bgobject.obj`, `interacts.obj`, `switches.obj`, `modifiable.obj` — `13,140 B`, 41 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `bgobject.obj` (`BGOBJECT_SplineUpdate`, `BGOBJECT_UnlinkFromParent`, `BGOBJECT_LinkToParent`, `BGOBJECT_InitObjects`, `BGOBJECT_DynamicLinkToParent`, `BGOBJECT_Process`) | `0x0041d5f0..0x0041dc07` / `0x0041c5c0..0x0041cbd8` | [x] Done | `bgobject.h/.cpp` |
+| `interacts.obj` (`INTERACT_StartInteraction`, `INTERACT_EndInteraction`, `INTERACT_EndAuxInteraction`, `INTERACT_CheckEngagementConditions`, `INTERACT_Process`, `INTERACT_Query`, `INTERACT_MessageHandler`, `INTERACT_Init`) | `0x0052ef00..0x0052f80f` / `0x00530be0..0x005314ef` (+ `0x005e6180` ICF) | [x] Done | `Objects/interacts.h/.cpp`, `Objects/objects.cpp` |
+| `switches.obj` (`SWITCH_Query`, `SWITCH_Toggle`, `SWITCH_Set`, `SWITCH_Rotate`, `SWITCH_ProcessIntroData`, `SWITCH_Process`, `SWITCH_Idle`, `SWITCH_Init`) | `0x00542db0..0x00543a69` / `0x00544db0..0x00545a6a` | [x] Done | `Objects/switches.h/.cpp`, `Objects/objects.cpp` |
+| `modifiable.obj` (`MODIFIABLE_VerifyState`, `ModObjState::ModObjState`/`~ModObjState`, `MODIFIABLE_InvokeTransition`, `MODIFIABLE_TransitionPossible`, `MODIFIABLE_ConsiderTransition`, `MODIFIABLE_ConsiderTransitionExact`, `MODIFIABLE_ConsiderTransitionDamageType`, `MODIFIABLE_SwitchState`, `MODIFIABLE_ForceReaction`, `MODIFIABLE_Process`, `MODIFIABLE_Query`, `MODIFIABLE_Clear`, `MODIFIABLE_MessageHandler`, `MODIFIABLE_Init` + free wrappers & `MODIFIABLE_ProcessIntroData`) | `0x0052f810..0x00531083` / `0x005314f0..0x00532d64` | [x] Done | `Objects/modifiable.h/.cpp`, `Objects/objects.cpp` |
+- **Structs, Enums & Globals Added/Verified**:
+  - Added `static_assert`-checked `InteractProp` (`0x38`), `InteractData` (`0x68`), `InteractSaveData` (`0x04`), `_SwitchProp` (`0x54`), `_SwitchData` (`0x90`), `_SwitchSaveData` (`0x20`), `SwitchIntroData` (`0x1c`), `_ModObjExplosionProp` (`0x14`), `_ModObjReactionProp` (`0x24`), `_ModObjStateProp` (`0x1c` + packed `NextPacked()`), `ModObjSaveData` (`0x04`), `ModObjState` (`0x70`), and enums `InteractionType`, `InteractionState`, `eReactionEvent` (`0..18`), plus retail-verified 18-entry `REACTION_FLAGS` (`0x00f170c0` / PDB `seg 3:0x73e8`).
+  - Documented SecuROM-wrapped entry points (`INTERACT_EndInteraction` `ds:0x1bf5eac`, `INTERACT_EndAuxInteraction` `ds:0x1bf5e0c`, `MODIFIABLE_TransitionPossible` `ds:0x1bf5ab8`, `MODIFIABLE_SwitchState` `ds:0x1bf5ac8`, `MODIFIABLE_Query` `ds:0x1bf5d90`, `MODIFIABLE_Process` `ds:0x1bf5f20`, `MODIFIABLE_ProcessIntroData` `ds:0x1bf59ec`, `MODIFIABLE_Clear` `ds:0x1bf5bd0`, `MODIFIABLE_MessageHandler` `ds:0x1bf5934`), wired `interacts.h`/`switches.h`/`modifiable.h` into `objects.cpp`, and verified zero-warning builds.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1439,7 +1450,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 24 | 97,148 B | 0 | **97,148 B** |
+| **4** | Events, Scripting & DTP Data | 20 | 84,008 B | 0 | **84,008 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1504,7 +1515,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`97,148 B` remaining combined — 24 TODO; 21 Batch 1–7 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`84,008 B` remaining combined — 20 TODO; 25 Batch 1–8 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1535,12 +1546,12 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     20. ~~`game/Tables.obj` (`16,645 B`, 1 proc / object+script tables)~~ `[DONE — Batch 6]`
   - **Batch 7 (Event System — `26,741 B`)**:
     21. ~~`game/event.obj` (`26,741 B`, 272 procs)~~ `[DONE — Batch 7]`
-- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`45,064 B` — Batch 8–10)**:
-  - **Batch 8 (BG, Interacts, Switches & Modifiable — `12,140 B`)**:
-    22. `game/bgobject.obj` (`1,515 B`, 6 procs)
-    23. `game/Objects/interacts.obj` (`2,271 B`, 8 procs)
-    24. `game/Objects/switches.obj` (`3,217 B`, 8 procs)
-    25. `game/Objects/modifiable.obj` (`6,137 B`, 19 procs)
+- **Tier C — Interactive, Puzzle & Rigid-Body World Objects (`31,965 B` remaining — Batch 8–10)**:
+  - **Batch 8 (BG, Interacts, Switches & Modifiable — `13,140 B` — COMPLETE)**:
+    22. ~~`game/bgobject.obj` (`1,515 B`, 6 procs)~~ `[DONE — Batch 8]`
+    23. ~~`game/Objects/interacts.obj` (`2,271 B`, 8 procs)~~ `[DONE — Batch 8]`
+    24. ~~`game/Objects/switches.obj` (`3,217 B`, 8 procs)~~ `[DONE — Batch 8]`
+    25. ~~`game/Objects/modifiable.obj` (`6,137 B`, 19 procs)~~ `[DONE — Batch 8]`
   - **Batch 9 (Animated Objects, Doors & Pulleys — `11,413 B`)**:
     26. `game/Objects/animatedsimple.obj` (`1,528 B`, 5 procs)
     27. `game/Objects/animated.obj` (`5,855 B`, 6 procs)
