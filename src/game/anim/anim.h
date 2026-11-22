@@ -220,6 +220,14 @@ struct AnimFxHeader {
 };
 static_assert(sizeof(AnimFxHeader) == 0x08, "AnimFxHeader size mismatch");
 
+// Size: 0x0c (12 bytes, TI: 0x5aaa)
+struct ObjectEffectFXA {
+    /* 0x00 */ AnimFxHeader effectHeader;
+    /* 0x08 */ ObjectEffectData effectData;
+};
+static_assert(sizeof(ObjectEffectFXA) == 0x0c, "ObjectEffectFXA size mismatch");
+static_assert(offsetof(ObjectEffectFXA, effectData) == 0x08, "ObjectEffectFXA::effectData offset mismatch");
+
 // Size: 0x20 (32 bytes, TI: 0x5ac8; followed by mSectionDataOffset[])
 struct AnimFragment {
     /* 0x00 */ float mTransX;
@@ -753,5 +761,12 @@ cdc::Quat ANIM_GetRotationFromBlendId(Instance* inst, int16_t blendId);         
 cdc::Vector3 ANIM_GetTranslationAtTime(const AnimFragment* keylist, int seg, float time);       // 0x0041b090 (PDB: 0x0041a060)
 void ANIM_GetTransformAtTime(cdc::Quat* outRot, cdc::Vector3* outTrans, const AnimFragment* keylist, int segOrZero, float time); // 0x0041b350 (PDB: 0x0041a320)
 void ANIM_GetAnimBlendTransformAtTime(AnimProcessor* ap, const Anim& anim, cdc::Quat* outRot, cdc::Vector3* outTrans, int targetSeg, float time, bool applyMirror); // 0x0041b780 (PDB: 0x0041a750)
+
+// Instance animation callbacks (implemented in game/instance.cpp)
+// 0x00455ba0 (PDB: 0x004571e0 / ?INSTANCE_DefaultEmptyAnimCallback@@YAHPAVAnimProcessor@@HW4G2AnimCallbackMsg@@HHPAX@Z)
+int INSTANCE_DefaultEmptyAnimCallback(AnimProcessor* ap, int segment, G2AnimCallbackMsg msg, int dataA, int dataB, void* callbackData);
+
+// 0x00456cc0 (PDB: 0x00458340 / ?INSTANCE_DefaultAnimCallback@@YAHPAVAnimProcessor@@HW4G2AnimCallbackMsg@@HHPAX@Z)
+int INSTANCE_DefaultAnimCallback(AnimProcessor* ap, int segment, G2AnimCallbackMsg msg, int dataA, int dataB, void* callbackData);
 
 #endif // GAME_ANIM_ANIM_H

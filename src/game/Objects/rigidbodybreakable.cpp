@@ -60,7 +60,7 @@ extern void MINIINSTANCE_SetMatrices(BaseInstance* instance, Model* model);
 // 0x004611d0 (PDB: 0x00462500 / ?MINIINSTANCE_KillInstance@@YAXPAUBaseInstance@@@Z)
 extern void MINIINSTANCE_KillInstance(BaseInstance* instance);
 // 0x00455f90 (PDB: 0x00457610 / ?INSTANCE_SetRotation@@YAXPAUInstance@@ABVEuler@cdc@@@Z)
-extern void INSTANCE_SetRotation(Instance* instance, const cdc::Euler* rot);
+extern void INSTANCE_SetRotation(Instance* instance, const cdc::Euler& rot);
 // 0x005d3740 / STREAM_SetInstancePosition
 extern void STREAM_SetInstancePosition(Instance* instance, const cdc::Vector3* pos);
 // 0x00531850 (PDB: 0x00533530 / ?OBJ_AnimCallback@@YAHPAVAnimProcessor@@HW4G2AnimCallbackMsg@@HHPAX@Z)
@@ -864,7 +864,7 @@ Message* RIGIDBODYBREAKABLE_Idle(Instance* instance, Message* message)
         return nullptr;
 
     case 0x4000b:
-        INSTANCE_SetRotation(instance, reinterpret_cast<const cdc::Euler*>(message->Data));
+        INSTANCE_SetRotation(instance, *reinterpret_cast<const cdc::Euler*>(message->Data));
         return nullptr;
 
     case 0x40013:

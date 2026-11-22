@@ -1397,6 +1397,16 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-verified `ObjectData` (`0x08` B), `RADType` (`0x0c` B), `RADInfo` (`0x70` B), `ObjectDTPData` (`0x54` B) & `ObjectDTPData::ObjectHeader` (`0x3c` B with byte-sized model indices `+0x1c..+0x1f` and `RAD_Icon_*`/`RAD_Color_Override` bitfields at `+0x20`), `SoundEffects` (`0x30` B), `SoundGroupAssignments` (`0x18` B), and `GlobalSoundInfo` (`0x20` B); exposed `Player::playerEventHistory` (`+0xb30`) in `player/player.h` and `GameDifficultySettings::IsEnabledInGameRADGlow` in `GameDifficulty.h`.
   - Documented SecuROM-wrapped `objects.obj` helpers (`OBJ_CheckAbility`, `OBJ_CollideOnlyWithSpheresAndBoxes`, `OBJ_CollideWithAll`, `OBJ_TurnOffCollision`, `OBJ_TurnOnCollision`, `OBJ_PlayAnimOnce`, `OBJ_EnableOffensiveCollision`, `OBJ_EnableDefensiveCollision`, `OBJ_InitRADTimers`, `OBJ_SetRADDisplayMode`, `OBJ_SetRADScanTarget`, `QueryWasHit`, `ObjectProcess`), updated 7 `Objects/*.cpp` callers (`weapons.cpp`, `collectibles.cpp`, `breakablestatic.cpp`, `instantpickup.cpp`, `rigidbodybreakable.cpp`, `breakable.cpp`, `turret.cpp`) to match PDB `ERAD_Display`/`uint16_t`/`unsigned int` signatures, and verified full `ObjectInit` dispatch across all 26 object families (`0..0x2a`).
 
+#### Priority 4, Batch 5 (`miniInstance`, `Instance` — `24,203 B`, 109 procs)
+| Module / Functions | Retail / PDB VAs | Status | Location |
+|---|---|---|---|
+| `miniInstance.obj` (`MINIINSTANCE_*` — all 23 routines: list/pool alloc, `SetModel`, `KillInstance`, `Find`, link/unlink, `Process`, `CleanUpInstanceList`, `DefaultInit`, `DefaultAnimCallback`, `PlayAnimOnce/Loop`, `IntroduceInstance`, `BirthObjectNoParent`, `RelocateInstances`) | `0x004608f0..0x00461c2a` / `0x00462270..0x004635ba` | [x] Done | `miniInstance.h/.cpp` |
+| `Instance.obj` (`INSTANCE_*` & static helpers — all 83 code procs in retail `.text`: pool/list/group, `Deactivate`/`Reactivate`, `ProcessIntro`, `InitEffects`, `AdditionalCollide`/`AnimationFunctions`, `SplineUpdate`/`IntroduceSplineInfo`, `SetupHModelList`, `Query`/`Post`/`Broadcast`, `Find*`, `Handle*`, `Unlink*`, `SoundStream` suite, `SetModel`, `SetCurrentStreamUnitID`, `Hide/UnhideDrawGroup*`, `GetPosFromSegment`, `SetRotation`, `RADInit`, `DeactivateFarInstances`, `DoFade`, `IntroduceCommon1/2`, `BirthCommon`, `PlainDeath`/`KillInstance`, `SetStatsData`, `RelativePosition*`, `LinkToParent*`, `DynamicLinkToParentMarker`, `ChangeLinkNode`, `DefaultAnimCallback`, `SetPositionPlayerFindGround`, `ReallyRemoveInstance`, `CleanUpInstanceList`, `ProcessFunctions`, `DefaultInit`, `SpatialRelationships`, `ReallyRemoveAllChildren`, `GetTargetPosition`, `IntroduceInstance`, `BirthObject*`, `IntroduceSavedInstance*`) | `0x00454480..0x00459200` / `0x00455a80..0x0045a881` | [x] Done | `instance.h/.cpp` |
+- **Structs & Retail Verification Notes**:
+  - Verified zero SecuROM `1bf5` stubs across `miniInstance.obj` (`0x004608f0..0x00461c2a`) and `Instance.obj` (`0x00454480..0x00459200`), and exact retail code offsets (`-0x1980` for `miniInstance.obj`, `-0x1600` to `-0x1680` for `Instance.obj`).
+  - Added `static_assert`-verified `MiniInstanceList` (`0xa010` B, removed duplicate/wrong `int` arrays from `MultibodyClient.h/.cpp`), `ObjectEffectData` (`0x04` B in `obtable.h` + fixed `Object::numberOfEffects` at `+0x56` to `int16_t`), `ObjectEffectFXA` (`0x0c` B in `anim/anim.h`), `HInfo` (`0x20` B in `collide.h`), `ObjectStreamSound` (`0x4c` B), `AnimSoundStreamData` (`0x0c` B), `SFXData` (`0x28` B), `SoundStreamHolder` (`0x98` B, mapped to `GameTracker::pad170`), and `evCollideInstanceStatsData` (`0x40` B); fixed `Instance::splineFlags` (`uint16_t`), `targetFrame`/`clipBeg`/`clipEnd`/`targetFade`/`fadeFrames` (`int16_t` widths matching retail `movsx`), and `INSTANCE_BirthObjectAtSegment(Instance*, int, int, int)`.
+  - Fixed mislabeled `INSTANCE_BirthCommon` -> `INSTANCE_DefaultInit` at `0x00457a20`, decoded `INSTANCE_DefaultAnimCallback` jump tables (`0x4570d8`, `0x4570e8`, `0x457104`) & `gIntroDataHandlers` (`0x00f15148`), aligned callers (`Objects/rigidbodybreakable.cpp`, `Save/SaveInfo.cpp`, `Objects/turret.cpp`, `camera/cameralook.cpp`), and exposed `INSTANCE_DefaultEmptyAnimCallback`/`INSTANCE_DefaultAnimCallback` in `anim/anim.h`.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1409,7 +1419,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 29 | 150,734 B | 1 (`Instance.obj`) | **170,106 B** |
+| **4** | Events, Scripting & DTP Data | 28 | 145,903 B | 0 | **145,903 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1474,7 +1484,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`170,106 B` remaining combined — 29 TODO + 1 partial; 15 Batch 1–4 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`145,903 B` remaining combined — 28 TODO; 17 Batch 1–5 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1492,13 +1502,13 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 3 (GameValue & SaveInfo — `15,573 B`)**:
     12. ~~`game/GameValue.obj` (`3,638 B`, 42 procs)~~ `[DONE — Batch 3]`
     13. ~~`game/Save/SaveInfo.obj` (`11,935 B`, 64 procs)~~ `[DONE — Batch 3]`
-- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`72,955 B` combined — Batch 4–7)**:
+- **Tier B — Object/Instance Core, Generic, Tables & Script/Event VM (`48,755 B` remaining — Batch 4–7)**:
   - **Batch 4 (Generic & Base Objects — `11,421 B`)**:
     14. ~~`game/Generic.obj` (`1,514 B`, 6 procs)~~ `[DONE — Batch 4]`
     15. ~~`game/Objects/objects.obj` (`9,907 B`, 41 procs)~~ `[DONE — Batch 4]`
   - **Batch 5 (Instance & miniInstance — `24,203 B`)**:
-    16. `game/miniInstance.obj` (`4,831 B`, 23 procs)
-    17. `game/Instance.obj` (`19,372 B`, 86 procs — `[PARTIAL]` in `src/game/instance.h/.cpp`)
+    16. ~~`game/miniInstance.obj` (`4,831 B`, 23 procs)~~ `[DONE — Batch 5]`
+    17. ~~`game/Instance.obj` (`19,372 B`, 86 procs)~~ `[DONE — Batch 5]`
   - **Batch 6 (Script, VM & Tables — `22,014 B`)**:
     18. `game/Script.obj` (`2,963 B`, 14 procs)
     19. `game/Vm.obj` (`2,406 B`, 4 procs)

@@ -38,9 +38,6 @@ extern void RBUTIL_MarkerPos2World(BaseInstance* inst, HMarker* marker, cdc::Vec
 // Globals defined in MultibodyClient.obj
 MultibodySystem* gMultibodySystem = nullptr;            // 0x01116f50 (PDB: 0x0111a100)
 cdc::Vector3 gLineProbeColor = cdc::Vector3::Make(1.0f, 0.0f, 0.0f); // 0x01116f60 (PDB: 0x0111a110)
-MiniInstanceList gMiniInstanceList = {};
-int gMiniInstanceIntroUniqueIDs[160] = {};
-int gMiniInstanceStreamIDs[160] = {};
 
 static char warning[512] = {};                          // PDB: warning
 static int warningLife = 0;                             // PDB: warningLife

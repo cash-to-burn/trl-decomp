@@ -138,12 +138,6 @@ uint32_t s_savedEventVars[SaveInfo::kEventVarCount];                     // 0x01
 uint8_t s_checkpointDeadBits[SaveInfo::kDeadBitBytes];                   // 0x0113f318
 int numbufferedIntros = 0;                                               // 0x0113f79c
 
-// 0x00458c90 (PDB: 0x0045a310 / ?INSTANCE_IntroduceSavedInstanceWithIntro@@YAPAUInstance@@PAUSavedIntroWithIntro@@PAUStreamUnit@@PAH@Z)
-inline Instance* INSTANCE_IntroduceSavedInstanceWithIntro(SavedIntroWithIntro* saved, StreamUnit* unit, int* pOut)
-{
-    return reinterpret_cast<Instance* (*)(SavedIntroWithIntro*, StreamUnit*, int*)>(0x00458c90)(saved, unit, pOut);
-}
-
 // External engine globals referenced in SaveInfo.obj
 uint32_t s_levelStartTimeHi = 0;                                         // 0x010e5764
 uint32_t s_levelStartTimeLo = 0;                                         // 0x010e5760

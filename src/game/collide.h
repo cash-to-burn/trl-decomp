@@ -70,6 +70,19 @@ struct HMarker {
 };
 static_assert(sizeof(HMarker) == 0x20, "HMarker size mismatch");
 
+// Size: 0x20 (32 bytes, TI: 0x59df)
+struct HInfo {
+    /* 0x000 */ int numHSpheres;
+    /* 0x004 */ HSphere* hsphereList;
+    /* 0x008 */ int numHBoxes;
+    /* 0x00c */ HBox* hboxList;
+    /* 0x010 */ int numHMarkers;
+    /* 0x014 */ HMarker* hmarkerList;
+    /* 0x018 */ int numHCapsules;
+    /* 0x01c */ HCapsule* hcapsuleList;
+};
+static_assert(sizeof(HInfo) == 0x20, "HInfo size mismatch");
+
 // Size: 0x08 (8 bytes, TI: 0x5f61)
 struct HPrim {
     /* 0x000 */ uint8_t hpFlags;

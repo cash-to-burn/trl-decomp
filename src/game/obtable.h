@@ -22,6 +22,13 @@ struct ObjectDTPData;
 struct VramLink;
 struct ClothSetup;
 
+// Size: 0x4 (4 bytes, TI: 0x5a85)
+struct ObjectEffectData {
+    uint8_t effectNumber;                   // 0x00
+    int8_t modifierList[3];                 // 0x01
+};
+static_assert(sizeof(ObjectEffectData) == 0x4, "ObjectEffectData size mismatch");
+
 // Size: 0x8 (8 bytes, TI: 0x5aae)
 struct ObjectBase {
     AnimBlend* animBlend;                   // 0x00
@@ -64,8 +71,7 @@ struct Object {
     int16_t sectionA;                       // 0x50
     int16_t sectionB;                       // 0x52
     int16_t sectionC;                       // 0x54
-    unsigned char numberOfEffects;          // 0x56
-    unsigned char pad057;                   // 0x57
+    int16_t numberOfEffects;                // 0x56
     ObjectEffectFXA* effectList;            // 0x58
     _GenericFXObject* effectData;           // 0x5c
     ObjectDTPData* objectDTPData;           // 0x60

@@ -12,6 +12,7 @@
 #include "game/Multibody/src/MultibodyTypes.h"
 #include "game/collide.h"
 #include "game/instance.h"
+#include "game/miniInstance.h"
 
 struct CharacterProxy;
 struct IndexedFace;
@@ -137,16 +138,7 @@ static_assert(offsetof(AnimatedGeoms, segment) == 0x80, "AnimatedGeoms::segment 
 static_assert(offsetof(AnimatedGeoms, numGeoms) == 0xa0, "AnimatedGeoms::numGeoms offset mismatch");
 static_assert(sizeof(AnimatedGeoms) == 0xa4, "AnimatedGeoms size mismatch");
 
-// PDB: MiniInstanceList (size: 0xa010)
-struct MiniInstanceList {
-    int numInstances;           // 0x0000
-    int nextInstanceID;         // 0x0004
-    BaseInstance* first;        // 0x0008
-    BaseInstance* first_free;   // 0x000c
-    BaseInstance instance[160]; // 0x0010
-};
-static_assert(offsetof(MiniInstanceList, instance) == 0x0010, "MiniInstanceList::instance offset mismatch");
-static_assert(sizeof(MiniInstanceList) == 0xa010, "MiniInstanceList size mismatch");
+// PDB: MiniInstanceList is defined in game/miniInstance.h
 
 // PDB: LineTerrainResult (size: 0x08)
 struct LineTerrainResult {
@@ -187,9 +179,6 @@ static_assert(sizeof(LineProbeContext) == 0x40, "LineProbeContext size mismatch"
 
 extern MultibodySystem* gMultibodySystem;          // 0x01116f50 (PDB: 0x0111a100)
 extern cdc::Vector3 gLineProbeColor;               // 0x01116f60 (PDB: 0x0111a110)
-extern MiniInstanceList gMiniInstanceList;
-extern int gMiniInstanceIntroUniqueIDs[160];
-extern int gMiniInstanceStreamIDs[160];
 
 // 0x00552090 (PDB: 0x00554090)
 float MULTIBODY_ComputeApproxImpulse(const Contact* contact);

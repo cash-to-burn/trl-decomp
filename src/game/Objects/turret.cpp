@@ -67,8 +67,8 @@ extern void INSTANCE_Post(Instance* instance, int message, int data);
 extern BaseInstance* INSTANCE_GetFromHandle(InstanceHandle* handle);
 // 0x00455450 (PDB: 0x00456a90 / ?INSTANCE_SetHandle@@YAXPAUInstanceHandle@@PAUBaseInstance@@@Z)
 extern void INSTANCE_SetHandle(InstanceHandle* handle, BaseInstance* instance);
-// 0x00455f20 (PDB: 0x004575a0 / INSTANCE_GetPosFromSegment)
-extern void INSTANCE_GetPosFromSegment(Instance* inst, int seg, cdc::Vector3* outPos);
+// 0x00455f20 (PDB: 0x004575a0 / ?INSTANCE_GetPosFromSegment@@YAIPAUInstance@@HAAVVector3@cdc@@@Z)
+extern unsigned int INSTANCE_GetPosFromSegment(Instance* inst, int seg, cdc::Vector3* outPos);
 // 0x004560a0 (PDB: 0x00457720 / INSTANCE_GetFromBaseInstance)
 extern Instance* INSTANCE_GetFromBaseInstance(BaseInstance* base);
 // 0x00458750 (PDB: 0x00459dd0 / ?INSTANCE_BirthObject@@YAPAUInstance@@PAU1@PAUObject@@HH@Z)
