@@ -246,7 +246,7 @@ int ResidentCinematic::GetCameraUnitId()
 void ResidentCinematic::Init(
     const char* pName,
     int streamUnitID,
-    bool /*cameraControl*/,
+    bool cameraControl,
     bool restorePositions,
     int endTriggerID,
     const char* pDataPointer,
@@ -266,13 +266,14 @@ void ResidentCinematic::Init(
     m_hasSubtitles = (hasSubVal != 0);
 
     m_packetOffset = 0x800;
-    m_pCinematicHandler = CinematicHandler::Create(this, pName, restorePositions, endTriggerID, m_noRingBuffer);
+    m_pCinematicHandler = CinematicHandler::Create(this, cameraControl, restorePositions, endTriggerID);
 
     if (m_noRingBuffer) {
         int outSize = 0;
         int outUnit = 0;
         PackResidentCinematic(m_pDataPointer, &outSize, &outUnit);
-        m_pCinematicHandler->SetBufferPointer(m_pDataPointer + m_packetOffset);
+        m_pCinematicHandler->SetBufferPointer(
+            const_cast<unsigned char*>(reinterpret_cast<const unsigned char*>(m_pDataPointer + m_packetOffset)));
         const int oldLower = m_pCinematicHandler->GetWriteOffsetLowerLimit();
         m_pCinematicHandler->SetWriteOffsetLowerLimit(oldLower + m_dataSize);
         const int oldUpper = m_pCinematicHandler->GetWriteOffsetUpperLimit();

@@ -1495,6 +1495,12 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added all 15 `RuntimeCineCommand` subclasses (`Hide` `0x08`, `HideActor` `0x0c`, `DebugText` `0x0c`, `Animate` `0x1c`, `Cinematic` `0x20`, `ScreenWipe` `0x0c`, `Sound` `0x0c`, `Sound2D` `0x0c`, `ScriptMessage` `0x0c`, `Floor` `0x08`, `CameraShake` `0x18`, `FSFX` `0x11c`, `EffectOnce` `0x0c`, `Cineractive` `0x10`, `Timescale` `0x118`) and `RegisterGameCineCommands()` in `game/GameCineCommand.{h,cpp}`.
   - Added `CineToStart` (`0x0c`) and full game-side cutscene/camera/trigger/relocation/load-dump glue in `game/CDCCine.{h,cpp}` (and added `MultiplexStream` vtable slots `+0x30..+0x38` in `game/event.h`), wiring `event.cpp`, `collectibles.cpp`, and `relocateworld.cpp` to `game/CDCCine.h`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` builds across all 11 TUs and full `trl_decomp_core` + `trl_hook_dll` CMake build.
 
+#### Priority 4, Batch 13 (`CinematicHandler` & Zoom Helper — `12,051 B`, 49 procs — **Priority 4 100% Complete**)
+- `game/CinematicHandler.obj` (`12,051 B`, `0x00420fe0..0x00423fdf`, 49 procs):
+  - Created `src/game/CinematicHandler.h` & `src/game/CinematicHandler.cpp` implementing `CinematicHandler` (`0x04`), `CinematicHandlerHost` (`0x08`, 13-slot vtable), `CinematicHandlerImpl` (`0xf0`) with all PDB-verified nested structs (`FloatChannel` `0x10`, `IntroEntry` `0x08`, `Anchor` `0x0c`, `Skeleton` `0x80`, `Trigger` `0x08`), and `CAMERA_UpdateZoomGameValue(float projDist, float minProjDist)` (`0x004210f0`).
+  - Implemented static 256 KB ring buffer (`s_cinematicRingBuffer`) & 16 KB subtitle ring buffer paths, RLE `FloatChannel` decoding, `ReadPreamble` / `ReadHeader`, `TakeControl` / `ReleaseControl`, `DirectInstance` (bone transform hierarchy, scale inheritance, root bone/stream unit updates, shadow ground probe), `DirectCamera` (cut/weighted matrix, `-pi/2` X-axis alignment, Euler gimbal-lock bypass when identity anchor, FOV Taylor `tan` projection distance + `CAMERA_UpdateZoomGameValue`), `ProcessSubtitle` (language/forced-subtitle filtering, `Subtitle::Add`, `SAVE_RememberDialogue`), `GetStreamingUnitIDFromPoint` (`MULTIBODY_LegacyLineProbe` + `COLLIDE_Signals`), and `NextFrame` (rewind on scrub, trigger dispatch, cloth sync/relaxation on camera cuts, debug timecode HUD).
+  - Fixed `CinematicHandler::Create` signature in `ResidentCinematic.{h,cpp}` to match the PDB 4-arg prototype (`Create(CinematicHandlerHost*, bool cameraControl, bool restorePositions, int endTriggerID)`) and `#include "game/CinematicHandler.h"`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across `CinematicHandler.cpp`, `ResidentCinematic.cpp`, `CDCCine.cpp`, `GameCineCommand.cpp`, `instncg2.cpp`, and `event.cpp`, plus full `trl_decomp_core` + `trl_hook_dll` CMake build.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1507,7 +1513,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 1 | 12,051 B | 0 | **12,051 B** |
+| **4** | Events, Scripting & DTP Data | 0 | 0 B | 0 | **0 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1572,7 +1578,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`12,051 B` remaining combined — 1 TODO; 44 Batch 1–12 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`0 B` remaining — **100% COMPLETE**; 45 Batch 1–13 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1633,8 +1639,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     42. ~~`game/GameCineEntity.obj` (`1,496 B`, 37 procs)~~ `[DONE — Batch 12]`
     43. ~~`game/CDCCine.obj` (`5,570 B`, 63 procs)~~ `[DONE — Batch 12]`
     44. ~~`game/GameCineCommand.obj` (`7,537 B`, 106 procs)~~ `[DONE — Batch 12]`
-  - **Batch 13 (`CinematicHandler` — `12,051 B`)**:
-    45. `game/CinematicHandler.obj` (`12,051 B`, 49 procs)
+  - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
+    45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
 #### Priority 5: Rendering, FX & UI/HUD (`536,886 B` combined — 139 TODO + 3 partial)
 - **FX & Particles (`96,338 B`)**: `game/fx.obj` (`67,179 B`), `game/fxdraw.obj` (`23,082 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Objects/objectFx.obj` (`1,566 B`)
