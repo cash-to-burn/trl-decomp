@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <new>
 
 namespace cdc {
 
@@ -21,6 +22,7 @@ struct Pair {
 // Lightweight dynamic array matching PDB cdc::ArrayImpl / cdc::Array<T> (size: 0x0c)
 template <typename T>
 struct Array {
+    typedef T value_type;
     uint32_t size;     // +0x00
     uint32_t capacity; // +0x04
     T* data;           // +0x08
@@ -29,6 +31,7 @@ struct Array {
 
     ~Array()
     {
+        DestroyRange(data, data + size);
         if (capacity != 0) {
             std::free(data);
         }
@@ -45,8 +48,9 @@ struct Array {
         }
         T* newData = static_cast<T*>(std::malloc(newCap * sizeof(T)));
         for (uint32_t i = 0; i < size; ++i) {
-            newData[i] = data[i];
+            new (static_cast<void*>(newData + i)) T(data[i]);
         }
+        DestroyRange(data, data + size);
         if (capacity != 0) {
             std::free(data);
         }
@@ -61,7 +65,7 @@ struct Array {
             reserve(newCap);
         }
         if (data != nullptr) {
-            data[size] = val;
+            new (static_cast<void*>(data + size)) T(val);
         }
         ++size;
     }
@@ -70,7 +74,43 @@ struct Array {
     T* end() { return data + size; }
     const T* begin() const { return data; }
     const T* end() const { return data + size; }
-    void clear() { size = 0; }
+
+    void clear()
+    {
+        DestroyRange(data, data + size);
+        size = 0;
+    }
+
+    void resize(uint32_t newSize, const T& fill = T())
+    {
+        if (newSize > size) {
+            if (newSize > capacity) {
+                reserve(newSize);
+            }
+            for (uint32_t i = size; i < newSize; ++i) {
+                new (static_cast<void*>(data + i)) T(fill);
+            }
+        } else if (newSize < size) {
+            DestroyRange(data + newSize, data + size);
+        }
+        size = newSize;
+    }
+
+    T* erase(T* first, T* last)
+    {
+        const uint32_t count = static_cast<uint32_t>(last - first);
+        if (count == 0) {
+            return first;
+        }
+        T* oldEnd = data + size;
+        T* dst = first;
+        for (T* src = last; src != oldEnd; ++src, ++dst) {
+            *dst = *src;
+        }
+        DestroyRange(dst, oldEnd);
+        size -= count;
+        return first;
+    }
 
     // 0x00433ea0 (PDB: 0x004351e0 / ?insert@?$ArrayImpl@...@@QAEPAU...@@PAU...@@PBU...@@1@Z)
     T* insert(T* pos, const T* first, const T* last)
@@ -88,14 +128,15 @@ struct Array {
             }
             T* newData = static_cast<T*>(std::malloc(newCap * sizeof(T)));
             for (uint32_t i = 0; i < index; ++i) {
-                newData[i] = data[i];
+                new (static_cast<void*>(newData + i)) T(data[i]);
             }
             for (uint32_t i = 0; i < count; ++i) {
-                newData[index + i] = first[i];
+                new (static_cast<void*>(newData + index + i)) T(first[i]);
             }
             for (uint32_t i = index; i < size; ++i) {
-                newData[i + count] = data[i];
+                new (static_cast<void*>(newData + i + count)) T(data[i]);
             }
+            DestroyRange(data, data + size);
             if (capacity != 0) {
                 std::free(data);
             }
@@ -105,17 +146,83 @@ struct Array {
             return data + index;
         }
         for (uint32_t i = size; i > index; --i) {
-            data[i + count - 1] = data[i - 1];
+            const uint32_t dstIdx = i + count - 1;
+            if (dstIdx >= size) {
+                new (static_cast<void*>(data + dstIdx)) T(data[i - 1]);
+            } else {
+                data[dstIdx] = data[i - 1];
+            }
         }
         for (uint32_t i = 0; i < count; ++i) {
-            data[index + i] = first[i];
+            const uint32_t dstIdx = index + i;
+            if (dstIdx >= size) {
+                new (static_cast<void*>(data + dstIdx)) T(first[i]);
+            } else {
+                data[dstIdx] = first[i];
+            }
         }
         size = newSize;
         return data + index;
     }
+
+private:
+    static void DestroyRange(T* first, T* last)
+    {
+        for (T* p = first; p != last; ++p) {
+            p->~T();
+        }
+    }
 };
 
 static_assert(sizeof(Array<void*>) == 0x0c, "cdc::Array size mismatch");
+
+// Cursor matching PDB cdc::ConstCursor<Container> (size: 0x0c)
+template <typename Container>
+struct ConstCursor {
+    typedef typename Container::value_type value_type;
+    /* 0x00 */ const Container* m_container;
+    /* 0x04 */ const value_type* m_cur;
+    /* 0x08 */ const value_type* m_end;
+
+    ConstCursor() : m_container(nullptr), m_cur(nullptr), m_end(nullptr) {}
+    explicit ConstCursor(const Container& c)
+        : m_container(&c), m_cur(c.begin()), m_end(c.end())
+    {
+    }
+
+    bool AtEnd() const { return m_cur == m_end; }
+    ConstCursor& operator++() { ++m_cur; return *this; }
+    const value_type& operator*() const { return *m_cur; }
+};
+
+// Cursor matching PDB cdc::Cursor<Container> (size: 0x0c)
+template <typename Container>
+struct Cursor {
+    typedef typename Container::value_type value_type;
+    /* 0x00 */ Container* m_container;
+    /* 0x04 */ value_type* m_cur;
+    /* 0x08 */ value_type* m_end;
+
+    Cursor() : m_container(nullptr), m_cur(nullptr), m_end(nullptr) {}
+    explicit Cursor(Container& c)
+        : m_container(&c), m_cur(c.begin()), m_end(c.end())
+    {
+    }
+
+    bool AtEnd() const { return m_cur == m_end; }
+    Cursor& operator++() { ++m_cur; return *this; }
+    value_type& operator*() const { return *m_cur; }
+
+    // 0x005e5100 (PDB: 0x005e7e90)
+    void Erase()
+    {
+        m_cur = m_container->erase(m_cur, m_cur + 1);
+        m_end = m_container->end();
+    }
+};
+
+static_assert(sizeof(ConstCursor<Array<void*>>) == 0x0c, "cdc::ConstCursor size mismatch");
+static_assert(sizeof(Cursor<Array<void*>>) == 0x0c, "cdc::Cursor size mismatch");
 
 // Sorted associative map backed by cdc::Array<cdc::Pair<K, V>> (size: 0x0c)
 template <typename K, typename V>

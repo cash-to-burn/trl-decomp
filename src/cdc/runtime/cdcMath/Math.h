@@ -240,6 +240,20 @@ struct alignas(16) Euler : public Vector {
     }
 };
 
+// Size: 0x10 bytes (TI: 0x1bf9)
+struct Color {
+    /* 0x00 */ float r;
+    /* 0x04 */ float g;
+    /* 0x08 */ float b;
+    /* 0x0c */ float a;
+};
+
+// Size: 0x20 bytes (TI: 0x10d0)
+struct alignas(16) RotationLimits {
+    /* 0x00 */ Euler m_minRotLimits;
+    /* 0x10 */ Euler m_maxRotLimits;
+};
+
 struct alignas(16) Quat : public Vector {
     Quat() = default;
     // 0x005de3d0
@@ -927,6 +941,8 @@ struct _CVECTOR {
 static_assert(sizeof(cdc::Vector) == 0x10, "cdc::Vector size mismatch");
 static_assert(sizeof(cdc::Vector3) == 0x10, "cdc::Vector3 size mismatch");
 static_assert(sizeof(cdc::Euler) == 0x10, "cdc::Euler size mismatch");
+static_assert(sizeof(cdc::Color) == 0x10, "cdc::Color size mismatch");
+static_assert(sizeof(cdc::RotationLimits) == 0x20, "cdc::RotationLimits size mismatch");
 static_assert(sizeof(cdc::Quat) == 0x10, "cdc::Quat size mismatch");
 static_assert(sizeof(cdc::Matrix) == 0x40, "cdc::Matrix size mismatch");
 static_assert(sizeof(Vector3f) == 0x0c, "Vector3f size mismatch");

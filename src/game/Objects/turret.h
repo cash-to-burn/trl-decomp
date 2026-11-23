@@ -4,6 +4,7 @@
 #define GAME_OBJECTS_TURRET_H
 
 #include "common.h"
+#include "cdc/cdcSys/RCObject.h"
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/Objects/breakablestatic.h"
 #include "game/Objects/vehicleobj.h"
@@ -15,21 +16,6 @@ struct GameTracker;
 struct Joint;
 struct LayeredSound;
 struct Message;
-
-namespace cdc {
-
-template <typename T>
-struct HandleData {
-    T* ptr;
-    int refCount;
-};
-
-template <typename T>
-struct Handle {
-    HandleData<T>* data;
-};
-
-} // namespace cdc
 
 // PDB: SenseTarget (size: 0x14, TI: 0x6875)
 struct SenseTarget {

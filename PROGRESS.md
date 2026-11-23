@@ -1461,6 +1461,23 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Added `static_assert`-checked `evHideAtomData` (`0x08`), `evSetAtomStateData` (`0x08`), `evGetAtomDataData` (`0x0c`), `GetManualKnockbackData` (`0x14`), `RigidBodySimpleProp` (`0x10`), `RigidBodySimpleData` (`0x80`), `evRigidBodyJointData` (`0x10`), `RigidBodyCompoundJoint` (`0x68`), `RBCompoundSoundHookProp` (`0x04`), `RigidBodyCompoundProp` (`0x2c`), `SplineJointData` (`0x14`), `RbCompoundJointClientData` (`0x08`), `RigidBodyCompoundData` (`0x3f0`), `AtomSaveData` (`0x20`), `JointSaveData` (`0x48`), `RigidBodySaveData` (`0x40`), and enums `RigidBodyCompoundJointType`, `RigidBodyCompoundFlags`, `SplineJointStatus`, `SplineJointPlayback`, `SplineJointState`, `JointSaveFlags`, `RigidBodyCompoundJoint::RigidBodyCompoundJointFlags`.
   - Wired `rigidbodyutil.h`, `rigidbodysimple.h`, and `rigidbodycompound.h` into `rigidbodybreakable.cpp`, `objects.cpp`, `MultibodyClient.cpp`, and `collide.cpp` (replacing manual `extern` declarations) and verified zero-warning MinGW single-TU builds plus full `trl_decomp_core` and `trl_hook_dll` CMake builds.
 
+#### Priority 4, Batch 11 (`cdcCine` Core & Spline — `15,470 B`, 230 procs)
+
+| Module | Source / Header | Code Size | Procs | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `cdc/runtime/cdcCine/CineCommand.obj` | `src/cdc/runtime/cdcCine/CineCommand.{h,cpp}` | `247 B` | 7 | DONE |
+| `cdc/runtime/cdcCine/CineCommandFactory.obj` | `src/cdc/runtime/cdcCine/CineCommandFactory.{h,cpp}` | `255 B` | 3 | DONE |
+| `cdc/runtime/cdcCine/CineEntity.obj` | `src/cdc/runtime/cdcCine/CineEntity.{h,cpp}` | `501 B` | 12 | DONE |
+| `cdc/runtime/cdcCine/CineManager.obj` | `src/cdc/runtime/cdcCine/CineManager.{h,cpp}` | `931 B` | 10 | DONE |
+| `cdc/runtime/cdcCine/CineSplineInstance.obj` | `src/cdc/runtime/cdcCine/CineSplineInstance.{h,cpp}` | `1,232 B` | 43 | DONE |
+| `cdc/runtime/cdcCine/CineSpline.obj` | `src/cdc/runtime/cdcCine/CineSpline.{h,cpp}` | `7,498 B` | 65 | DONE |
+| `cdc/runtime/cdcCine/CineLoader.obj` | `src/cdc/runtime/cdcCine/CineLoader.{h,cpp}` | `4,806 B` | 90 | DONE |
+
+- **Structs, Enums & Runtime Verified**:
+  - Added foundational `cdcSys` & `cdcMath` types: `HandleOwner` (`0x02`), `HandleData<T>` (`0x08`), `Handle<T>` (`0x04`), `RCObject` (`0x08`), `RCPtr<T>` (`0x04`) in `cdcSys/RCObject.h` (replacing duplicate handle definitions in `game/Objects/turret.h`); `ConstCursor<C>` / `Cursor<C>` (`0x0c`), `Array::resize`/`erase`, and placement-new / range-destruction semantics for non-trivial elements (`RCPtr<CineData>`) in `cdcSys/Array.h`; `Color` (`0x10`) and `RotationLimits` (`0x20`) in `cdcMath/Math.h`.
+  - Added `static_assert`-checked `cdcCine` core & spline types: `CineActor` (`0x04`), `CineEntity` (`0x04`), `EditCineEntity` (`0x30`), `CineCamera` (`0x40`), `CineEntityEntry` (`0x08`), `CineEntityFactory` (`0x0c`), `NodeActivateData` (`0x1c`), `CineCommandBase` (`0x04`), `RuntimeCineCommand` (`0x04`), `StringCineCommand` (`0x08`), `CameraSelectCineCommand` (`0x08`), `CineCommandEntry` (`0x0c`), `CineCommandFactory` (`0x0c`), `CineManager` (`0x10`), `SplineDescriptor` (`0x08`), `NodeDescriptor` (`0x0c`), `CineCommands` (`0x0c`), `ConstCineCommandsIter`/`CineCommandsIter` (`0x0c`), `TimeCommandPair`/`ConstTimeCommandPair` (`0x08`), `CineNode` (`0x04`), `OneAxisNode` (`0x0c`), `CommandNode` (`0x14`), `CineThreeDNode` (`0x50`), `CineSpline` (`0x14`), `OneTrackSpline<T>` (`0x20`), `CommandSpline`/`FOVSpline`/`DirectorSpline`/`MasterCommandSpline` (`0x20`), `CineThreeDSpline` (`0x64`), `CineData` (`0x80`), `FloatRamp` (`0x01`), `CineSplineInstance`/`DirectorSplineInstance`/`FOVSplineInstance` (`0x08`), `MasterCommandSplineInstance` (`0x1c`), `CineThreeDSplineInstance` (`0x44`), `CineDataInstance` (`0xe0`), `DataLoader` (`0x14`), `CineLoader` (`0x18`), and enums `CineSplineType`, `CinSubSplineType`, `CineractiveControlTypes`.
+  - Verified exact retail bezier evaluation math (`GetPosAndVelOnSplineSegment` `0x005e4150`, `GetOneAxisXAndVOnSplineSegment` `0x005e42f0`), binary cine version `2` / marker `0x1234` loader paths (`0x005e2f30..0x005e3c20`), string relocation (`RelocateStrings`), and factory/manager lifecycles (with temporary `SwitchToCineCamera` & `CineController::{Create,Destroy}` forward declarations until Batch 12); passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across all 7 Batch 11 TUs + `turret.cpp` and full `trl_decomp_core` + `trl_hook_dll` CMake build.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1473,7 +1490,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
-| **4** | Events, Scripting & DTP Data | 13 | 52,043 B | 0 | **52,043 B** |
+| **4** | Events, Scripting & DTP Data | 6 | 36,573 B | 0 | **36,573 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
@@ -1538,7 +1555,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
 - **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
 
-#### Priority 4: Events, Scripting & DTP Data (`52,043 B` remaining combined — 13 TODO; 32 Batch 1–10 modules completed)
+#### Priority 4: Events, Scripting & DTP Data (`36,573 B` remaining combined — 6 TODO; 39 Batch 1–11 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
   - **Batch 1 (Resolve & DTP Section Loaders — `7,154 B`)**:
     1. ~~`game/resolve/ResolveSection.obj` (`341 B`, 11 procs)~~ `[DONE — Batch 1]`
@@ -1584,15 +1601,15 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     30. ~~`game/Objects/rigidBodyUtil.obj`~~ (`3,540 B`, 22 procs) [DONE — Batch 10]
     31. ~~`game/Objects/rigidbodysimple.obj`~~ (`2,338 B`, 4 procs) [DONE — Batch 10]
     32. ~~`game/Objects/rigidbodycompound.obj`~~ (`14,674 B`, 26 procs) [DONE — Batch 10]
-- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`52,043 B` — Batch 11–13)**:
-  - **Batch 11 (`cdcCine` Core & Spline — `15,470 B`)**:
-    33. `cdc/runtime/cdcCine/CineCommand.obj` (`247 B`, 7 procs)
-    34. `cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`, 3 procs)
-    35. `cdc/runtime/cdcCine/CineEntity.obj` (`501 B`, 12 procs)
-    36. `cdc/runtime/cdcCine/CineManager.obj` (`931 B`, 10 procs)
-    37. `cdc/runtime/cdcCine/CineSplineInstance.obj` (`1,232 B`, 43 procs)
-    38. `cdc/runtime/cdcCine/CineSpline.obj` (`7,498 B`, 65 procs)
-    39. `cdc/runtime/cdcCine/CineLoader.obj` (`4,806 B`, 90 procs)
+- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`36,573 B` remaining — Batch 11–13)**:
+  - **Batch 11 (`cdcCine` Core & Spline — `15,470 B` — COMPLETE)**:
+    33. ~~`cdc/runtime/cdcCine/CineCommand.obj` (`247 B`, 7 procs)~~ `[DONE — Batch 11]`
+    34. ~~`cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`, 3 procs)~~ `[DONE — Batch 11]`
+    35. ~~`cdc/runtime/cdcCine/CineEntity.obj` (`501 B`, 12 procs)~~ `[DONE — Batch 11]`
+    36. ~~`cdc/runtime/cdcCine/CineManager.obj` (`931 B`, 10 procs)~~ `[DONE — Batch 11]`
+    37. ~~`cdc/runtime/cdcCine/CineSplineInstance.obj` (`1,232 B`, 43 procs)~~ `[DONE — Batch 11]`
+    38. ~~`cdc/runtime/cdcCine/CineSpline.obj` (`7,498 B`, 65 procs)~~ `[DONE — Batch 11]`
+    39. ~~`cdc/runtime/cdcCine/CineLoader.obj` (`4,806 B`, 90 procs)~~ `[DONE — Batch 11]`
   - **Batch 12 (`CineController`, `CDCCine` & Game Cine Commands — `24,522 B`)**:
     40. `cdc/runtime/cdcCine/CineController.obj` (`8,498 B`, 41 procs)
     41. `game/ResidentCinematic.obj` (`1,421 B`, 21 procs)
