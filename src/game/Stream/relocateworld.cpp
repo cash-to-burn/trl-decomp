@@ -14,14 +14,14 @@
 #include "game/spline.h"
 #include <cstdint>
 
+#include "game/CDCCine.h"
+
 namespace SceneLayer {
 // 0x005c20d0 (PDB: 0x005c43c0 / ?RelocateUnit@SceneLayer@@SAXPAUStreamUnit@@ABVVector3@cdc@@@Z)
 extern void RelocateUnit(StreamUnit* unit, const cdc::Vector3& offset);
 } // namespace SceneLayer
 
 // External subsystem world-relocation helpers
-// 0x0041e820 (PDB: 0x0041d7f0 / ?CDCCine_Relocate@@YAXPAULevel@@ABVVector3@cdc@@@Z)
-extern void CDCCine_Relocate(Level* level, const cdc::Vector3& offset);
 // 0x0041f560 (PDB: 0x0041e530 / ?CdcPlannerRelocateLevel@@YAXPAULevel@@ABVVector3@cdc@@@Z)
 extern void CdcPlannerRelocateLevel(Level* level, const cdc::Vector3& offset);
 // 0x00446070 (PDB: 0x00447390 / ?FX_Relocate@@YAXABVVector3@cdc@@@Z)

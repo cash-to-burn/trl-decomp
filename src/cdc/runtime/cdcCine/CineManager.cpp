@@ -1,17 +1,11 @@
 #include "cdc/runtime/cdcCine/CineManager.h"
 #include "cdc/runtime/cdcCine/CineCommand.h"
 #include "cdc/runtime/cdcCine/CineCommandFactory.h"
+#include "cdc/runtime/cdcCine/CineController.h"
 #include "cdc/runtime/cdcCine/CineEntity.h"
 #include <cstring>
 
 namespace cdc {
-
-// Batch 12: cdc/runtime/cdcCine/CineController.h
-class CineController {
-public:
-    static CineController* Create();
-    static void Destroy();
-};
 
 CineManager* CineManager::s_pInstance = nullptr; // 0x011601e8
 

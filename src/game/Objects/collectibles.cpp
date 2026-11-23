@@ -16,9 +16,9 @@
 #include <cstring>
 #include <strings.h>
 
-// External helpers (cdccine.obj / saveinfo.obj / objects.obj / sound.obj)
-// 0x0041e4c0 (PDB: 0x0041d490 / ?CDCCine_IsBlockingCinePlaying@@YA_NXZ)
-extern bool CDCCine_IsBlockingCinePlaying();
+#include "game/CDCCine.h"
+
+// External helpers (saveinfo.obj / objects.obj / sound.obj)
 // 0x005c0660 (PDB: 0x005c2df0 / ?SAVE_SaveGame@@YAX_N@Z)
 extern void SAVE_SaveGame(bool manualSave);
 // 0x005cbc70 (PDB: ?SOUND_SetSFXReverb@@YAXHH@Z)

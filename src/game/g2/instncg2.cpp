@@ -21,21 +21,7 @@ extern void TRANS_BuildWeightedMatrix(cdc::Matrix* dst, cdc::Matrix* src1, cdc::
 extern void TRANS_ApplyWeightedOffset(cdc::Matrix* dst, cdc::Matrix* src, cdc::Vector3* offset, float weight); // 0x00402f90 (PDB: 0x00403500)
 extern void CLOTH_UpdateAllCloth(Instance* inst);                                                           // 0x00435730 (PDB: 0x00436a70)
 
-// Size: 0x08 (TI: 0x65d1)
-class CinematicHandlerHost {
-public:
-    virtual ~CinematicHandlerHost() = default;
-    virtual bool HasCinematic() = 0;
-    virtual bool HasSubtitles() = 0;
-    virtual bool IsCinematicPlaying() = 0;
-    virtual float GetMediaTime() = 0;
-    virtual bool IsPlaying() = 0;
-    virtual bool IsCueing() = 0;
-    virtual void ActivateInstances() = 0;
-    virtual bool DirectInstance(Instance* inst) = 0;
-
-    /* 0x04 */ uint8_t mSubtitleMode;
-};
+#include "game/ResidentCinematic.h"
 
 namespace {
 

@@ -113,16 +113,7 @@ extern void SRMUSIC_StopMusic();                                                
 extern void SOUND_PauseAllSound();                                                                   // 0x005cbcc0
 extern void SOUND_SetMicDistance(int dist, int time);                                                // 0x005ca900
 
-// CDC Cinematics
-extern int CDCCine_StartBlockingCine(const char* name, bool flag);                                   // 0x0041ec10
-extern int CDCCine_StartAmbientCine(const char* name, bool flag);                                    // 0x0041ecd0
-extern int CDCCine_StopCine(const char* name);                                                       // 0x0041e350
-extern int CDCCine_StopAllCine();                                                                    // 0x0041e390
-extern void CDCCine_Preload(const char* name);                                                       // 0x0041ea60
-extern void CDCCine_DetachActorFromCineSpline(const char* name, Instance* instance);                  // 0x0041e650
-extern int CDCCine_IsCinePlaying(const char* name);                                                  // 0x0041f220
-extern int CDCCine_IsBlockingCinePlaying();                                                          // 0x0041e4c0
-extern int CDCCine_IsAnyPlaying();                                                                   // 0x0041e300
+#include "game/CDCCine.h"
 
 // Enemy spawn helpers
 extern void ENEMY_CreateJeepDriverIntroData(void* outData);                                          // 0x004b1d50

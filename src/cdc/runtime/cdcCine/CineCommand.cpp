@@ -1,9 +1,7 @@
 #include "cdc/runtime/cdcCine/CineCommand.h"
 #include "cdc/runtime/cdcCine/CineCommandFactory.h"
 #include "cdc/runtime/cdcCine/CineLoader.h"
-
-// 0x0041e140 (PDB: 0x0041d110 / ?SwitchToCineCamera@@YAXXZ) in game/CDCCine.obj
-extern void SwitchToCineCamera();
+#include "game/CDCCine.h"
 
 namespace cdc {
 

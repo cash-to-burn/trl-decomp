@@ -36,6 +36,9 @@ struct MultiplexStream {
     virtual void Slot24() = 0;                              // +0x24
     virtual void Slot28() = 0;                              // +0x28
     virtual bool IsActuallyPlaying() = 0;                   // +0x2c
+    virtual void SetCameraControl(bool enable) { (void)enable; }       // +0x30
+    virtual void SetRestorePositions(bool restore) { (void)restore; }  // +0x34
+    virtual void SetEndTriggerID(int triggerID) { (void)triggerID; }   // +0x38
 
     /* 0x004 */ bool forceSubtitle;
 

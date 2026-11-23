@@ -68,11 +68,11 @@ public:
     virtual AnimInst* GetAnimInst() const { return nullptr; }
 
     // 0x00613780 (PDB: 0x00450390)
-    virtual void UpdateAnimState(unsigned int animID, AnimMotion* motion, int flags)
+    virtual void UpdateAnimState(float* remainingTime, AnimMotion* motion, void* userData)
     {
-        (void)animID;
+        (void)remainingTime;
         (void)motion;
-        (void)flags;
+        (void)userData;
     }
 
     // 0x00613790 (PDB: 0x00450370)
