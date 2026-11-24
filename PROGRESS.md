@@ -1513,6 +1513,18 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
 - `cdc/runtime/cdcPlanner/Island.obj` (`1,765 B`, `0x005eff90..0x005f06cd`, 13 procs):
   - Created `src/cdc/runtime/cdcPlanner/Island.{h,cpp}` with `cdc::IslandMap` (`0x7f8`), `cdc::BuildIslandMap` (`0x100`), `cdc::IDSet` (`0x14`), `cdc::AreaDBaseHeader` (`0x64`), `cdc::ActiveAreaIterator` (`0x5ea190`/`0x5ea200`), and `cdc::AreaDBase` (`0x980`), implementing `IslandMap`, `BuildIslandMap`, `IDSet`, `GetReachableIslands`, `AreaDBase::FixUpIslandMapForOneIsland`, and `AreaDBase::InitializeIslandMap`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across all 5 TUs and full `trl_decomp_core` + `trl_hook_dll` CMake build.
 
+#### Priority 3, Batch 2 (`cdcPlanner` Polygon & Convexification Pipeline — `15,050 B`, 63 procs)
+- `cdc/cdcSys/Allocator.h`:
+  - Extended `cdc::List<T>` (`0x04`) with `iterator`, `const_iterator`, `begin()`, `end()`, `empty()`, `size()`, `clear()`, `insert()`, `erase()`, `splice()` (`0x005f5fc0`), `pop_back()`, `back()`, copy ctor/assignment, and default `ListAlloc<NodeSize>::s_alloc` definition.
+- `cdc/runtime/cdcPlanner/Polyline.obj` (`6,353 B`, `0x005f5700..0x005f701b`, 26 procs):
+  - Created `src/cdc/runtime/cdcPlanner/Polyline.{h,cpp}` with `cdc::OverlapSpec`, `cdc::EdgeType`, `cdc::PolySeg` (`0x20`), `cdc::Polyline` (`0x04`), `cdc::PortalLink` (`0x20`), `cdc::BuildArea` (`0x1c`), and `cdc::AreaSet` (`0x0c`), implementing `DoesLineSegementIntersectPolylineSection`, both `DoesLineSegementIntersectPolyline` overloads, `GetSharedEdgeIters`, `ComputeAreas`, `CalcCentroid`, `IsPosInsideNonConvexPolyline2D`, `GetDistFromPosToBuildArea`, `DoesPolylineContainPoint`, `RemoveNearlyCoincidentVerticies2D`, `GridSnapPolyline`, `GetClosestBuildAreaToPos`, `Polyline::Swap`, `Polyline::Reverse`, `BuildArea::AddIfAdj`, `BuildArea::RemoveAdj`, `RemoveColinearSegmentsOfTheSameTypeWhichAreNotShared`, `CombineIfStillConvex`, `CombinePolylinesMaintainingConvexity`, and `AreaSet::~AreaSet`.
+- `cdc/runtime/cdcPlanner/SurfaceSplit.obj` (`2,021 B`, `0x005f7050..0x005f78c8`, 7 procs):
+  - Created `src/cdc/runtime/cdcPlanner/SurfaceSplit.{h,cpp}` with `cdc::PPos` (`0x30`), implementing `CalcUnitVecForCorner`, `CreatePPosArrayFromPolyline`, `CombineExteriorPolylineAndOneInteriorPolyline`, and `SpliceHolesIntoExteriorPolyline`.
+- `cdc/runtime/cdcPlanner/Convexify2d.obj` (`4,597 B`, `0x005ed530..0x005ee84f`, 19 procs):
+  - Created `src/cdc/runtime/cdcPlanner/Convexify2d.{h,cpp}` with `cdc::CPos` (`0x08`), `cdc::CVert` (`0x1c`), `cdc::CSide` (`0x08`), and `cdc::CTri` (`0x20`), implementing `LeftOfSeg`, `DoSegsIntersect`, `WouldDiagonalIntersectOtherEdges`, `InCone`, `InitEars`, `Triangulate`, `CanAdjTriBeAdded`, `GetTypeOfEdgeAfterVert`, `ExtractConvexArea`, `ExtractConvexAreas`, and both `Convexify2d` overloads.
+- `cdc/runtime/cdcPlanner/WriteAreas.obj` (`2,079 B`, `0x005f78d0..0x005f8120`, 11 procs):
+  - Created `src/cdc/runtime/cdcPlanner/WriteAreas.{h,cpp}` with `cdc::BatchMap<BuildArea*, AreaRef>` (`0x10`, `Find` at `0x005f7a30`), implementing `ConstructArea`, `ConstructPortal`, `GetAdjBuildAreaForEdge`, `WriteBinaryArea`, `GetNumBytesForBinaryImage`, and `WriteBinaryAreaBlock`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across all 9 `cdcPlanner` TUs and full `trl_decomp_core` + `trl_hook_dll` CMake build.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1524,7 +1536,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
-| **3** | AI / Enemies / NPCs | 30 | 391,799 B | 0 | **391,799 B** |
+| **3** | AI / Enemies / NPCs | 26 | 376,749 B | 0 | **376,749 B** |
 | **4** | Events, Scripting & DTP Data | 0 | 0 B | 0 | **0 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
@@ -1585,19 +1597,19 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`391,799 B` remaining — 30 TODO; 5 Batch 1 modules completed)
-- **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`61,153 B` remaining, 11 TODO / 5 DONE)**:
+#### Priority 3: AI / Enemies / NPCs (`376,749 B` remaining — 26 TODO; 9 Batch 1–2 modules completed)
+- **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`46,103 B` remaining, 7 TODO / 9 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
     2. ~~`cdc/runtime/cdcPlanner/PlanRender.obj` (`157 B`, 3 procs — debug render hooks)~~ `[DONE — Batch 1]`
     3. ~~`cdc/runtime/cdcPlanner/PlanMath.obj` (`684 B`, 4 procs — 2D segment/box distance & rounding)~~ `[DONE — Batch 1]`
     4. ~~`cdc/runtime/cdcPlanner/Area.obj` (`4,644 B`, 18 procs — `Area`, `AEdge`, `APortal`, `IRT`, `SnapPosIntoArea`)~~ `[DONE — Batch 1]`
     5. ~~`cdc/runtime/cdcPlanner/Island.obj` (`1,765 B`, 13 procs — `IslandMap`, `BuildIslandMap`, `IDSet`)~~ `[DONE — Batch 1]`
-  - **Batch 2 (`cdcPlanner` Polygon & Convexification Pipeline — `15,050 B`)**:
-    6. `cdc/runtime/cdcPlanner/Polyline.obj` (`6,353 B`, 26 procs)
-    7. `cdc/runtime/cdcPlanner/Convexify2d.obj` (`4,597 B`, 19 procs)
-    8. `cdc/runtime/cdcPlanner/SurfaceSplit.obj` (`2,021 B`, 7 procs)
-    9. `cdc/runtime/cdcPlanner/WriteAreas.obj` (`2,079 B`, 11 procs)
+  - **Batch 2 (`cdcPlanner` Polygon & Convexification Pipeline — `15,050 B` — COMPLETE)**:
+    6. ~~`cdc/runtime/cdcPlanner/Polyline.obj` (`6,353 B`, 26 procs)~~ `[DONE — Batch 2]`
+    7. ~~`cdc/runtime/cdcPlanner/Convexify2d.obj` (`4,597 B`, 19 procs)~~ `[DONE — Batch 2]`
+    8. ~~`cdc/runtime/cdcPlanner/SurfaceSplit.obj` (`2,021 B`, 7 procs)~~ `[DONE — Batch 2]`
+    9. ~~`cdc/runtime/cdcPlanner/WriteAreas.obj` (`2,079 B`, 11 procs)~~ `[DONE — Batch 2]`
   - **Batch 3 (`cdcPlanner` Boolean Ops, AreaDBase & Obstacles — `25,846 B`)**:
     10. `cdc/runtime/cdcPlanner/Boolean.obj` (`7,423 B`, 26 procs)
     11. `cdc/runtime/cdcPlanner/AreaDBase.obj` (`7,908 B`, 43 procs)
