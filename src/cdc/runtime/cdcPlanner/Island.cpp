@@ -1,4 +1,4 @@
-#include "cdc/runtime/cdcPlanner/Island.h"
+#include "cdc/runtime/cdcPlanner/AreaDBase.h"
 #include <cstring>
 
 namespace cdc {
@@ -217,7 +217,7 @@ void AreaDBase::InitializeIslandMap()
     int maxIsland = -1;
     ActiveAreaIterator it(
         m_baseAreaBlockPtr,
-        m_baseAreaBlockPtr + m_pHeader->m_areaBlockSize,
+        m_baseAreaBlockPtr + m_pHeader->m_areaBlockBytes,
         m_basePtr);
 
     while (it.HasMore()) {
@@ -243,7 +243,7 @@ void AreaDBase::InitializeIslandMap()
 
     ActiveAreaIterator resetIt(
         m_baseAreaBlockPtr,
-        m_baseAreaBlockPtr + m_pHeader->m_areaBlockSize,
+        m_baseAreaBlockPtr + m_pHeader->m_areaBlockBytes,
         m_basePtr);
     while (resetIt.HasMore()) {
         Area* pArea = resetIt.GetArea();

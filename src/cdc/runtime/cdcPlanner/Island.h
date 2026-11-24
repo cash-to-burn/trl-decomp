@@ -20,12 +20,30 @@ struct Obstacle;
 
 // Size: 0x64 bytes (TI: 0x3e6c) — binary navmesh AreaDBase header
 struct AreaDBaseHeader {
-    /* 0x00 */ uint8_t m_headerPrefix[0x48];
-    /* 0x48 */ int m_areaBlockSize;
-    /* 0x4c */ uint8_t m_headerSuffix[0x18];
+    /* 0x00 */ int m_version;
+    /* 0x04 */ int m_numBytes;
+    /* 0x08 */ char m_name[24];
+    /* 0x20 */ int m_centerPosX;
+    /* 0x24 */ int m_centerPosY;
+    /* 0x28 */ int m_centerPosZ;
+    /* 0x2c */ int m_boxMinX;
+    /* 0x30 */ int m_boxMinY;
+    /* 0x34 */ int m_boxMinZ;
+    /* 0x38 */ int m_boxMaxX;
+    /* 0x3c */ int m_boxMaxY;
+    /* 0x40 */ int m_boxMaxZ;
+    /* 0x44 */ int m_areaBlockOffset;
+    /* 0x48 */ int m_areaBlockBytes;
+    /* 0x4c */ int m_treeOffset;
+    /* 0x50 */ int m_treeBytes;
+    /* 0x54 */ int m_dynObHeapOffset;
+    /* 0x58 */ int m_dynObHeapBytes;
+    /* 0x5c */ int m_gatewayOffset;
+    /* 0x60 */ int m_numGateways;
 };
 static_assert(sizeof(AreaDBaseHeader) == 0x64, "cdc::AreaDBaseHeader size mismatch");
-static_assert(offsetof(AreaDBaseHeader, m_areaBlockSize) == 0x48, "AreaDBaseHeader::m_areaBlockSize offset mismatch");
+static_assert(offsetof(AreaDBaseHeader, m_areaBlockBytes) == 0x48, "AreaDBaseHeader::m_areaBlockBytes offset mismatch");
+static_assert(offsetof(AreaDBaseHeader, m_numGateways) == 0x60, "AreaDBaseHeader::m_numGateways offset mismatch");
 
 // Size: 0x7f8 bytes (TI: 0x3c23) — 255 islands * 8 reachable island entries each
 struct IslandMap {
@@ -119,37 +137,7 @@ struct ActiveAreaIterator {
     }
 };
 
-// Size: 0x980 bytes (TI: 0x3e0c) — full methods implemented across Island.cpp & AreaDBase.cpp (Batch 3)
-class alignas(16) AreaDBase {
-public:
-    virtual ~AreaDBase() = default;
-
-    // 0x005f04d0 (PDB: 0x005f32a0)
-    void FixUpIslandMapForOneIsland(Area* pStartArea);
-    // 0x005f0560 (PDB: 0x005f3330)
-    void InitializeIslandMap();
-    // 0x004dee60 (PDB: 0x004702f0 — no-op in release)
-    void Validate() {}
-
-    /* 0x004 */ uint8_t m_pad004[0x0c];
-    /* 0x010 */ char* m_pData;
-    /* 0x014 */ bool m_freeDataOnExit;
-    /* 0x018 */ AreaDBaseHeader* m_pHeader;
-    /* 0x020 */ Vector3 m_curCenterPos;
-    /* 0x030 */ Box m_bbox;
-    /* 0x050 */ char* m_baseAreaBlockPtr;
-    /* 0x054 */ char* m_baseTreePtr;
-    /* 0x058 */ char* m_baseHeapPtr;
-    /* 0x05c */ char* m_baseGatewayPtr;
-    /* 0x060 */ BasePtr m_basePtr;
-    /* 0x064 */ MemHeapAllocator* m_pDynAreaHeapAllocator;
-    /* 0x068 */ List<Obstacle*> m_obstacles;
-    /* 0x06c */ Array<Gateway*> m_gateways;
-    /* 0x078 */ IslandMap m_islandMap;
-    /* 0x870 */ BuildIslandMap m_buildIslandMap;
-    /* 0x970 */ Array<DebugLine> m_debugLines;
-};
-static_assert(sizeof(AreaDBase) == 0x980, "cdc::AreaDBase size mismatch");
+class AreaDBase;
 
 } // namespace cdc
 

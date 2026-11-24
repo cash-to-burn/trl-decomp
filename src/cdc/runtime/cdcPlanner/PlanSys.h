@@ -3,6 +3,7 @@
 #ifndef CDC_PLANNER_PLANSYS_H
 #define CDC_PLANNER_PLANSYS_H
 
+#include "cdc/cdcSys/Allocator.h"
 #include "cdc/cdcSys/Array.h"
 #include "cdc/runtime/cdcMath/Math.h"
 #include <cfloat>
@@ -49,6 +50,29 @@ struct SArray {
     bool empty() const
     {
         return size() == 0;
+    }
+
+    void clear()
+    {
+        if (m_data != nullptr) {
+            Alloc::Default()->Free(reinterpret_cast<char*>(m_data) - 4);
+            m_data = nullptr;
+        }
+    }
+
+    void allocate(int count)
+    {
+        clear();
+        if (count <= 0) {
+            return;
+        }
+        char* raw = static_cast<char*>(
+            Alloc::Default()->Alloc(static_cast<unsigned int>(4 + count * static_cast<int>(sizeof(T))), kMemTagDefault));
+        *reinterpret_cast<int*>(raw) = count;
+        m_data = reinterpret_cast<T*>(raw + 4);
+        for (int i = 0; i < count; ++i) {
+            new (&m_data[i]) T();
+        }
     }
 
     T& operator[](int idx) { return m_data[idx]; }
