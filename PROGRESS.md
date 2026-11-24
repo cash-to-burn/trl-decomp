@@ -1597,7 +1597,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`315,872 B` remaining — 17 TODO; 18 Batch 1–5 modules completed)
+#### Priority 3: AI / Enemies / NPCs (`278,295 B` remaining — 11 TODO; 24 Batch 1–6 modules completed)
 - **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
@@ -1623,14 +1623,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B` — COMPLETE)**:
     17. ~~`game/DialogueManager.obj` (`2,409 B`, 16 procs)~~ `[DONE — Batch 5]`
     18. ~~`game/Stream/AttackWave.obj` (`12,365 B`, 75 procs)~~ `[DONE — Batch 5]`
-- **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`117,066 B`, 12 modules)**:
-  - **Batch 6 (`Monster` & Enemy Process/Data/API Core — `37,577 B`)**:
-    19. `game/Monster/monster.obj` (`82 B`, 1 proc)
-    20. `game/Monster/monlib.obj` (`36 B`, 3 procs)
-    21. `game/enemy/enemydebug.obj` (`356 B`, 4 procs)
-    22. `game/enemy/enemyprocess.obj` (`1,702 B`, 17 procs)
-    23. `game/enemy/enemydata.obj` (`27,498 B`, 225 procs)
-    24. `game/enemy/enemyapi.obj` (`7,903 B`, 50 procs)
+- **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`79,489 B` remaining — 6/12 DONE)**:
+  - **Batch 6 (`Monster` & Enemy Process/Data/API Core — `37,577 B` — COMPLETE)**:
+    19. ~~`game/Monster/monster.obj` (`82 B`, 1 proc)~~ `[DONE — Batch 6]`
+    20. ~~`game/Monster/monlib.obj` (`36 B`, 3 procs)~~ `[DONE — Batch 6]`
+    21. ~~`game/enemy/enemydebug.obj` (`356 B`, 4 procs)~~ `[DONE — Batch 6]`
+    22. ~~`game/enemy/enemyprocess.obj` (`1,702 B`, 17 procs)~~ `[DONE — Batch 6]`
+    23. ~~`game/enemy/enemydata.obj` (`27,498 B`, 225 procs)~~ `[DONE — Batch 6]`
+    24. ~~`game/enemy/enemyapi.obj` (`7,903 B`, 50 procs)~~ `[DONE — Batch 6]`
   - **Batch 7 (Enemy Helpers, Senses, Nav & Messaging — `44,574 B`)**:
     25. `game/enemy/enemyhelper.obj` (`7,040 B`, 30 procs)
     26. `game/enemy/enemysenses.obj` (`8,132 B`, 33 procs)

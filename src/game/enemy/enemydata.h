@@ -1,0 +1,863 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+#include "cdc/runtime/cdcMath/Math.h"
+#include "game/enemy/enemyprocess.h"
+#include "game/instance.h"
+
+struct IndexedFace;
+struct TerrainGroup;
+struct StreamUnit;
+struct EnemyBehavior;
+struct EnemyState;
+struct EnemyData;
+
+// PDB TI: EnemyTime / size: 0x08 (8 bytes)
+struct EnemyTime {
+    uint32_t m_time[2]; // 0x00
+
+    EnemyTime()
+    {
+        m_time[0] = 0;
+        m_time[1] = 0;
+    }
+
+    // 0x004ab770 (PDB: 0x004ad310 / ?AddTime@EnemyTime@@QAEXI@Z)
+    void AddTime(unsigned int ticks);
+    // 0x004ab780 (PDB: 0x004ad320 / ?UpdateTime@EnemyTime@@QAEXM@Z)
+    void UpdateTime(float delta);
+    // 0x004ab7e0 (PDB: 0x004ad380 / ?MultAfter@EnemyTime@@QAE_NABV1@I@Z)
+    bool MultAfter(const EnemyTime& base, unsigned int interval) const;
+    // 0x004aeb90 (PDB: 0x004b0730 / ?ParamBetween@EnemyTime@@QBEMABV1@0@Z)
+    float ParamBetween(const EnemyTime& start, const EnemyTime& end) const;
+    // 0x00492730 (PDB: 0x00494240)
+    EnemyTime operator+(unsigned int ticks) const;
+
+    bool operator==(const EnemyTime& rhs) const
+    {
+        return m_time[0] == rhs.m_time[0] && m_time[1] == rhs.m_time[1];
+    }
+    bool operator!=(const EnemyTime& rhs) const { return !(*this == rhs); }
+};
+static_assert(sizeof(EnemyTime) == 0x08, "EnemyTime size mismatch");
+
+// Retail global timers: 0x00f16130, 0x00f16138
+extern EnemyTime g_enemyCurrentTime;    // 0x00f16130
+extern EnemyTime g_enemyRealTime;       // 0x00f16138
+
+// PDB TI: AlignData / size: 0x30 (48 bytes)
+struct alignas(16) AlignData {
+    cdc::Vector3 m_offset;      // 0x00
+    Instance* m_otherInstance;  // 0x10
+    int m_otherJoint;           // 0x14
+    int m_joint;                // 0x18
+    float m_angleOffset;        // 0x1c
+    float m_angleSnap;          // 0x20
+    int m_duration;             // 0x24
+    uint8_t m_pad28[8];         // 0x28
+
+    // 0x004926c0 (PDB: 0x004941d0)
+    AlignData();
+};
+static_assert(sizeof(AlignData) == 0x30, "AlignData size mismatch");
+
+// PDB TI: EnemySense / size: 0xb0 (176 bytes)
+class alignas(16) EnemySense : public EnemyProcess {
+public:
+    uint8_t m_pad14[0x0c];                      // 0x14
+    cdc::Vector3 m_position;                    // 0x20
+    cdc::Vector3 m_sensePosition;               // 0x30
+    cdc::Vector3 m_lastDetectedPosition;        // 0x40
+    cdc::Vector3 m_lastDetectedSensePosition;   // 0x50
+    cdc::Vector3 m_blockerOffset;               // 0x60
+    int m_streamUnit;                           // 0x70
+    EnemyFlags<int, 19> m_flags;                // 0x74
+    EnemyTime m_lastDetected;                   // 0x78
+    EnemyTime m_lastNotDetected;                // 0x80
+    EnemyTime m_lastNotSeen;                    // 0x88
+    EnemyTime m_lastCallForHelp;                // 0x90
+    Instance* m_instance;                       // 0x98
+    Instance* m_target;                         // 0x9c
+    int m_targetID;                             // 0xa0
+    BaseInstance* m_blocker;                    // 0xa4
+    int m_blockerID;                            // 0xa8
+    uint32_t m_padAC;                           // 0xac
+
+    void Update() override;
+    ~EnemySense() override;
+};
+static_assert(sizeof(EnemySense) == 0xb0, "EnemySense size mismatch");
+
+// PDB TI: EnemySenseHandle / size: 0x08 (8 bytes)
+struct EnemySenseHandle {
+    EnemySense* m_sense;    // 0x00
+    int m_instanceID;       // 0x04
+
+    // 0x004aa190 (PDB: 0x004abd30)
+    EnemySense* GetSense() const;
+};
+static_assert(sizeof(EnemySenseHandle) == 0x08, "EnemySenseHandle size mismatch");
+
+// PDB TI: EnemyWeapon / size: 0x30 (48 bytes)
+class EnemyWeapon : public EnemyProcess {
+public:
+    Instance* m_instance;       // 0x14
+    int m_weaponObjectID;       // 0x18
+    int m_weaponJoint;          // 0x1c
+    float m_dropImpulse;        // 0x20
+    Instance* m_weaponInstance; // 0x24
+    int m_weaponInstanceID;     // 0x28
+    bool m_hide;                // 0x2c
+    uint8_t m_pad2d[3];         // 0x2d
+
+    explicit EnemyWeapon(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyWeapon() override = default;
+
+    void Init(int objectID, int joint, float dropImpulse);  // 0x004abd30
+    void Drop(bool immediate);                              // 0x004ad980
+};
+static_assert(sizeof(EnemyWeapon) == 0x30, "EnemyWeapon size mismatch");
+
+// PDB TI: EnemyHealthPack / size: 0x2c (44 bytes)
+class EnemyHealthPack : public EnemyProcess {
+public:
+    Instance* m_instance;           // 0x14
+    int m_healthPackObjectID;       // 0x18
+    int m_healthPackJoint;          // 0x1c
+    float m_dropImpulse;            // 0x20
+    Instance* m_healthPackInstance; // 0x24
+    int m_healthPackInstanceID;     // 0x28
+
+    explicit EnemyHealthPack(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyHealthPack() override = default;
+
+    void Init(bool force);          // 0x004adb00
+    void Drop(bool immediate);      // 0x004adc00
+};
+static_assert(sizeof(EnemyHealthPack) == 0x2c, "EnemyHealthPack size mismatch");
+
+// PDB TI: EnemyFirstThings / size: 0x18 (24 bytes)
+class EnemyFirstThings : public EnemyProcess {
+public:
+    Instance* m_instance;   // 0x14
+
+    explicit EnemyFirstThings(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyFirstThings() override = default;
+};
+static_assert(sizeof(EnemyFirstThings) == 0x18, "EnemyFirstThings size mismatch");
+
+// PDB TI: EnemyProxyAdjust / size: 0x18 (24 bytes)
+class EnemyProxyAdjust : public EnemyProcess {
+public:
+    Instance* m_instance;   // 0x14
+
+    explicit EnemyProxyAdjust(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyProxyAdjust() override = default;
+};
+static_assert(sizeof(EnemyProxyAdjust) == 0x18, "EnemyProxyAdjust size mismatch");
+
+// PDB TI: EnemyObjectDataControl / size: 0x08 (8 bytes)
+struct EnemyObjectDataControl {
+    void* m_objectData; // 0x00 (dtp::EnemyObjectData*)
+    int m_age;          // 0x04
+
+    EnemyObjectDataControl() : m_objectData(nullptr), m_age(0) {}
+
+    void SetInitialObjectData(Instance* inst);              // 0x004aeb30
+    static void* GetEnemyObjectWeaponData(void* objData);   // 0x004aa8f0
+    static void* GetEnemyObjectMoveData(void* objData);     // 0x004ab090
+    static void* GetEnemyObjectForceMonsterData(void* objData); // 0x004ab540
+};
+static_assert(sizeof(EnemyObjectDataControl) == 0x08, "EnemyObjectDataControl size mismatch");
+
+// PDB TI: EnemySensesControl / size: 0x870 (2160 bytes)
+class alignas(16) EnemySensesControl : public EnemyProcess {
+public:
+    uint8_t m_pad14[0x0c];          // 0x14
+    EnemySense m_enemySenseList[12];// 0x20 (12 * 0xb0 = 0x840)
+    bool m_canTrackWithoutSight;    // 0x860
+    bool m_widenWFLC;               // 0x861
+    uint16_t m_pad862;              // 0x862
+    void* m_currentSensesData;      // 0x864
+    uint8_t m_pad868[8];            // 0x868
+
+    explicit EnemySensesControl(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemySensesControl() override;
+
+    void Init(Instance* inst);                  // 0x004bf570
+    EnemySense* FindSense(Instance* target);    // 0x004bf5a0
+};
+static_assert(sizeof(EnemySensesControl) == 0x870, "EnemySensesControl size mismatch");
+
+// PDB TI: EnemySensesPositionUpdate / size: 0x18 (24 bytes)
+class EnemySensesPositionUpdate : public EnemyProcess {
+public:
+    Instance* m_instance;   // 0x14
+
+    explicit EnemySensesPositionUpdate(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemySensesPositionUpdate() override = default;
+};
+static_assert(sizeof(EnemySensesPositionUpdate) == 0x18, "EnemySensesPositionUpdate size mismatch");
+
+// PDB TI: EnemyAnimControl / size: 0x90 (144 bytes)
+struct alignas(16) EnemyAnimControl {
+    void* m_anim[2];                // 0x00
+    void* m_newanim[2];             // 0x08
+    EnemyTime m_lastAnimUpdateTime; // 0x10
+    EnemyFlags<int, 16> m_flags;    // 0x18
+    uint32_t m_pad1c;               // 0x1c
+    cdc::Vector3 m_aimPos;          // 0x20
+    cdc::Vector3 m_aimPos2;         // 0x30
+    cdc::Vector3 m_rotPos;          // 0x40
+    cdc::Quat m_lastDiffQuat;       // 0x50
+    cdc::Quat m_lastInterpQuat;     // 0x60
+    float m_aimInterp;              // 0x70
+    float m_aimAngleOffset;         // 0x74
+    float m_aimAngleOffset2;        // 0x78
+    float m_updateTime;             // 0x7c
+    float m_aimArmBlendFactor;      // 0x80
+    float m_lookAtBlendFactor;      // 0x84
+    float m_aimArmBlendDelta;       // 0x88
+    float m_lookAtBlendDelta;       // 0x8c
+
+    explicit EnemyAnimControl(Instance* inst = nullptr);
+    void Init(Instance* inst);              // 0x004905e0
+    void Cleanup(Instance* inst);           // 0x0048e570
+    void StopAnim(Instance* inst, bool b);  // 0x004908d0
+    void ResetControllers(Instance* inst);  // 0x0048e540
+};
+static_assert(sizeof(EnemyAnimControl) == 0x90, "EnemyAnimControl size mismatch");
+
+// PDB TI: EnemyGrounding / size: 0x160 (352 bytes)
+class alignas(16) EnemyGrounding : public EnemyProcess {
+public:
+    struct alignas(16) MoveToPositionData {
+        cdc::Vector3 m_position;        // 0x00
+        cdc::Vector3 m_shadowPosition;  // 0x10
+        cdc::Euler m_rotation;          // 0x20
+        cdc::Matrix m_relativeMatrix;   // 0x30
+        IndexedFace* m_face;            // 0x70
+        TerrainGroup* m_terrainGroup;   // 0x74
+        int m_attachedID;               // 0x78
+        int m_attachedSegment;          // 0x7c
+        BaseInstance* m_platform;       // 0x80
+        uint8_t m_pad84[12];            // 0x84
+    };
+
+    uint8_t m_pad14[0x0c];                              // 0x014
+    MoveToPositionData m_lastMTPD;                      // 0x020
+    cdc::Vector3 m_attachedMove;                        // 0x0b0
+    cdc::Vector3 m_lastValidPosition;                   // 0x0c0
+    cdc::Vector3 m_lastValidShadowPosition;             // 0x0d0
+    cdc::Vector3 m_lastValidOffsetPosition;             // 0x0e0
+    cdc::Vector3 m_lastValidOffsetShadowPosition;       // 0x0f0
+    cdc::Vector3 m_slideNormal;                         // 0x100
+    cdc::Vector3 m_offset;                              // 0x110
+    Instance* m_instance;                               // 0x120
+    EnemyFlags<int, 7> m_flags;                         // 0x124
+    float m_lastZ;                                      // 0x128
+    IndexedFace* m_lastValidFace;                       // 0x12c
+    TerrainGroup* m_lastValidTerrainGroup;              // 0x130
+    InstanceHandle m_lastValidPlatform;                 // 0x134
+    IndexedFace* m_lastValidOffsetFace;                 // 0x13c
+    TerrainGroup* m_lastValidOffsetTerrainGroup;        // 0x140
+    InstanceHandle m_lastValidOffsetPlatform;           // 0x144
+    InstanceHandle m_offInst;                           // 0x14c
+    InstanceHandle m_currentPlatform;                   // 0x154
+    uint32_t m_pad15c;                                  // 0x15c
+
+    explicit EnemyGrounding(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyGrounding() override = default;
+
+    // 0x00492780 (PDB: 0x00494270)
+    Instance* GetInstanceOffsetInstance();
+
+    void InitGrounding();   // 0x004bbd20
+};
+static_assert(sizeof(EnemyGrounding::MoveToPositionData) == 0x90, "MoveToPositionData size mismatch");
+static_assert(sizeof(EnemyGrounding) == 0x160, "EnemyGrounding size mismatch");
+
+// PDB TI: EnemyBehaviorControl / size: 0x34 (52 bytes)
+class EnemyBehaviorControl : public EnemyProcess {
+public:
+    EnemyFlags<int, 8> m_flags;                     // 0x14
+    Instance* m_instance;                           // 0x18
+    void* m_treeData;                               // 0x1c
+    EnemyBehavior* m_root;                          // 0x20
+    EnemyBehavior* m_currentBehavior;               // 0x24
+    EnemyBehavior* m_currentStateSystemBehavior;    // 0x28
+    EnemyBehavior* m_switchBehavior;                // 0x2c
+    EnemyBehavior* m_switchRequestBehavior;         // 0x30
+
+    explicit EnemyBehaviorControl(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyBehaviorControl() override;
+
+    void SetBehaviorTree(void* treeDef);    // 0x00495910
+    void Shutdown();                        // 0x004947f0
+};
+static_assert(sizeof(EnemyBehaviorControl) == 0x34, "EnemyBehaviorControl size mismatch");
+
+// PDB TI: EnemyStateData / size: 0x108 (264 bytes)
+struct EnemyStateData {
+    uint32_t m_buffer[64];  // 0x000
+    int m_type;             // 0x100
+    int m_size;             // 0x104
+};
+static_assert(sizeof(EnemyStateData) == 0x108, "EnemyStateData size mismatch");
+
+// PDB TI: EnemyStateUpdateProcess / size: 0x18 (24 bytes)
+class EnemyStateUpdateProcess : public EnemyProcess {
+public:
+    Instance* m_instance;   // 0x14
+
+    void Update() override;
+    ~EnemyStateUpdateProcess() override = default;
+};
+static_assert(sizeof(EnemyStateUpdateProcess) == 0x18, "EnemyStateUpdateProcess size mismatch");
+
+// PDB TI: EnemyStateExecuteProcess / size: 0x20 (32 bytes)
+class EnemyStateExecuteProcess : public EnemyProcess {
+public:
+    Instance* m_instance;           // 0x14
+    EnemyTime m_lastExecuteTime;    // 0x18
+
+    void Update() override;
+    ~EnemyStateExecuteProcess() override = default;
+};
+static_assert(sizeof(EnemyStateExecuteProcess) == 0x20, "EnemyStateExecuteProcess size mismatch");
+
+// PDB TI: EnemyStateControl / size: 0x48c (1164 bytes)
+struct EnemyStateControl {
+    EnemyFlags<int, 1> m_flags[2];              // 0x000
+    EnemyState* m_currentState[2];              // 0x008
+    EnemyStateData m_stateData[2];              // 0x010 (528 bytes)
+    EnemyTime m_switchTime[2];                  // 0x220
+    EnemyFlags<int, 2> m_switchDataFlags;       // 0x230
+    EnemyState* m_nextState[2];                 // 0x234
+    int m_nextStatePriority[2];                 // 0x23c
+    EnemyStateData m_switchData[2];             // 0x244 (528 bytes)
+    EnemyStateUpdateProcess m_stateUpdateProcess;   // 0x454 (24 bytes)
+    EnemyStateExecuteProcess m_stateExecuteProcess; // 0x46c (32 bytes)
+
+    explicit EnemyStateControl(Instance* inst = nullptr);
+
+    void SwitchState(Instance* inst, EnemyState* state, const void* data);              // 0x004c1fc0
+    void SwitchStatePriority(Instance* inst, int slot, EnemyState* state, int prio);    // 0x004c1e70
+};
+static_assert(sizeof(EnemyStateControl) == 0x48c, "EnemyStateControl size mismatch");
+
+// PDB TI: EnemyMessageControl / size: 0x08 (8 bytes)
+typedef void (*EnemyMsgHandlerFn)(Instance*, void*);
+typedef unsigned int (*EnemyQueryHandlerFn)(Instance*, void*);
+
+struct EnemyMessageControl {
+    EnemyMsgHandlerFn m_handlerFunc;    // 0x00
+    EnemyQueryHandlerFn m_queryFunc;    // 0x04
+
+    EnemyMessageControl() : m_handlerFunc(nullptr), m_queryFunc(nullptr) {}
+
+    void SetDefaultHandler();   // 0x004b7580
+    void SetDefaultQuery();     // 0x004b7590
+};
+static_assert(sizeof(EnemyMessageControl) == 0x08, "EnemyMessageControl size mismatch");
+
+// PDB TI: BaseNav / size: 0x08 (8 bytes)
+class BaseNav {
+public:
+    unsigned int m_currentRouteID;  // 0x04
+
+    virtual ~BaseNav() = default;
+};
+static_assert(sizeof(BaseNav) == 0x08, "BaseNav size mismatch");
+
+// PDB TI: CdcEnemyNav / size: 0x10 (16 bytes)
+class CdcEnemyNav : public BaseNav {
+public:
+    Instance* m_instance;   // 0x08
+    bool m_pathDone;        // 0x0c
+    bool m_pathFound;       // 0x0d
+    uint16_t m_pad0e;       // 0x0e
+
+    explicit CdcEnemyNav(Instance* inst = nullptr);
+};
+static_assert(sizeof(CdcEnemyNav) == 0x10, "CdcEnemyNav size mismatch");
+
+// PDB TI: EnemyRouting / size: 0x350 (848 bytes)
+class alignas(16) EnemyRouting : public EnemyProcess {
+public:
+    struct alignas(16) PastPositions {
+        cdc::Vector3 m_lastPosition;    // 0x00
+        int m_lastUnit;                 // 0x10
+        int m_lastIslandID;             // 0x14
+        uint8_t m_pad18[8];             // 0x18
+    };
+
+    struct alignas(16) PolyLinePath {
+        cdc::Vector3 m_path[16];        // 0x000
+        cdc::Vector3 m_dest;            // 0x100
+        int8_t m_type[16];              // 0x110
+        float m_length2[16];            // 0x120
+        float m_oolength2[16];          // 0x160
+        float m_destlength2;            // 0x1a0
+        int m_index;                    // 0x1a4
+        int m_pathlength;               // 0x1a8
+        uint32_t m_pad1ac;              // 0x1ac
+    };
+
+    uint8_t m_pad14[0x0c];              // 0x014
+    cdc::Vector3 m_dest;                // 0x020
+    cdc::Vector3 m_ldirOld;             // 0x030
+    bool m_isBlocked;                   // 0x040
+    uint8_t m_pad41[15];                // 0x041
+    PastPositions m_past;               // 0x050
+    Instance* m_instance;               // 0x070
+    EnemyFlags<int, 2> m_flags;         // 0x074
+    unsigned int m_routeID;             // 0x078
+    int m_destUnit;                     // 0x07c
+    int m_destStopDist;                 // 0x080
+    uint8_t m_pad84[12];                // 0x084
+    PolyLinePath m_plPath;              // 0x090
+    float m_oldAngle;                   // 0x240
+    float m_timeSinceNoFrontProbe;      // 0x244
+    uint8_t m_pad248[8];                // 0x248
+    cdc::Vector3 m_ldirHistory[15];     // 0x250 (240 bytes)
+    int m_travelDir;                    // 0x340
+    uint8_t m_pad344[12];               // 0x344
+
+    // 0x00493880 (PDB: 0x004953c0)
+    explicit EnemyRouting(Instance* inst);
+    void Update() override;
+    ~EnemyRouting() override = default;
+
+    void ClearPath();   // 0x004bc4e0
+};
+static_assert(sizeof(EnemyRouting::PastPositions) == 0x20, "PastPositions size mismatch");
+static_assert(sizeof(EnemyRouting::PolyLinePath) == 0x1b0, "PolyLinePath size mismatch");
+static_assert(sizeof(EnemyRouting) == 0x350, "EnemyRouting size mismatch");
+
+// PDB TI: EnemyHealth / size: 0x08 (8 bytes)
+struct EnemyHealth {
+    float m_hitPoints;          // 0x00
+    float m_damageSinceMove;    // 0x04
+
+    EnemyHealth() : m_hitPoints(1.0f), m_damageSinceMove(0.0f) {}
+};
+static_assert(sizeof(EnemyHealth) == 0x08, "EnemyHealth size mismatch");
+
+// PDB TI: EnemyAttackWave / size: 0x10 (16 bytes)
+struct EnemyAttackWave {
+    EnemyTime m_spawnTime;  // 0x00
+    unsigned int m_waveID;  // 0x08
+    int m_spawnType;        // 0x0c
+
+    EnemyAttackWave() : m_waveID(0xffffffffu), m_spawnType(-1) {}
+
+    void RemoveFromAttackWave(Instance* inst);  // 0x004ab850 (PDB: 0x004ad3f0)
+};
+static_assert(sizeof(EnemyAttackWave) == 0x10, "EnemyAttackWave size mismatch");
+
+// PDB TI: EnemyCombat / size: 0x660 (1632 bytes)
+struct alignas(16) EnemyCombat {
+    struct BadMovePos {
+        union {
+            Instance* m_inst;
+            int m_idx;
+        };
+        int m_unit;
+    };
+
+    cdc::Vector3 m_movePosLimitPos[6];              // 0x000
+    int m_movePosLimitRadius[6];                    // 0x060
+    int m_movePosLimitPursueRadius[6];              // 0x078
+    int m_numMovePosLimits;                         // 0x090
+    uint8_t m_pad094[12];                           // 0x094
+    cdc::Vector3 m_planeMovePosLimitPos[1];         // 0x0a0
+    cdc::Vector3 m_planeMovePosLimitNormal[1];      // 0x0b0
+    int m_numPlaneMovePosLimits;                    // 0x0c0
+    uint8_t m_pad0c4[12];                           // 0x0c4
+    cdc::Vector3 m_runAndGunPos[6];                 // 0x0d0
+    int m_runAndGunUnit[6];                         // 0x130
+    int16_t m_runAndGunFailAction[6];               // 0x148
+    int16_t m_runAndGunPriority[6];                 // 0x154
+    int16_t m_runAndGunWaitTime[6];                 // 0x160
+    int m_numRunAndGunPos;                          // 0x16c
+    int m_runAndGunIdx;                             // 0x170
+    EnemyFlags<int, 16> m_badMovePosIsInst;         // 0x174
+    BadMovePos m_badMovePos[16];                    // 0x178
+    int m_numBadMovePos;                            // 0x1f8
+    EnemyTime m_lastBadMovePosListNotFullTime;      // 0x1fc
+    uint8_t m_pad204[12];                           // 0x204
+    cdc::Vector3 m_lastMovePos[8];                  // 0x210
+    int m_currMovePos;                              // 0x290
+    EnemyTime m_globalBlockAttackTime;              // 0x294
+    EnemyTime m_lastAttackTime;                     // 0x29c
+    EnemyTime m_nextAttackTime;                     // 0x2a4
+    EnemyTime m_nextAttackInVVTime;                 // 0x2ac
+    EnemyTime m_lastAltAttackTime;                  // 0x2b4
+    EnemyTime m_nextAltAttackTime;                  // 0x2bc
+    EnemyTime m_lastAttackSwitchTime;               // 0x2c4
+    EnemyTime m_nextAttackSwitchTime;               // 0x2cc
+    EnemyTime m_nextHitTime;                        // 0x2d4
+    EnemyTime m_lastHitTime;                        // 0x2dc
+    EnemyTime m_lastBigHitTime;                     // 0x2e4
+    EnemyTime m_lastConsecutiveHitTime[12];         // 0x2ec
+    uint32_t m_pad34c;                              // 0x34c
+    cdc::Vector3 m_lastHitPosition;                 // 0x350
+    EnemyTime m_lastPanicTime;                      // 0x360
+    EnemyTime m_endPanicTime;                       // 0x368
+    void* m_panicSender;                            // 0x370
+    void* m_obPanicData;                            // 0x374
+    EnemyTime m_nextCombatMoveTime;                 // 0x378
+    cdc::Vector3 m_currCombatMovePos;               // 0x380
+    int m_currCombatMoveCoverPointUnit;             // 0x390
+    int m_currCombatMoveCoverPointIdx;              // 0x394
+    Instance* m_currCombatMoveInstance;             // 0x398
+    int m_currCombatMoveInstanceID;                 // 0x39c
+    cdc::Vector3 m_lastCombatMovePos;               // 0x3a0
+    int m_lastCombatMoveCoverPointUnit;             // 0x3b0
+    int m_lastCombatMoveCoverPointIdx;              // 0x3b4
+    Instance* m_lastCombatMoveInstance;             // 0x3b8
+    int m_lastCombatMoveInstanceID;                 // 0x3bc
+    int m_lastCombatMoveType;                       // 0x3c0
+    uint8_t m_pad3c4[12];                           // 0x3c4
+    cdc::Vector3 m_stepPos;                         // 0x3d0
+    cdc::Vector3 m_stepDir;                         // 0x3e0
+    float m_stepLeftDist;                           // 0x3f0
+    float m_stepRightDist;                          // 0x3f4
+    int m_stepPosIdx;                               // 0x3f8
+    int m_stepPosUnit;                              // 0x3fc
+    EnemyTime m_attackLastCheck[16];                // 0x400
+    EnemyTime m_attackInVVLastCheck[16];            // 0x480
+    EnemyFlags<int, 16> m_attackAllowed;            // 0x500
+    EnemyFlags<int, 16> m_attackInVVAllowed;        // 0x504
+    int m_lastAttackType;                           // 0x508
+    EnemyTime m_frenzyRushCheckTime;                // 0x50c
+    EnemyTime m_lastFlankTypeTime;                  // 0x514
+    int m_flankType;                                // 0x51c
+    bool m_needToPanicRun;                          // 0x520
+    uint8_t m_pad521[15];                           // 0x521
+    cdc::Vector3 m_startPos;                        // 0x530
+    cdc::Vector3 m_movePos;                         // 0x540
+    int m_startUnit;                                // 0x550
+    int m_moveUnit;                                 // 0x554
+    void* m_obMoveData;                             // 0x558
+    InstanceHandle m_threat;                        // 0x55c
+    InstanceHandle m_grenade;                       // 0x564
+    InstanceHandle m_thrownGrenade;                 // 0x56c
+    Instance* m_droppedGrenade;                     // 0x574
+    bool m_droppedGrenadePanic;                     // 0x578
+    bool m_shouldFlee;                              // 0x579
+    bool m_shouldMoveToCover;                       // 0x57a
+    bool m_shouldFlank;                             // 0x57b
+    bool m_flankIfLost;                             // 0x57c
+    bool m_requireFlankSuccessfulCompletion;        // 0x57d
+    uint16_t m_pad57e;                              // 0x57e
+    void* m_obFlankData;                            // 0x580
+    bool m_shouldCrouch;                            // 0x584
+    uint8_t m_pad585[3];                            // 0x585
+    void* m_obCrouchData;                           // 0x588
+    bool m_shouldMelee;                             // 0x58c
+    bool m_meleeNeedsSight;                         // 0x58d
+    uint16_t m_pad58e;                              // 0x58e
+    unsigned int m_shouldMeleeExpirationTime;       // 0x590
+    int m_meleeType;                                // 0x594
+    void* m_obMeleeData;                            // 0x598
+    bool m_shouldClose;                             // 0x59c
+    uint8_t m_pad59d[3];                            // 0x59d
+    EnemyTime m_endCloseTime;                       // 0x5a0
+    bool m_isProne;                                 // 0x5a8
+    bool m_needsToThrowBackGrenade;                 // 0x5a9
+    uint16_t m_pad5aa;                              // 0x5aa
+    EnemyTime m_throwBackGrenadeExpireTime;         // 0x5ac
+    EnemyTime m_throwBackGrenadeDetonateTime;       // 0x5b4
+    EnemyTime m_waitForMeleeExpireTime;             // 0x5bc
+    Instance* m_meleeAttacker;                      // 0x5c4
+    uint8_t m_pad5c8[8];                            // 0x5c8
+    AlignData m_meleeAlign;                         // 0x5d0
+    EnemyTime m_waitForGrappledCounterExpireTime;   // 0x600
+    bool m_grappleCounterIsBlock;                   // 0x608
+    uint8_t m_pad609[3];                            // 0x609
+    EnemyTime m_waitForMeleeCounterExpireTime;      // 0x60c
+    Instance* m_meleeCounterAttackTarget;           // 0x614
+    void* m_obCounterAttackData;                    // 0x618
+    EnemySense* m_slapstickTarget;                  // 0x61c
+    bool m_needsToBePulled;                         // 0x620
+    uint8_t m_pad621[3];                            // 0x621
+    void* m_puller;                                 // 0x624
+    bool m_needsToRush;                             // 0x628
+    uint8_t m_pad629[7];                            // 0x629
+    cdc::Vector3 m_moveAwayPos;                     // 0x630
+    void* m_obMoveAwayData;                         // 0x640
+    int16_t m_moveAwayUnit;                         // 0x644
+    bool m_needsToMoveAway;                         // 0x646
+    bool m_shouldHeal;                              // 0x647
+    void* m_obMoveAttackData[3];                    // 0x648
+    uint8_t m_pad654[12];                           // 0x654
+
+    // 0x004939d0 (PDB: 0x00495510)
+    explicit EnemyCombat(Instance* inst);
+    // 0x004927f0 (PDB: 0x004942e0)
+    void ClearCombatStepData();
+    // 0x00492860 (PDB: 0x00494350)
+    void ClearAttackAllowed();
+    // 0x004aba00 (in enemydata.cpp)
+    void ClearLastMovePos();
+};
+static_assert(sizeof(EnemyCombat) == 0x660, "EnemyCombat size mismatch");
+
+// PDB TI: EnemyPositionTracker / size: 0x1c (28 bytes)
+class EnemyPositionTracker : public EnemyProcess {
+public:
+    Instance* m_instance;   // 0x14
+    bool m_created;         // 0x18
+    uint8_t m_pad19[3];     // 0x19
+
+    explicit EnemyPositionTracker(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyPositionTracker() override = default;
+
+    void Create(Instance* inst);    // 0x004bb6c0
+    void Remove(Instance* inst);    // 0x004ba2a0
+};
+static_assert(sizeof(EnemyPositionTracker) == 0x1c, "EnemyPositionTracker size mismatch");
+
+// PDB TI: EnemyPatrolPath / size: 0x150 (336 bytes)
+struct alignas(16) EnemyPatrolPath {
+    Instance* m_instance;               // 0x000
+    int m_type;                         // 0x004
+    int m_idx;                          // 0x008
+    int16_t m_delta;                    // 0x00c
+    uint16_t m_pad0e;                   // 0x00e
+    cdc::Vector3 m_patrolPos[8];        // 0x010
+    cdc::Vector3 m_patrolLookPos[8];    // 0x090
+    EnemyFlags<int, 8> m_patrolShouldLook; // 0x110
+    int16_t m_waittime[8];              // 0x114
+    int16_t m_anim[8];                  // 0x124
+    int16_t m_mode[8];                  // 0x134
+    int m_numPatrolPos;                 // 0x144
+    uint8_t m_pad148[8];                // 0x148
+
+    explicit EnemyPatrolPath(Instance* inst = nullptr)
+        : m_instance(inst), m_type(0), m_idx(-1), m_delta(1), m_numPatrolPos(0)
+    {
+        m_patrolShouldLook.ClearAll();
+    }
+};
+static_assert(sizeof(EnemyPatrolPath) == 0x150, "EnemyPatrolPath size mismatch");
+
+// PDB TI: EnemyFireTeam / size: 0x20 (32 bytes)
+class EnemyFireTeam : public EnemyProcess {
+public:
+    int m_fireTeamID;       // 0x14
+    Instance* m_instance;   // 0x18
+    int16_t m_leaderID;     // 0x1c
+    uint16_t m_pad1e;       // 0x1e
+
+    explicit EnemyFireTeam(Instance* inst = nullptr);
+    void Update() override;
+    ~EnemyFireTeam() override = default;
+
+    void RemoveFromTeam();  // 0x004abf40
+};
+static_assert(sizeof(EnemyFireTeam) == 0x20, "EnemyFireTeam size mismatch");
+
+// PDB TI: EnemyTacticTracker / size: 0x470 (1136 bytes)
+class alignas(16) EnemyTacticTracker : public EnemyProcess {
+public:
+    Instance* m_instance;                   // 0x014
+    EnemySenseHandle m_target;              // 0x018
+    uint32_t m_tacticBits;                  // 0x020 (14 bitfields)
+    unsigned int m_lastCWTime;              // 0x024
+    unsigned int m_lastCCWTime;             // 0x028
+    unsigned int m_lastApproachTime;        // 0x02c
+    unsigned int m_lastRetreatTime;         // 0x030
+    unsigned int m_lastSeenTime;            // 0x034
+    uint8_t m_pad038[8];                    // 0x038
+    cdc::Vector3 m_lastSeenTargetPos;       // 0x040
+    cdc::Vector3 m_avgTargetVel;            // 0x050
+    cdc::Vector3 m_posHistory[30];          // 0x060 (480 bytes)
+    int m_posHistoryIndex;                  // 0x240
+    uint8_t m_pad244[12];                   // 0x244
+    cdc::Vector3 m_targetPosHistory[30];    // 0x250 (480 bytes)
+    int m_targetPosHistoryIndex;            // 0x430
+    unsigned int m_reversalHistory[10];     // 0x434 (40 bytes)
+    int m_reversalHistoryIndex;             // 0x45c
+    float m_localAimLag;                    // 0x460
+    float m_enterLOSLag;                    // 0x464
+    float m_enterLOSDecayRate;              // 0x468
+    uint32_t m_pad46c;                      // 0x46c
+
+    explicit EnemyTacticTracker(Instance* inst);    // 0x004adfe0
+    void Update() override;
+    ~EnemyTacticTracker() override = default;
+};
+static_assert(sizeof(EnemyTacticTracker) == 0x470, "EnemyTacticTracker size mismatch");
+
+// PDB TI: EnemyRagdollImpulses / size: 0x260 (608 bytes)
+struct alignas(16) EnemyRagdollImpulses {
+    EnemyTime m_lastArrivalTime;            // 0x000
+    int m_impulseCount;                     // 0x008
+    uint32_t m_pad00c;                      // 0x00c
+    cdc::Vector3 m_impulsePos[9];           // 0x010 (144 bytes)
+    cdc::Vector3 m_impulse[9];              // 0x0a0 (144 bytes)
+    cdc::Vector3 m_linearVelocity;          // 0x130
+    int m_explosionCount;                   // 0x140
+    uint8_t m_pad144[12];                   // 0x144
+    cdc::Vector3 m_explosionPos[9];         // 0x150 (144 bytes)
+    float m_explosionRadius[9];             // 0x1e0 (36 bytes)
+    float m_explosionMagnitude[9];          // 0x204 (36 bytes)
+    uint8_t m_pad228[8];                    // 0x228
+    cdc::Vector3 m_magnetPos[2];            // 0x230 (32 bytes)
+    int m_radius[2];                        // 0x250 (8 bytes)
+    float m_strength[2];                    // 0x258 (8 bytes)
+
+    EnemyRagdollImpulses() : m_impulseCount(0), m_explosionCount(0)
+    {
+        m_radius[0] = 0;
+        m_radius[1] = 0;
+        m_strength[0] = 0.0f;
+        m_strength[1] = 0.0f;
+    }
+};
+static_assert(sizeof(EnemyRagdollImpulses) == 0x260, "EnemyRagdollImpulses size mismatch");
+
+// PDB TI: EnemyBarksData / size: 0x14 (20 bytes)
+struct EnemyBarksData {
+    void* m_barksMain;      // 0x00
+    void* m_barks;          // 0x04
+    int m_barksObjectID;    // 0x08
+    int m_barksIndex;       // 0x0c
+    int m_dummyToneID;      // 0x10
+
+    EnemyBarksData()
+        : m_barksMain(nullptr), m_barks(nullptr), m_barksObjectID(0), m_barksIndex(-1), m_dummyToneID(0) {}
+
+    void Remove();  // 0x004ac670
+};
+static_assert(sizeof(EnemyBarksData) == 0x14, "EnemyBarksData size mismatch");
+
+// PDB TI: EnemyMoveNavRoute / size: 0x140 (320 bytes)
+struct alignas(16) EnemyMoveNavRoute {
+    uint8_t m_routeData[0x134]; // 0x000
+    int m_count;                // 0x134
+    uint8_t m_pad138[8];        // 0x138
+
+    EnemyMoveNavRoute() : m_count(0) {}
+};
+static_assert(sizeof(EnemyMoveNavRoute) == 0x140, "EnemyMoveNavRoute size mismatch");
+
+// PDB TI: EnemyCheckedProjectileList / size: 0x24 (36 bytes)
+struct EnemyCheckedProjectileList {
+    int m_currCheckedProjectile;        // 0x00
+    InstanceHandle m_checkedProjectile[4]; // 0x04
+
+    EnemyCheckedProjectileList();       // 0x004acaf0
+};
+static_assert(sizeof(EnemyCheckedProjectileList) == 0x24, "EnemyCheckedProjectileList size mismatch");
+
+// PDB TI: EnemyLean / size: 0x04 (4 bytes)
+struct EnemyLean {
+    float m_ratio;  // 0x00
+
+    EnemyLean() : m_ratio(0.5f) {}
+};
+static_assert(sizeof(EnemyLean) == 0x04, "EnemyLean size mismatch");
+
+// PDB TI: EnemyExtraData / size: 0x08 (8 bytes)
+struct EnemyExtraData {
+    int m_extraDataType;    // 0x00 (-1 = none, 0 = ForceMonster, 1 = SeaSerpent, 2 = ForceMonsterRedux, 3 = Takamoto)
+    void* m_extraData;      // 0x04
+
+    EnemyExtraData() : m_extraDataType(-1), m_extraData(nullptr) {}
+
+    // 0x004928a0 (PDB: 0x00494390)
+    void Destroy();
+
+    void* CreateForceMonsterData();         // 0x004ab660
+    void* CreateForceMonsterReduxData();    // 0x004ab6e0
+    void* CreateSeaSerpentData();           // 0x004ad3f0
+    void* CreateTrainingDummyData();        // 0x004ab740
+    void* GetForceMonsterData();            // 0x004ab6c0
+    void* GetSeaSerpentData();              // 0x004ab6d0
+    void* GetForceMonsterReduxData();       // 0x004ab730
+    void* GetTrainingDummyData();           // 0x004ab760
+};
+static_assert(sizeof(EnemyExtraData) == 0x08, "EnemyExtraData size mismatch");
+
+// PDB TI: 0x7ce1 / size: 0x2420 (9248 bytes)
+struct alignas(16) EnemyData {
+    EnemyFlags<int, 28> m_flags;                        // 0x0000
+    EnemyFlags<int, 32> m_deactivatedDisabledGeom;      // 0x0004
+    EnemyWeapon m_weapon;                               // 0x0008
+    EnemyWeapon m_altWeapon;                            // 0x0038
+    EnemyWeapon m_altDropWeapon;                        // 0x0068
+    EnemyHealthPack m_healthPack;                       // 0x0098
+    EnemyFirstThings m_firstThings;                     // 0x00c4
+    EnemyProxyAdjust m_proxyAdjust;                     // 0x00dc
+    EnemyObjectDataControl m_objectDataControl;         // 0x00f4
+    uint32_t m_pad0fc;                                  // 0x00fc
+    EnemySensesControl m_sensesControl;                 // 0x0100
+    EnemySensesPositionUpdate m_sensesPositionUpdate;   // 0x0970
+    uint8_t m_pad988[8];                                // 0x0988
+    EnemyAnimControl m_animControl;                     // 0x0990
+    EnemyGrounding m_grounding;                         // 0x0a20
+    EnemyBehaviorControl m_behaviorControl;             // 0x0b80
+    EnemyStateControl m_stateControl;                   // 0x0bb4
+    EnemyMessageControl m_messageControl;               // 0x1040
+    CdcEnemyNav m_cdcNavigation;                        // 0x1048
+    BaseNav* m_pNavigation;                             // 0x1058
+    uint32_t m_pad105c;                                 // 0x105c
+    EnemyRouting m_routing;                             // 0x1060
+    EnemyHealth m_health;                               // 0x13b0
+    EnemyAttackWave m_attackWave;                       // 0x13b8
+    uint8_t m_pad13c8[8];                               // 0x13c8
+    EnemyCombat m_combat;                               // 0x13d0
+    EnemyPositionTracker m_posTracker;                  // 0x1a30
+    uint32_t m_pad1a4c;                                 // 0x1a4c
+    EnemyPatrolPath m_patrolPath;                       // 0x1a50
+    EnemyFireTeam m_fireTeam;                           // 0x1ba0
+    EnemyTacticTracker m_tacticTracker;                 // 0x1bc0
+    EnemyRagdollImpulses m_ragdollImpulses;             // 0x2030
+    EnemyBarksData m_barksData;                         // 0x2290
+    uint8_t m_pad22a4[12];                              // 0x22a4
+    EnemyMoveNavRoute m_moveData;                       // 0x22b0
+    EnemyCheckedProjectileList m_checkedProj;           // 0x23f0
+    EnemyLean m_leanData;                               // 0x2414
+    EnemyExtraData m_extraData;                         // 0x2418
+
+    // 0x00493d20 (PDB: 0x00495860)
+    explicit EnemyData(Instance* inst);
+    // 0x00492d90 (PDB: 0x004948d0)
+    ~EnemyData();
+
+    // 0x004b4160 (PDB: 0x004b5d00)
+    void RelocateCoords(const cdc::Vector3& offset);
+};
+static_assert(sizeof(EnemyData) == 0x2420, "EnemyData size mismatch");
+
+// Global drop object / fire team / barks / proxy API (Original: game/enemy/enemydata.cpp)
+bool ENEMY_CheckEnemyObjectData(Instance* inst);                    // 0x004ac830 (PDB: 0x004ae3d0)
+void ENEMY_InitBarksObjectTracker();                                // 0x004ac860 (PDB: 0x004ae400)
+void ENEMY_InitDropObjectTracker();                                 // 0x004ac8a0 (PDB: 0x004ae440)
+void ENEMY_ReplaceOldestInDropObjectTracker(Instance* inst);        // 0x004ac8b0 (PDB: 0x004ae450)
+void ENEMY_RemoveFromDropObjectTracker(Instance* inst);             // 0x004ac8d0 (PDB: 0x004ae470)
+void ENEMY_ResetGlobalTime();                                       // 0x004ad120 (PDB: 0x004aecc0)
+void ENEMY_InitFireTeams();                                         // 0x004ae1f0 (PDB: 0x004afd90)
+void ENEMY_InitCharacterProxy(Instance* inst);                      // 0x004ae560 (PDB: 0x004b0100)
+void ENEMY_RemoveCharacterProxy(Instance* inst);                    // 0x004ae7d0 (PDB: 0x004b0370)
+void ENEMY_KillCharacterProxy(Instance* inst);                      // 0x004ae820 (PDB: 0x004b03c0)
+void ENEMY_TurnOnProxyCollision(Instance* inst);                    // 0x004ae840 (PDB: 0x004b03e0)
+void ENEMY_TurnOffProxyCollision(Instance* inst);                   // 0x004ae870 (PDB: 0x004b0410)
+void ENEMY_TurnOffAnimatedGeomCollision(Instance* inst);            // 0x004ae8a0 (PDB: 0x004b0440)
+void ENEMY_TurnOnAnimatedGeomCollision(Instance* inst);             // 0x004b0950 (PDB: 0x004b24f0)
+void ENEMY_ProcessIntroData(Instance* inst);                        // 0x004b05b0 (PDB: 0x004b2150)
