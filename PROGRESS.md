@@ -1597,7 +1597,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`330,646 B` remaining — 19 TODO; 16 Batch 1–4 modules completed)
+#### Priority 3: AI / Enemies / NPCs (`315,872 B` remaining — 17 TODO; 18 Batch 1–5 modules completed)
 - **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
@@ -1619,10 +1619,10 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     14. ~~`cdc/runtime/cdcPlanner/ExtractPath.obj` (`6,182 B`, 17 procs)~~ `[DONE — Batch 4]`
     15. ~~`cdc/runtime/cdcPlanner/PlanManager.obj` (`5,836 B`, 32 procs)~~ `[DONE — Batch 4]`
     16. ~~`game/CdcPlannerRuntime.obj` (`5,404 B`, 49 procs)~~ `[DONE — Batch 4]`
-- **Tier 2 — NPC Dialogue & AttackWave Spawning (`14,774 B`, 2 modules)**:
-  - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B`)**:
-    17. `game/DialogueManager.obj` (`2,409 B`, 16 procs)
-    18. `game/Stream/AttackWave.obj` (`12,365 B`, 75 procs)
+- **Tier 2 — NPC Dialogue & AttackWave Spawning (`0 B` remaining — **100% COMPLETE**, 2/2 DONE)**:
+  - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B` — COMPLETE)**:
+    17. ~~`game/DialogueManager.obj` (`2,409 B`, 16 procs)~~ `[DONE — Batch 5]`
+    18. ~~`game/Stream/AttackWave.obj` (`12,365 B`, 75 procs)~~ `[DONE — Batch 5]`
 - **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`117,066 B`, 12 modules)**:
   - **Batch 6 (`Monster` & Enemy Process/Data/API Core — `37,577 B`)**:
     19. `game/Monster/monster.obj` (`82 B`, 1 proc)

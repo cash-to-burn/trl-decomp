@@ -61,37 +61,7 @@ static_assert(sizeof(UnitData) == 0x1dc, "dtp::UnitData size mismatch");
 
 } // namespace dtp
 
-// Size: 0x290 bytes (TI: 0x6ea5)
-struct AttackWaveRuntime {
-    /* 0x000 */ float radiusCheckTimer;
-    /* 0x004 */ uint8_t flags;
-    /* 0x005 */ uint8_t rtFlags;
-    /* 0x006 */ uint8_t probability;
-    /* 0x007 */ uint8_t numAttackerSpawns;
-    /* 0x008 */ uint8_t numSpawnsThisLoad;
-    /* 0x009 */ uint8_t currentAttacker;
-    /* 0x00a */ uint8_t triggerRemaining;
-    /* 0x00b */ uint8_t numAttackersPerWave;
-    /* 0x00c */ uint8_t numLinkedAttackWaves;
-    /* 0x00d */ uint8_t numBlockedAttackWaves;
-    /* 0x00e */ uint8_t numFinishedAttackWaves;
-    /* 0x00f */ uint8_t numAttackers;
-    /* 0x010 */ uint8_t musicRank;
-    /* 0x011 */ int8_t pad;
-    /* 0x012 */ uint16_t radiusCheckMarker;
-    /* 0x014 */ int16_t radiusCheckRadius;
-    /* 0x018 */ AttackWaveRuntime* nextEnableAttackWave;
-    /* 0x01c */ AttackWaveRuntime* nextDisableAttackWave;
-    /* 0x020 */ AttackWaveRuntime* nextKillAttackWave;
-    /* 0x024 */ uint8_t movePosLimits[0x230];
-    /* 0x254 */ uint8_t messages[0x34];
-    /* 0x288 */ int endMarker;
-    /* 0x28c */ void* data;
-};
-static_assert(offsetof(AttackWaveRuntime, nextEnableAttackWave) == 0x018, "AttackWaveRuntime::nextEnableAttackWave offset mismatch");
-static_assert(offsetof(AttackWaveRuntime, nextDisableAttackWave) == 0x01c, "AttackWaveRuntime::nextDisableAttackWave offset mismatch");
-static_assert(offsetof(AttackWaveRuntime, nextKillAttackWave) == 0x020, "AttackWaveRuntime::nextKillAttackWave offset mismatch");
-static_assert(sizeof(AttackWaveRuntime) == 0x290, "AttackWaveRuntime size mismatch");
+#include "game/Stream/AttackWave.h"
 
 // Size: 0x08 bytes (TI: 0xbca1)
 struct SignalResetStruct {
