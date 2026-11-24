@@ -1501,6 +1501,18 @@ Original Module: `f:\tr7\game\forwarddynamics.cpp` (`forwarddynamics.obj`, `12,6
   - Implemented static 256 KB ring buffer (`s_cinematicRingBuffer`) & 16 KB subtitle ring buffer paths, RLE `FloatChannel` decoding, `ReadPreamble` / `ReadHeader`, `TakeControl` / `ReleaseControl`, `DirectInstance` (bone transform hierarchy, scale inheritance, root bone/stream unit updates, shadow ground probe), `DirectCamera` (cut/weighted matrix, `-pi/2` X-axis alignment, Euler gimbal-lock bypass when identity anchor, FOV Taylor `tan` projection distance + `CAMERA_UpdateZoomGameValue`), `ProcessSubtitle` (language/forced-subtitle filtering, `Subtitle::Add`, `SAVE_RememberDialogue`), `GetStreamingUnitIDFromPoint` (`MULTIBODY_LegacyLineProbe` + `COLLIDE_Signals`), and `NextFrame` (rewind on scrub, trigger dispatch, cloth sync/relaxation on camera cuts, debug timecode HUD).
   - Fixed `CinematicHandler::Create` signature in `ResidentCinematic.{h,cpp}` to match the PDB 4-arg prototype (`Create(CinematicHandlerHost*, bool cameraControl, bool restorePositions, int endTriggerID)`) and `#include "game/CinematicHandler.h"`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across `CinematicHandler.cpp`, `ResidentCinematic.cpp`, `CDCCine.cpp`, `GameCineCommand.cpp`, `instncg2.cpp`, and `event.cpp`, plus full `trl_decomp_core` + `trl_hook_dll` CMake build.
 
+#### Priority 3, Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B`, 40 procs)
+- `cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, `0x005f56b0..0x005f56f4`, 2 procs):
+  - Created `src/cdc/runtime/cdcPlanner/PlanSys.{h,cpp}` with `cdc::PlanLog` (`0x04`), `cdc::BasePtr` (`0x04`), `cdc::SArray<T>` (`0x04`), `cdc::Box` (`0x20`), `cdc::LineSegment` (`0x20`), planner grid/height constants, and `AddPlanLog` / `DeleteAllPlanLogs` (`s_logs[10]` at `0x0117a420`).
+- `cdc/runtime/cdcPlanner/PlanRender.obj` (`157 B`, `0x005f4af0..0x005f4b47`, 3 procs):
+  - Created `src/cdc/runtime/cdcPlanner/PlanRender.{h,cpp}` with `cdc::PlanRender` (`0x04`), `SetPlanRender`, `SetDrawOrigin`, and globals `s_pPlanRender` (`0x0117a400`) & `s_origin` (`0x0117a410`).
+- `cdc/runtime/cdcPlanner/PlanMath.obj` (`684 B`, `0x005f4830..0x005f4ae6`, 4 procs):
+  - Created `src/cdc/runtime/cdcPlanner/PlanMath.{h,cpp}` implementing `GetClosestPointToLineSegment`, `DistanceFromPointToLineSegment2D`, `Round`, and `GetDistToBox`.
+- `cdc/runtime/cdcPlanner/Area.obj` (`4,644 B`, `0x005e84e0..0x005e9750`, 18 procs):
+  - Created `src/cdc/runtime/cdcPlanner/Area.{h,cpp}` with PDB-verified bitfield layouts `cdc::AreaRef` (`0x02`), `cdc::AEdge` (`0x08`), `cdc::APortal` (`0x0c`), `cdc::Area` (`0x0c`), `cdc::IRT` (`0x08`), and full retail implementations of `AEdge::GetLocalStartPos`, `APortal::GetPortalSrcPos`, `Area::GetPos`, `IRT::IsIslandReachable`, `Area::CountPortals`, `IsPosInArea2D`, `GetClosest2DPosInArea`, `SnapPosIntoArea`, `GetOtherEndOfPortal` (both overloads), `AnyDynAreaIslandMatches`, `AreaRef::GetDistanceToPos`, `FloodFillToFindObstacleEdgesWithinDist2D`, and `FloodFillToFindClosestEdgePos2D`.
+- `cdc/runtime/cdcPlanner/Island.obj` (`1,765 B`, `0x005eff90..0x005f06cd`, 13 procs):
+  - Created `src/cdc/runtime/cdcPlanner/Island.{h,cpp}` with `cdc::IslandMap` (`0x7f8`), `cdc::BuildIslandMap` (`0x100`), `cdc::IDSet` (`0x14`), `cdc::AreaDBaseHeader` (`0x64`), `cdc::ActiveAreaIterator` (`0x5ea190`/`0x5ea200`), and `cdc::AreaDBase` (`0x980`), implementing `IslandMap`, `BuildIslandMap`, `IDSet`, `GetReachableIslands`, `AreaDBase::FixUpIslandMapForOneIsland`, and `AreaDBase::InitializeIslandMap`; passed zero-warning MinGW `-std=c++14 -Wall -Wextra -Werror` single-TU builds across all 5 TUs and full `trl_decomp_core` + `trl_hook_dll` CMake build.
+
 ---
 
 ## Next Targets in Execution Queue
@@ -1512,7 +1524,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 |---|---|---:|---:|---:|---:|
 | **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
-| **3** | AI / Enemies / NPCs | 35 | 399,118 B | 0 | **399,118 B** |
+| **3** | AI / Enemies / NPCs | 30 | 391,799 B | 0 | **391,799 B** |
 | **4** | Events, Scripting & DTP Data | 0 | 0 B | 0 | **0 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
@@ -1573,10 +1585,57 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`399,118 B` — 35 TODO)
-- **Enemy State Machine, Behavior & Combat AI (`game/enemy/` & `game/Monster/`)**: `enemystateb.obj` (`102,458 B`), `enemybehaviorb.obj` (`77,446 B`), `enemydata.obj` (`27,498 B`), `enemymessage.obj` (`18,881 B`), `enemymove.obj` (`17,653 B`), `enemyanim.obj` (`17,262 B`), `enemystate.obj` (`11,566 B`), `enemynav.obj` (`10,521 B`), `enemysenses.obj` (`8,132 B`), `enemyapi.obj` (`7,903 B`), `enemyhelper.obj` (`7,040 B`), `enemybehavior.obj` (`4,226 B`), `enemybehaviorc.obj` (`3,110 B`), `enemyprocess.obj` (`1,702 B`), `enemydebug.obj` (`356 B`), `Monster/monster.obj` (`82 B`), `Monster/monlib.obj` (`36 B`)
-- **Spawning & NPC Dialogue**: `game/Stream/AttackWave.obj` (`12,365 B`), `game/DialogueManager.obj` (`2,409 B`)
-- **Navigation / Pathfinding (`cdcPlanner`)**: `Obstacle.obj` (`10,515 B`), `AreaDBase.obj` (`7,908 B`), `Boolean.obj` (`7,423 B`), `Polyline.obj` (`6,353 B`), `ExtractPath.obj` (`6,182 B`), `PlanManager.obj` (`5,836 B`), `game/CdcPlannerRuntime.obj` (`5,404 B`), `Area.obj` (`4,644 B`), `Convexify2d.obj` (`4,597 B`), `PlanSearch.obj` (`2,835 B`), `WriteAreas.obj` (`2,079 B`), `SurfaceSplit.obj` (`2,021 B`), `Island.obj` (`1,765 B`), `PlanMath.obj` (`684 B`), `PlanRender.obj` (`157 B`), `PlanSys.obj` (`69 B`)
+#### Priority 3: AI / Enemies / NPCs (`391,799 B` remaining — 30 TODO; 5 Batch 1 modules completed)
+- **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`61,153 B` remaining, 11 TODO / 5 DONE)**:
+  - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
+    1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
+    2. ~~`cdc/runtime/cdcPlanner/PlanRender.obj` (`157 B`, 3 procs — debug render hooks)~~ `[DONE — Batch 1]`
+    3. ~~`cdc/runtime/cdcPlanner/PlanMath.obj` (`684 B`, 4 procs — 2D segment/box distance & rounding)~~ `[DONE — Batch 1]`
+    4. ~~`cdc/runtime/cdcPlanner/Area.obj` (`4,644 B`, 18 procs — `Area`, `AEdge`, `APortal`, `IRT`, `SnapPosIntoArea`)~~ `[DONE — Batch 1]`
+    5. ~~`cdc/runtime/cdcPlanner/Island.obj` (`1,765 B`, 13 procs — `IslandMap`, `BuildIslandMap`, `IDSet`)~~ `[DONE — Batch 1]`
+  - **Batch 2 (`cdcPlanner` Polygon & Convexification Pipeline — `15,050 B`)**:
+    6. `cdc/runtime/cdcPlanner/Polyline.obj` (`6,353 B`, 26 procs)
+    7. `cdc/runtime/cdcPlanner/Convexify2d.obj` (`4,597 B`, 19 procs)
+    8. `cdc/runtime/cdcPlanner/SurfaceSplit.obj` (`2,021 B`, 7 procs)
+    9. `cdc/runtime/cdcPlanner/WriteAreas.obj` (`2,079 B`, 11 procs)
+  - **Batch 3 (`cdcPlanner` Boolean Ops, AreaDBase & Obstacles — `25,846 B`)**:
+    10. `cdc/runtime/cdcPlanner/Boolean.obj` (`7,423 B`, 26 procs)
+    11. `cdc/runtime/cdcPlanner/AreaDBase.obj` (`7,908 B`, 43 procs)
+    12. `cdc/runtime/cdcPlanner/Obstacle.obj` (`10,515 B`, 42 procs)
+  - **Batch 4 (`cdcPlanner` Search, ExtractPath, Manager & Runtime — `20,257 B`)**:
+    13. `cdc/runtime/cdcPlanner/PlanSearch.obj` (`2,835 B`, 11 procs)
+    14. `cdc/runtime/cdcPlanner/ExtractPath.obj` (`6,182 B`, 17 procs)
+    15. `cdc/runtime/cdcPlanner/PlanManager.obj` (`5,836 B`, 32 procs)
+    16. `game/CdcPlannerRuntime.obj` (`5,404 B`, 49 procs)
+- **Tier 2 — NPC Dialogue & AttackWave Spawning (`14,774 B`, 2 modules)**:
+  - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B`)**:
+    17. `game/DialogueManager.obj` (`2,409 B`, 16 procs)
+    18. `game/Stream/AttackWave.obj` (`12,365 B`, 75 procs)
+- **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`117,066 B`, 12 modules)**:
+  - **Batch 6 (`Monster` & Enemy Process/Data/API Core — `37,577 B`)**:
+    19. `game/Monster/monster.obj` (`82 B`, 1 proc)
+    20. `game/Monster/monlib.obj` (`36 B`, 3 procs)
+    21. `game/enemy/enemydebug.obj` (`356 B`, 4 procs)
+    22. `game/enemy/enemyprocess.obj` (`1,702 B`, 17 procs)
+    23. `game/enemy/enemydata.obj` (`27,498 B`, 225 procs)
+    24. `game/enemy/enemyapi.obj` (`7,903 B`, 50 procs)
+  - **Batch 7 (Enemy Helpers, Senses, Nav & Messaging — `44,574 B`)**:
+    25. `game/enemy/enemyhelper.obj` (`7,040 B`, 30 procs)
+    26. `game/enemy/enemysenses.obj` (`8,132 B`, 33 procs)
+    27. `game/enemy/enemynav.obj` (`10,521 B`, 48 procs)
+    28. `game/enemy/enemymessage.obj` (`18,881 B`, 66 procs)
+  - **Batch 8 (Enemy Locomotion, Anim & Ragdoll Control — `34,915 B`)**:
+    29. `game/enemy/enemymove.obj` (`17,653 B`, 89 procs)
+    30. `game/enemy/enemyanim.obj` (`17,262 B`, 37 procs)
+- **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`198,806 B`, 5 modules)**:
+  - **Batch 9 (Enemy State & Behavior Base + Behavior Trees — `18,902 B`)**:
+    31. `game/enemy/enemystate.obj` (`11,566 B`, 396 procs)
+    32. `game/enemy/enemybehavior.obj` (`4,226 B`, 238 procs)
+    33. `game/enemy/enemybehaviorc.obj` (`3,110 B`, 12 procs — `Soldier`, `SoldierMeatTurret`, `ForceMonster`, `ForceMonsterRedux`, `Takamoto`, `Rutland`, `Animal`, `SeaSerpent`)
+  - **Batch 10 (Concrete Enemy Behavior Evaluators — `77,446 B`)**:
+    34. `game/enemy/enemybehaviorb.obj` (`77,446 B`, 423 procs)
+  - **Batch 11 (Concrete Enemy & Boss State Controllers — `102,458 B`)**:
+    35. `game/enemy/enemystateb.obj` (`102,458 B`, 509 procs)
 
 #### Priority 4: Events, Scripting & DTP Data (`0 B` remaining — **100% COMPLETE**; 45 Batch 1–13 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
