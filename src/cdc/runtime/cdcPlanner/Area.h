@@ -118,6 +118,8 @@ struct Area {
 
     // 0x005e8600 (PDB: 0x005eb340)
     Vector3 GetPos() const;
+    // 0x005f4b50 (PDB: 0x005f79b0 — PlanSearch.cpp)
+    void SetPos(const Vector3& pos);
     // 0x005e86d0 (PDB: 0x005eb410)
     int CountPortals() const;
 

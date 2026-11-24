@@ -1597,8 +1597,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`350,903 B` remaining — 23 TODO; 12 Batch 1–3 modules completed)
-- **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`20,257 B` remaining, 4 TODO / 12 DONE)**:
+#### Priority 3: AI / Enemies / NPCs (`330,646 B` remaining — 19 TODO; 16 Batch 1–4 modules completed)
+- **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
     2. ~~`cdc/runtime/cdcPlanner/PlanRender.obj` (`157 B`, 3 procs — debug render hooks)~~ `[DONE — Batch 1]`
@@ -1614,11 +1614,11 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     10. ~~`cdc/runtime/cdcPlanner/Boolean.obj` (`7,423 B`, 26 procs)~~ `[DONE — Batch 3]`
     11. ~~`cdc/runtime/cdcPlanner/AreaDBase.obj` (`7,908 B`, 43 procs)~~ `[DONE — Batch 3]`
     12. ~~`cdc/runtime/cdcPlanner/Obstacle.obj` (`10,515 B`, 42 procs)~~ `[DONE — Batch 3]`
-  - **Batch 4 (`cdcPlanner` Search, ExtractPath, Manager & Runtime — `20,257 B`)**:
-    13. `cdc/runtime/cdcPlanner/PlanSearch.obj` (`2,835 B`, 11 procs)
-    14. `cdc/runtime/cdcPlanner/ExtractPath.obj` (`6,182 B`, 17 procs)
-    15. `cdc/runtime/cdcPlanner/PlanManager.obj` (`5,836 B`, 32 procs)
-    16. `game/CdcPlannerRuntime.obj` (`5,404 B`, 49 procs)
+  - **Batch 4 (`cdcPlanner` Search, ExtractPath, Manager & Runtime — `20,257 B` — COMPLETE)**:
+    13. ~~`cdc/runtime/cdcPlanner/PlanSearch.obj` (`2,835 B`, 11 procs)~~ `[DONE — Batch 4]`
+    14. ~~`cdc/runtime/cdcPlanner/ExtractPath.obj` (`6,182 B`, 17 procs)~~ `[DONE — Batch 4]`
+    15. ~~`cdc/runtime/cdcPlanner/PlanManager.obj` (`5,836 B`, 32 procs)~~ `[DONE — Batch 4]`
+    16. ~~`game/CdcPlannerRuntime.obj` (`5,404 B`, 49 procs)~~ `[DONE — Batch 4]`
 - **Tier 2 — NPC Dialogue & AttackWave Spawning (`14,774 B`, 2 modules)**:
   - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B`)**:
     17. `game/DialogueManager.obj` (`2,409 B`, 16 procs)

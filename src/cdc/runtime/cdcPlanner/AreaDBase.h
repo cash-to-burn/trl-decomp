@@ -60,10 +60,32 @@ struct DrawContext {
 };
 static_assert(sizeof(DrawContext) == 0x01, "cdc::DrawContext size mismatch");
 
-// Size: 0x08 bytes (TI: 0x435a) — area path link produced by FindAreaChain / consumed by ExtractPath
+// Size: 0x08 bytes (TI: 0x435a) — area path link produced by FindAreaPath / consumed by ExtractPath
 struct APLink {
+    enum Type {
+        EDGE_LINK   = 0,
+        PORTAL_LINK = 1,
+        END_LINK    = 2,
+    };
+
     /* 0x00 */ Area* m_pArea;
-    /* 0x04 */ int m_index;
+    /* 0x04 */ uint32_t m_type : 4;
+    /* 0x04 */ uint32_t m_index : 8;
+    /* 0x04 */ uint32_t m_pad : 20;
+
+    APLink()
+        : m_pArea(nullptr)
+        , m_type(END_LINK)
+        , m_index(0xffu)
+        , m_pad(0)
+    {}
+
+    APLink(Area* pArea, uint32_t type, uint32_t index)
+        : m_pArea(pArea)
+        , m_type(type & 0xfu)
+        , m_index(index & 0xffu)
+        , m_pad(0)
+    {}
 };
 static_assert(sizeof(APLink) == 0x08, "cdc::APLink size mismatch");
 
@@ -92,7 +114,7 @@ static_assert(sizeof(Path) == 0x0c, "cdc::Path size mismatch");
 
 // Size: 0x0c bytes (TI: 0x4146)
 struct PathGenSpec {
-    typedef bool (*PortalCallback)(const Area* pArea, const APortal* pPortal, void* pUserData);
+    typedef bool (*PortalCallback)(uint16_t userData, void* pUserData);
 
     /* 0x00 */ bool m_usePortals;
     /* 0x04 */ void* m_portalCallbackUserData;
@@ -125,10 +147,12 @@ struct Gateway {
     void ClearSearchData();
     // 0x005e9850 (PDB: 0x005ec620)
     Area* GetStaticArea() const;
-    // 0x005f3070 (PDB: 0x005f5e50)
+    // 0x005f3070 (PDB: 0x005f5ed0)
     Vector3 GetLocalPos() const;
-    // 0x005f3100 (PDB: 0x005f5ee0)
+    // 0x005f3100 (PDB: 0x005f5f60)
     Vector3 GetWorldPos() const;
+    // 0x005f3940 (PDB: 0x005f67a0 — PlanManager.cpp)
+    Area* CalcActiveArea() const;
 
     /* 0x00 */ char m_name[24];
     /* 0x18 */ char m_destUnitName[24];
@@ -214,25 +238,23 @@ struct ActiveAreaCursor {
 static_assert(sizeof(ActiveAreaCursor) == 0x10, "cdc::ActiveAreaCursor size mismatch");
 
 // Batch 4 planner search / path extraction entry points called by AreaDBase::GetNewPath
-// 0x005f5470 (PlanSearch.obj)
-bool FindAreaChain(
+// 0x005f5470 (PDB: 0x005f82d0 — PlanSearch.cpp)
+void FindAreaPath(
     Area* pStartArea,
     Area* pEndArea,
     const Vector3& startPos,
     const Vector3& endPos,
-    BasePtr basePtr,
     const PathGenSpec& spec,
-    Array<APLink>& outChain);
+    BasePtr basePtr,
+    Array<APLink>& outPath);
 
-// 0x005efd80 (ExtractPath.obj)
-void ExtractPath(
-    const Array<APLink>& chain,
+// 0x005efd80 (PDB: 0x005f2b50 — ExtractPath.cpp)
+Path* GeneratePolylinePathWithinAreaPath(
     const Vector3& startPos,
     const Vector3& endPos,
+    const Array<APLink>& areaPath,
     float agentRadius,
-    BasePtr basePtr,
-    const Vector3& origin,
-    Path& outPath);
+    BasePtr basePtr);
 
 // Size: 0x980 bytes (TI: 0x3e0c)
 class alignas(16) AreaDBase {
@@ -306,10 +328,11 @@ public:
     Area* GetClosestDynAreaInStaticArea(const Vector3& localPos, Area* pStaticArea, float* pOutDist) const;
 
     // 0x005ea750 (PDB: 0x005ed520)
-    bool GetNewPath(
+    Path* GetNewPath(
         const Vector3& startPos,
+        Area* pStartArea,
         const Vector3& endPos,
-        Path& outPath,
+        Area* pEndArea,
         const PathGenSpec& spec) const;
 
     // 0x005ea9a0 (PDB: 0x005ed770)

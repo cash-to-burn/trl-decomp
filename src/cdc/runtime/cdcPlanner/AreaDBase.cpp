@@ -695,37 +695,47 @@ Area* AreaDBase::GetClosestDynAreaInStaticArea(
 }
 
 // 0x005ea750 (PDB: 0x005ed520)
-bool AreaDBase::GetNewPath(
+Path* AreaDBase::GetNewPath(
     const Vector3& startPos,
+    Area* pStartArea,
     const Vector3& endPos,
-    Path& outPath,
+    Area* pEndArea,
     const PathGenSpec& spec) const
 {
-    Area* pStartArea = GetClosestAreaToPos(startPos, nullptr);
-    if (!pStartArea) {
-        return false;
-    }
-
-    Area* pEndArea = GetClosestReachableAreaToPos(endPos, pStartArea, nullptr);
-    if (!pEndArea) {
-        return false;
+    if (!pStartArea || !pEndArea) {
+        return nullptr;
     }
 
     if (!CheckReachabilityBetweenAreas(pStartArea, pEndArea)) {
-        return false;
+        return nullptr;
     }
 
     const Vector3 localStart = SnapPosIntoArea(startPos - m_curCenterPos, pStartArea);
     const Vector3 localEnd = SnapPosIntoArea(endPos - m_curCenterPos, pEndArea);
 
-    Array<APLink> chain;
-    if (!FindAreaChain(pStartArea, pEndArea, localStart, localEnd, m_basePtr, spec, chain)) {
-        return false;
+    Array<APLink> areaPath;
+    FindAreaPath(pStartArea, pEndArea, localStart, localEnd, spec, m_basePtr, areaPath);
+    if (areaPath.size == 0) {
+        return nullptr;
     }
 
     static constexpr float kDefaultAgentRadius = 160.0f; // 0x00f18778
-    ExtractPath(chain, localStart, localEnd, kDefaultAgentRadius, m_basePtr, m_curCenterPos, outPath);
-    return true;
+    Path* pPath = GeneratePolylinePathWithinAreaPath(
+        localStart,
+        localEnd,
+        areaPath,
+        kDefaultAgentRadius,
+        m_basePtr);
+    if (!pPath) {
+        return nullptr;
+    }
+
+    // Offset all segments from DB-local coordinates to world coordinates
+    for (uint32_t i = 0; i < pPath->m_segments.size; ++i) {
+        pPath->m_segments[i].m_startPos = pPath->m_segments[i].m_startPos + m_curCenterPos;
+        pPath->m_segments[i].m_endPos = pPath->m_segments[i].m_endPos + m_curCenterPos;
+    }
+    return pPath;
 }
 
 // 0x005ea9a0 (PDB: 0x005ed770)
