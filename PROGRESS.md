@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`510,768 B` remaining — 129 TODO + 3 partial; 10 Batch 1–2 modules completed)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`83,829 B` remaining — 10/46 DONE)**:
+#### Priority 5: Rendering, FX & UI/HUD (`494,459 B` remaining — 114 TODO + 3 partial; 25 Batch 1–3 modules completed)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`67,520 B` remaining — 25/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1727,8 +1727,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     8. ~~`game/mdlview.obj` (`1,252 B`)~~ `[DONE — Batch 2]`
     9. ~~`game/pc/movie/movie.obj` (`1,621 B`)~~ `[DONE — Batch 2]`
     10. ~~`game/debug.obj` (`12,850 B`)~~ `[DONE — Batch 2]`
-  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules)**:
-    11–25. `UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`
+  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules — COMPLETE)**:
+    11–25. ~~`UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`~~ `[DONE — Batch 3]`
   - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules)**:
     26–40. `UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList`
   - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules)**:
