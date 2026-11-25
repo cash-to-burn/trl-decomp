@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`527,412 B` remaining — 133 TODO + 3 partial; 6 Batch 1 modules completed)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`100,473 B` remaining — 6/46 DONE)**:
+#### Priority 5: Rendering, FX & UI/HUD (`510,768 B` remaining — 129 TODO + 3 partial; 10 Batch 1–2 modules completed)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`83,829 B` remaining — 10/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1722,11 +1722,11 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     4. ~~`game/hudlayer.obj` (`1,502 B`)~~ `[DONE — Batch 1]`
     5. ~~`game/hints.obj` (`1,591 B`)~~ `[DONE — Batch 1]`
     6. ~~`game/font.obj` (`4,565 B`)~~ `[DONE — Batch 1]`
-  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B`, 4 modules)**:
-    7. `game/pc/MovieSubtitles.obj` (`921 B`)
-    8. `game/mdlview.obj` (`1,252 B`)
-    9. `game/pc/movie/movie.obj` (`1,621 B`)
-    10. `game/debug.obj` (`12,850 B`)
+  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B` — COMPLETE)**:
+    7. ~~`game/pc/MovieSubtitles.obj` (`921 B`)~~ `[DONE — Batch 2]`
+    8. ~~`game/mdlview.obj` (`1,252 B`)~~ `[DONE — Batch 2]`
+    9. ~~`game/pc/movie/movie.obj` (`1,621 B`)~~ `[DONE — Batch 2]`
+    10. ~~`game/debug.obj` (`12,850 B`)~~ `[DONE — Batch 2]`
   - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules)**:
     11–25. `UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`
   - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules)**:
