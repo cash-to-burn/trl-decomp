@@ -1713,7 +1713,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`305,141 B` remaining — 80 TODO + 3 partial; 59 Batch 1–8 modules completed)
+#### Priority 5: Rendering, FX & UI/HUD (`272,428 B` remaining — 73 TODO + 3 partial; 66 Batch 1–9 modules completed)
 - **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
@@ -1740,9 +1740,9 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     51–57. ~~`PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`~~ `[DONE — Batch 7]`
   - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules — COMPLETE)**:
     58–59. ~~`game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`)~~ `[DONE — Batch 8]`
-- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`145,744 B`, 32 modules + 2 partial)**:
-  - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules)**:
-    60–66. `drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain`
+- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`113,031 B` remaining — 7/32 DONE + 2 partial)**:
+  - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules — COMPLETE)**:
+    60–66. ~~`drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain`~~ `[DONE — Batch 9]`
   - **Batch 10 (PC RenderLayer, Transform, Image, VRAM & Shaders — `13,118 B`, 9 modules)**:
     67–75. `vram`, `image`, `transform`, `RenderLayer`, + 5 `game/pc/shaders/*.obj`
   - **Batch 11 (Game PC D3D Glue — `52,938 B`, 8 modules + `rnd_d3d.obj` / `gamewindow.obj` partial)**:
