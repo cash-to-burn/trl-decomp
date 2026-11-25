@@ -1597,7 +1597,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`0 B` remaining — **100% COMPLETE**; 35 Batch 1–11 modules completed)
+#### Priority 3: AI / Enemies / NPCs (`179,904 B` partial remaining — 33/35 genuine retail-verified DONE; 2/35 `[PARTIAL]`)
 - **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
@@ -1639,15 +1639,15 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 8 (Enemy Locomotion, Anim & Ragdoll Control — `34,915 B` — COMPLETE)**:
     29. ~~`game/enemy/enemymove.obj` (`17,653 B`, 89 procs)~~ `[DONE — Batch 8]`
     30. ~~`game/enemy/enemyanim.obj` (`17,262 B`, 37 procs)~~ `[DONE — Batch 8]`
-- **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`0 B` remaining — **100% COMPLETE**, 5/5 DONE)**:
+- **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`179,904 B` partial remaining — 3/5 DONE, 2/5 `[PARTIAL]`)**:
   - **Batch 9 (Enemy State & Behavior Base + Behavior Trees — `18,902 B` — COMPLETE)**:
     31. ~~`game/enemy/enemystate.obj` (`11,566 B`, 396 procs)~~ `[DONE — Batch 9]`
     32. ~~`game/enemy/enemybehavior.obj` (`4,226 B`, 238 procs)~~ `[DONE — Batch 9]`
     33. ~~`game/enemy/enemybehaviorc.obj` (`3,110 B`, 12 procs — `Soldier`, `SoldierMeatTurret`, `ForceMonster`, `ForceMonsterRedux`, `Takamoto`, `Rutland`, `Animal`, `SeaSerpent`)~~ `[DONE — Batch 9]`
-  - **Batch 10 (Concrete Enemy Behavior Evaluators — `77,446 B` — COMPLETE)**:
-    34. ~~`game/enemy/enemybehaviorb.obj` (`77,446 B`, 423 procs)~~ `[DONE — Batch 10]`
-  - **Batch 11 (Concrete Enemy & Boss State Controllers — `102,458 B` — COMPLETE)**:
-    35. ~~`game/enemy/enemystateb.obj` (`102,458 B`, 509 procs)~~ `[DONE — Batch 11]`
+  - **Batch 10 (Concrete Enemy Behavior Evaluators — `77,446 B` — `[PARTIAL]`)**:
+    34. `game/enemy/enemybehaviorb.obj` (`77,446 B`, 423 procs — 885 LOC condensed implementation; needs full retail disassembly) `[PARTIAL]`
+  - **Batch 11 (Concrete Enemy & Boss State Controllers — `102,458 B` — `[PARTIAL]`)**:
+    35. `game/enemy/enemystateb.obj` (`102,458 B`, 509 procs — 528 LOC condensed implementation; needs full retail disassembly) `[PARTIAL]`
 
 #### Priority 4: Events, Scripting & DTP Data (`0 B` remaining — **100% COMPLETE**; 45 Batch 1–13 modules completed)
 - **Tier A — DTP Resolve Sections, Relocation, Spec & Save/GameValue Foundations (`0 B` remaining — **100% COMPLETE**, Batch 1–3)**:
@@ -1713,46 +1713,46 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (**100% COMPLETE** — all 139/139 TODO modules completed across Batches 1–15; 3 pre-existing partial PC glue files remain)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
-  - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
+#### Priority 5: Rendering, FX & UI/HUD (`527,412 B` remaining — 6/139 genuine retail-verified DONE; 133/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`100,473 B` remaining — 6/46 DONE, 40/46 `[STUB / SCAFFOLDING]`)**:
+  - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE, retail-verified)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
     3. ~~`game/subtitle.obj` (`1,285 B`)~~ `[DONE — Batch 1]`
     4. ~~`game/hudlayer.obj` (`1,502 B`)~~ `[DONE — Batch 1]`
     5. ~~`game/hints.obj` (`1,591 B`)~~ `[DONE — Batch 1]`
     6. ~~`game/font.obj` (`4,565 B`)~~ `[DONE — Batch 1]`
-  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B` — COMPLETE)**:
-    7. ~~`game/pc/MovieSubtitles.obj` (`921 B`)~~ `[DONE — Batch 2]`
-    8. ~~`game/mdlview.obj` (`1,252 B`)~~ `[DONE — Batch 2]`
-    9. ~~`game/pc/movie/movie.obj` (`1,621 B`)~~ `[DONE — Batch 2]`
-    10. ~~`game/debug.obj` (`12,850 B`)~~ `[DONE — Batch 2]`
-  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules — COMPLETE)**:
-    11–25. ~~`UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`~~ `[DONE — Batch 3]`
-  - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules — COMPLETE)**:
-    26–40. ~~`UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList`~~ `[DONE — Batch 4]`
-  - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — COMPLETE)**:
-    41–46. ~~`menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand`~~ `[DONE — Batch 5]`
-- **Tier 2 — FX, Particles, Lights & Post-Processing (`0 B` remaining — **100% COMPLETE**, 13/13 DONE)**:
-  - **Batch 6 (Weather, Object FX, Wet/Dirty & Game 3D Lighting — `14,814 B`, 4 modules — COMPLETE)**:
-    47–50. ~~`game/weather.obj` (`390 B`), `game/Objects/objectFx.obj` (`1,566 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Light3d.obj` (`8,347 B`)~~ `[DONE — Batch 6]`
-  - **Batch 7 (Full-Screen Post-Processing `cdcRender/pc/fsfx` — `16,723 B`, 7 modules — COMPLETE)**:
-    51–57. ~~`PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`~~ `[DONE — Batch 7]`
-  - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules — COMPLETE)**:
-    58–59. ~~`game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`)~~ `[DONE — Batch 8]`
-- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`12,116 B` partial remaining — 32/32 TODO modules **100% COMPLETE** + 2 partial)**:
-  - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules — COMPLETE)**:
-    60–66. ~~`drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain`~~ `[DONE — Batch 9]`
-  - **Batch 10 (PC RenderLayer, Transform, Image, VRAM & Shaders — `13,118 B`, 9 modules — COMPLETE)**:
-    67–75. ~~`vram`, `image`, `transform`, `RenderLayer`, + `game/pc/shaders/{Terrain,boneshader,dofshader,g_pCCPixelShader,g_pDTCPixelShader,lineshader}`~~ `[DONE — Batch 10]`
-  - **Batch 11 (Game PC D3D Glue — `52,938 B`, 8 modules — COMPLETE; `rnd_d3d` / `gamewindow` partial)**:
-    76–84. ~~`isse`, `RenderRA`, `d3dtextr`, `pcbgobject`, `d3dfxdraw`, `d3dshadow`, `d3dterrain`, `d3dinstance`~~ `[DONE — Batch 11]`, `rnd_d3d` (`[PARTIAL]`)
-  - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules — COMPLETE)**:
-    85–92. ~~`CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell`~~ `[DONE — Batch 12]`
-- **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`0 B` TODO remaining — **100% COMPLETE**, 48/48 TODO modules DONE + `PCDeviceManager.obj` partial)**:
-  - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules — COMPLETE)** `[DONE — Batch 13]`
-  - **Batch 14 (`cdcRender` Textures, Materials, Projected/Shadow/Water & ConfigDialog — `39,574 B`, 12 modules — COMPLETE)** `[DONE — Batch 14]`
-  - **Batch 15 (`cdcRender` Culling, Debug, Light/Model/Terrain/Scene/Device Core — `89,553 B`, 15 modules — COMPLETE)** `[DONE — Batch 15]`
+  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B` — `[STUB / SCAFFOLDING]`)**:
+    7. `game/pc/MovieSubtitles.obj` (`921 B`) `[STUB / SCAFFOLDING]`
+    8. `game/mdlview.obj` (`1,252 B`) `[STUB / SCAFFOLDING]`
+    9. `game/pc/movie/movie.obj` (`1,621 B`) `[STUB / SCAFFOLDING]`
+    10. `game/debug.obj` (`12,850 B`) `[STUB / SCAFFOLDING]`
+  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules — `[STUB / SCAFFOLDING]`)**:
+    11–25. `UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse` `[STUB / SCAFFOLDING]`
+  - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules — `[STUB / SCAFFOLDING]`)**:
+    26–40. `UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList` `[STUB / SCAFFOLDING]`
+  - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — `[STUB / SCAFFOLDING]`)**:
+    41–46. `menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand` `[STUB / SCAFFOLDING]`
+- **Tier 2 — FX, Particles, Lights & Post-Processing (`121,793 B` remaining — 0/13 DONE, 13/13 `[STUB / SCAFFOLDING]`)**:
+  - **Batch 6 (Weather, Object FX, Wet/Dirty & Game 3D Lighting — `14,814 B`, 4 modules — `[STUB / SCAFFOLDING]`)**:
+    47–50. `game/weather.obj` (`390 B`), `game/Objects/objectFx.obj` (`1,566 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Light3d.obj` (`8,347 B`) `[STUB / SCAFFOLDING]`
+  - **Batch 7 (Full-Screen Post-Processing `cdcRender/pc/fsfx` — `16,723 B`, 7 modules — `[STUB / SCAFFOLDING]`)**:
+    51–57. `PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager` `[STUB / SCAFFOLDING]`
+  - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules — `[STUB / SCAFFOLDING]`)**:
+    58–59. `game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`) `[STUB / SCAFFOLDING]`
+- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`145,744 B` remaining — 0/32 DONE, 32/32 `[STUB / SCAFFOLDING]` + 2 `[PARTIAL]`)**:
+  - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules — `[STUB / SCAFFOLDING]`)**:
+    60–66. `drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain` `[STUB / SCAFFOLDING]`
+  - **Batch 10 (PC RenderLayer, Transform, Image, VRAM & Shaders — `13,118 B`, 9 modules — `[STUB / SCAFFOLDING]`)**:
+    67–75. `vram`, `image`, `transform`, `RenderLayer`, + `game/pc/shaders/{Terrain,boneshader,dofshader,g_pCCPixelShader,g_pDTCPixelShader,lineshader}` `[STUB / SCAFFOLDING]`
+  - **Batch 11 (Game PC D3D Glue — `52,938 B`, 8 modules — `[STUB / SCAFFOLDING]`; `rnd_d3d` / `gamewindow` `[PARTIAL]`)**:
+    76–84. `isse`, `RenderRA`, `d3dtextr`, `pcbgobject`, `d3dfxdraw`, `d3dshadow`, `d3dterrain`, `d3dinstance` `[STUB / SCAFFOLDING]`, `rnd_d3d` (`[PARTIAL]`)
+  - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules — `[STUB / SCAFFOLDING]`)**:
+    85–92. `CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell` `[STUB / SCAFFOLDING]`
+- **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`159,402 B` remaining — 0/48 DONE, 48/48 `[STUB / SCAFFOLDING]` + `PCDeviceManager.obj` `[PARTIAL]`)**:
+  - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules)** `[STUB / SCAFFOLDING]`
+  - **Batch 14 (`cdcRender` Textures, Materials, Projected/Shadow/Water & ConfigDialog — `39,574 B`, 12 modules)** `[STUB / SCAFFOLDING]`
+  - **Batch 15 (`cdcRender` Culling, Debug, Light/Model/Terrain/Scene/Device Core — `89,553 B`, 15 modules)** `[STUB / SCAFFOLDING]`
 
 #### Supporting Runtime, Audio, Input & Platform (`130,323 B` combined — Lower Modding Priority)
 - **Audio & Music (`59,233 B`, 21 objs)**: `game/pc/snd/MultiplexStream.obj` (`7,459 B`), `game/sound/dynsfx.obj` (`7,033 B`), `game/sound/PhysicsSound.obj` (`6,314 B`), `game/sound/sfxprog.obj` (`4,694 B`), `game/sound/music/{musscript,musmidi,musbank,musplay}.obj` (`16,727 B`), `cdcSound` (`7,618 B`: `revmodel.obj`, `snd.obj`, `deADPCM.obj`, `comb.obj`, `allpass.obj`), plus 9 smaller `game/sound/*.obj` (`9,388 B`)
