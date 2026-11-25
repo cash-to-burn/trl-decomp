@@ -1713,7 +1713,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`171,513 B` remaining — 48 TODO + 3 partial; 91 Batch 1–12 modules completed)
+#### Priority 5: Rendering, FX & UI/HUD (`141,238 B` remaining — 20 TODO + 3 partial; 119 Batch 1–13 modules completed)
 - **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
@@ -1749,8 +1749,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     76–84. ~~`isse`, `RenderRA`, `d3dtextr`, `pcbgobject`, `d3dfxdraw`, `d3dshadow`, `d3dterrain`, `d3dinstance`~~ `[DONE — Batch 11]`, `rnd_d3d` (`[PARTIAL]`)
   - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules — COMPLETE)**:
     85–92. ~~`CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell`~~ `[DONE — Batch 12]`
-- **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`159,402 B`, 48 modules + `PCDeviceManager.obj` partial)**:
-  - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules)**
+- **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`129,127 B` remaining — 28/48 DONE + `PCDeviceManager.obj` partial)**:
+  - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules — COMPLETE)** `[DONE — Batch 13]`
   - **Batch 14 (`cdcRender` Textures, Materials, Projected/Shadow/Water & ConfigDialog — `39,574 B`, 12 modules)**
   - **Batch 15 (`cdcRender` Culling, Light/Model/Terrain/Device Core — `89,553 B`, 8 modules)**
 

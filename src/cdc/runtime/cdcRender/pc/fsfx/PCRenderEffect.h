@@ -1,6 +1,8 @@
 #ifndef CDC_RENDER_PC_FSFX_PCRENDEREFFECT_H
 #define CDC_RENDER_PC_FSFX_PCRENDEREFFECT_H
 
+#include "cdc/runtime/cdcRender/pc/shared/PCInternalResource.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -19,14 +21,6 @@ public:
     virtual void AddParameters(const void* params) { (void)params; }
 };
 static_assert(sizeof(PCRenderEffect) == 0x04, "cdc::PCRenderEffect size mismatch");
-
-class PCInternalResource {
-public:
-    virtual ~PCInternalResource() = default;
-    virtual void OnCreateDevice() {}
-    virtual void OnDestroyDevice() {}
-};
-static_assert(sizeof(PCInternalResource) == 0x04, "cdc::PCInternalResource size mismatch");
 
 } // namespace cdc
 
