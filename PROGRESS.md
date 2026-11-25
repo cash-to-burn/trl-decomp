@@ -1713,7 +1713,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`412,125 B` remaining — 89 TODO + 3 partial; 50 Batch 1–6 modules completed)
+#### Priority 5: Rendering, FX & UI/HUD (`395,402 B` remaining — 82 TODO + 3 partial; 57 Batch 1–7 modules completed)
 - **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
@@ -1733,11 +1733,11 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     26–40. ~~`UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList`~~ `[DONE — Batch 4]`
   - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — COMPLETE)**:
     41–46. ~~`menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand`~~ `[DONE — Batch 5]`
-- **Tier 2 — FX, Particles, Lights & Post-Processing (`106,979 B` remaining — 4/13 DONE)**:
+- **Tier 2 — FX, Particles, Lights & Post-Processing (`90,261 B` remaining — 11/13 DONE)**:
   - **Batch 6 (Weather, Object FX, Wet/Dirty & Game 3D Lighting — `14,814 B`, 4 modules — COMPLETE)**:
     47–50. ~~`game/weather.obj` (`390 B`), `game/Objects/objectFx.obj` (`1,566 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Light3d.obj` (`8,347 B`)~~ `[DONE — Batch 6]`
-  - **Batch 7 (Full-Screen Post-Processing `cdcRender/pc/fsfx` — `16,723 B`, 7 modules)**:
-    51–57. `PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`
+  - **Batch 7 (Full-Screen Post-Processing `cdcRender/pc/fsfx` — `16,723 B`, 7 modules — COMPLETE)**:
+    51–57. ~~`PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`~~ `[DONE — Batch 7]`
   - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules)**:
     58–59. `game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`)
 - **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`145,744 B`, 32 modules + 2 partial)**:
