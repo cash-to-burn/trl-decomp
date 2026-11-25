@@ -7,6 +7,7 @@
 #include <cstdint>
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/Multibody/ragdoll/Ragdoll.h"
+#include "game/Physics/MultibodyClient.h"
 
 // Size: 0x20 (TI: 0x888a)
 struct RagdollClientBone {
@@ -20,7 +21,7 @@ static_assert(offsetof(RagdollClientBone, offset) == 0x10, "RagdollClientBone::o
 
 // Size: 0x130 (TI: 0x88bc)
 struct RagdollClient {
-    uint8_t pad000[0xf0];
+    /* 0x000 */ GeometryClientData m_geometryClientData[15];
     /* 0x0f0 */ int m_boneCount;
     /* 0x0f4 */ RagdollClientBone* m_bones;
     uint8_t pad0f8[0x08];
@@ -28,6 +29,10 @@ struct RagdollClient {
     /* 0x110 */ cdc::Vector3 m_rootOffset2;
     /* 0x120 */ Ragdoll* m_ragdoll;
     uint8_t pad124[0x0c];
+
+    explicit RagdollClient(const signed char* boneList);  // 0x0048e980 (PDB: 0x00490490)
+    void SetRootOffset1(const cdc::Vector3& offset);      // 0x004b7ce0 (PDB: 0x004b9850)
+    void SetRootOffset2(const cdc::Vector3& offset);      // 0x0048e2a0 (PDB: 0x0048fdb0)
 };
 
 static_assert(sizeof(RagdollClient) == 0x130, "RagdollClient size mismatch");

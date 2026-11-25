@@ -46,10 +46,6 @@ extern bool MULTIBODY_LineProbe(uint32_t mask, const cdc::Vector3& start,
                                 const cdc::Vector3& end, LineProbeResult& result,
                                 BaseInstance* ignore);
 
-// EnemyGrounding::SetInstanceOffset (defined in enemymove.cpp)
-extern void ENEMY_GroundingSetInstanceOffset(EnemyGrounding* grounding, BaseInstance* parent,
-                                             const cdc::Vector3& offset, const cdc::Euler& rot);
-
 // Static LCG seed at 0x010e591c (shared game random)
 extern uint32_t g_enemyRandSeed;
 
@@ -425,7 +421,7 @@ void ENEMY_SetParent(Instance* instance, BaseInstance* parent, Instance* target)
         target->position.y - parent->position.y,
         target->position.z - parent->position.z);
     EnemyData* ed = static_cast<EnemyData*>(target->extraData);
-    ENEMY_GroundingSetInstanceOffset(&ed->m_grounding, parent, offset, parent->rotation);
+    ed->m_grounding.SetInstanceOffset(parent, offset, parent->rotation);
     INSTANCE_Post(instance, 0x100012, reinterpret_cast<intptr_t>(target));
 }
 

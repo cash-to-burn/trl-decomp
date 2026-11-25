@@ -750,11 +750,11 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
             ed->m_altDropWeapon.Drop(true);
             ed->m_healthPack.Drop(true);
             ed->m_barksData.Remove();
-            ed->m_posTracker.Remove(inst);
+            ed->m_posTracker.Destroy(inst);
             ed->m_behaviorControl.Shutdown();
             ed->m_attackWave.RemoveFromAttackWave(inst);
             ed->m_fireTeam.RemoveFromTeam();
-            ed->m_animControl.Cleanup(inst);
+            ed->m_animControl.DetachEnemyControllers(inst);
 
             if (inst->data) {
                 const auto* dlgProp = *reinterpret_cast<const Dialogue::DialogueProp* const*>(
@@ -768,8 +768,8 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
                 INSTANCE_Post(s_playerInstance, 0x100006a, 0);
             }
 
-            ed->m_animControl.StopAnim(inst, true);
-            ed->m_animControl.ResetControllers(inst);
+            ed->m_animControl.DeactivateRagdoll(inst, true);
+            ed->m_animControl.CleanupEnemyAnimControl(inst);
             ENEMY_RemoveCharacterProxy(inst);
             ed->m_extraData.Destroy();
         }
@@ -911,7 +911,7 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
     }
 
     if (useGrounding) {
-        ed->m_grounding.InitGrounding();
+        ed->m_grounding.Init();
     } else {
         ed->m_flags.FlagOn(17);
     }
@@ -955,7 +955,7 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
 
     ed->m_healthPack.Init(false);
     ed->m_posTracker.Create(inst);
-    ed->m_animControl.Init(inst);
+    ed->m_animControl.AttachEnemyControllers(inst);
 
     const auto* dlgProp = *reinterpret_cast<const Dialogue::DialogueProp* const*>(instData + 0x14);
     if (dlgProp) {

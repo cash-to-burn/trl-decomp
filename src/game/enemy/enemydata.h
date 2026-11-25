@@ -203,6 +203,7 @@ struct EnemyObjectDataControl {
     static void* GetEnemyObjectWeaponData(void* objData);   // 0x004aa8f0
     static void* GetEnemyObjectMoveData(void* objData);     // 0x004ab090
     static void* GetEnemyObjectForceMonsterData(void* objData); // 0x004ab540
+    static const void* GetEnemyObjectCharacterProxyData(const void* objData); // 0x0048e290 (PDB: 0x0048fda0)
 
     static const void* GetInheritedField(const void* objData, size_t offset) {
         const uint8_t* cur = static_cast<const uint8_t*>(objData);
@@ -330,6 +331,65 @@ public:
 };
 static_assert(sizeof(EnemySensesPositionUpdate) == 0x18, "EnemySensesPositionUpdate size mismatch");
 
+struct BoneSet;
+struct AnimController;
+struct G2AnimSegValue;
+struct RagdollParams;
+struct Model;
+
+// PDB TI: 0x7962 / size: 0x68 (104 bytes)
+struct RagdollBoneParams {
+    const char* m_debugName;      // 0x00
+    signed char m_bone;           // 0x04
+    uint8_t m_pad05[3];           // 0x05
+    int m_jointType;              // 0x08
+    int m_massPercent;            // 0x0c
+    signed char m_endPosBone1;    // 0x10
+    signed char m_endPosBone2;    // 0x11
+    uint8_t m_pad12[2];           // 0x12
+    float m_endPosOffset1X;       // 0x14
+    float m_endPosOffset1Y;       // 0x18
+    float m_endPosOffset1Z;       // 0x1c
+    float m_endPosOffset2X;       // 0x20
+    float m_endPosOffset2Y;       // 0x24
+    float m_endPosOffset2Z;       // 0x28
+    RagdollBoneParams* m_parent;  // 0x2c
+    float m_mu;                   // 0x30
+    float m_radius;               // 0x34
+    float m_jointAxis1X;          // 0x38
+    float m_jointAxis1Y;          // 0x3c
+    float m_jointAxis1Z;          // 0x40
+    float m_jointAxis2X;          // 0x44
+    float m_jointAxis2Y;          // 0x48
+    float m_jointAxis2Z;          // 0x4c
+    float m_jointLow1;            // 0x50
+    float m_jointHigh1;           // 0x54
+    float m_jointLow2;            // 0x58
+    float m_jointHigh2;           // 0x5c
+    float m_jointFriction;        // 0x60
+    float m_coneAngle;            // 0x64
+};
+static_assert(sizeof(RagdollBoneParams) == 0x68, "RagdollBoneParams size mismatch");
+
+// PDB TI: 0x7617 / size: 0x38 (56 bytes)
+struct RagdollParamsObjectDataMain {
+    unsigned int m_version;               // 0x00
+    int m_autoSleep;                      // 0x04
+    float m_angularThreshold;             // 0x08
+    float m_linearThreshold;              // 0x0c
+    float m_restitution;                  // 0x10
+    float m_angularDamping;               // 0x14
+    float m_linearDamping;                // 0x18
+    int m_iterations;                     // 0x1c
+    float m_inertiaScale;                 // 0x20
+    float m_radiusScale;                  // 0x24
+    float m_totalMass;                    // 0x28
+    int m_ragdollBoneParamsCount;         // 0x2c
+    RagdollBoneParams* m_ragdollBoneParams; // 0x30
+    const signed char* m_boneTable;       // 0x34
+};
+static_assert(sizeof(RagdollParamsObjectDataMain) == 0x38, "RagdollParamsObjectDataMain size mismatch");
+
 // PDB TI: EnemyAnimControl / size: 0x90 (144 bytes)
 struct alignas(16) EnemyAnimControl {
     void* m_anim[2];                // 0x00
@@ -351,14 +411,37 @@ struct alignas(16) EnemyAnimControl {
     float m_aimArmBlendDelta;       // 0x88
     float m_lookAtBlendDelta;       // 0x8c
 
-    explicit EnemyAnimControl(Instance* inst = nullptr);
-    void Init(Instance* inst);              // 0x004905e0
-    void Cleanup(Instance* inst);           // 0x0048e570
-    void StopAnim(Instance* inst, bool b);  // 0x004908d0
-    void ResetControllers(Instance* inst);  // 0x0048e540
-    void ResetLastAnimUpdateTime();         // 0x0048e910
-    static void ApplyExplosionToRagdoll(Instance* inst, const cdc::Vector3& pos, float radius, float magnitude); // 0x0048e820
-    static void ApplyImpulseToRagdoll(Instance* inst, const cdc::Vector3& pos, const cdc::Vector3& impulse);     // 0x0048e700
+    static Instance* s_ragdollOwners[3];    // 0x010fdd30
+    static int s_ragdollOwnerCount;         // 0x010fdd2c
+
+    explicit EnemyAnimControl(Instance* inst = nullptr);                                        // 0x00490460 (PDB: 0x00491f70)
+    void CleanupEnemyAnimControl(Instance* inst);                                               // 0x0048e540 (PDB: 0x00490050)
+    void DetachEnemyControllers(Instance* inst);                                                // 0x0048e570 (PDB: 0x00490080)
+    bool AttachEnemyControllers(Instance* inst);                                                // 0x004905e0 (PDB: 0x004920f0)
+    void Update(Instance* inst);                                                                // 0x0048ef30 (PDB: 0x00490a40)
+    void ResetLastAnimUpdateTime();                                                             // 0x0048e910 (PDB: 0x00490420)
+    void ActivateArmAdjustment(unsigned int durationMs);                                        // 0x0048f4b0 (PDB: 0x00490fc0)
+    void DeactivateArmAdjustment();                                                             // 0x0048f4f0 (PDB: 0x00491000)
+    void ActivateLookAt(unsigned int durationMs);                                               // 0x0048f500 (PDB: 0x00491010)
+    void DeactivateLookAt();                                                                    // 0x0048f540 (PDB: 0x00491050)
+    void GetAimAdjustedForwardVector(cdc::Vector3* outVec, Instance* inst);                     // 0x0048f550 (PDB: 0x00491060)
+    void GetArmAdjustedForwardVector(cdc::Vector3& outVec, Instance* inst);                     // 0x0048f600 (PDB: 0x00491110)
+    bool ActivateRagdoll(Instance* inst);                                                       // 0x004909a0 (PDB: 0x004924b0)
+    void DeactivateRagdoll(Instance* inst, bool removeFromList);                                // 0x004908d0 (PDB: 0x004923e0)
+    static void ApplyExplosionToRagdoll(Instance* inst, const cdc::Vector3& pos, float radius, float magnitude); // 0x0048e820 (PDB: 0x00490330)
+    static void ApplyImpulseToRagdoll(Instance* inst, const cdc::Vector3& pos, const cdc::Vector3& impulse);     // 0x0048e700 (PDB: 0x00490210)
+
+private:
+    const BoneSet* GetUpperBodyBoneSet(Instance* inst) const;                                   // 0x0048e610 (PDB: 0x00490120)
+    cdc::Vector3 GetBindPosePos(Model* model, int segIdx) const;                                // 0x0048f220 (PDB: 0x00490d30)
+    static void SetRagdollParams(Instance* inst, RagdollParams* params, const RagdollParamsObjectDataMain& data); // 0x0048e670 (PDB: 0x00490180)
+    static const RagdollBoneParams* GetRagdollBoneParams(const RagdollParamsObjectDataMain& data, int bone);      // 0x0048e6d0 (PDB: 0x004901e0)
+    static unsigned int TiltCallback(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, void* data);            // 0x0048ea60 (PDB: 0x00490570)
+    static unsigned int ApplyAimAnim(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, const cdc::Vector3& aimPos, void* data); // 0x0048f650 (PDB: 0x00491160)
+    static unsigned int AimAnimBikerCallback(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, void* data);    // 0x0048f950 (PDB: 0x00491460)
+    static unsigned int AimAnimJeepDriverCallback(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, void* data); // 0x0048faa0 (PDB: 0x004915b0)
+    static unsigned int LookAtCallback(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, void* data);          // 0x0048fbf0 (PDB: 0x00491700)
+    static unsigned int TorsoAimCallback(AnimController* ac, G2AnimSegValue* segVal, cdc::Matrix* parentMat, cdc::Matrix* segMat, void* data);        // 0x0048ff40 (PDB: 0x00491a50)
 };
 static_assert(sizeof(EnemyAnimControl) == 0x90, "EnemyAnimControl size mismatch");
 
@@ -376,6 +459,18 @@ public:
         int m_attachedSegment;          // 0x7c
         BaseInstance* m_platform;       // 0x80
         uint8_t m_pad84[12];            // 0x84
+    };
+
+    struct GroundCheckData {
+        bool m_hit;                     // 0x00
+        bool m_steep;                   // 0x01
+        bool m_platformHit;             // 0x02
+        uint8_t m_pad03;                // 0x03
+        float m_groundZ;                // 0x04
+        IndexedFace* m_face;            // 0x08
+        TerrainGroup* m_terrainGroup;   // 0x0c
+        BaseInstance* m_platform;       // 0x10
+        cdc::Vector3 m_normal;          // 0x14 (unaligned in 0x20 layout; or 0x10..0x1f)
     };
 
     uint8_t m_pad14[0x0c];                              // 0x014
@@ -400,15 +495,30 @@ public:
     InstanceHandle m_currentPlatform;                   // 0x154
     uint32_t m_pad15c;                                  // 0x15c
 
-    explicit EnemyGrounding(Instance* inst = nullptr);
-    void Update() override;
+    explicit EnemyGrounding(Instance* inst = nullptr);                          // 0x004bb7e0 (PDB: 0x004bd350)
+    void Update() override;                                                     // 0x004bc2f0 (PDB: 0x004bde60 / DoProcess)
     ~EnemyGrounding() override = default;
 
     // 0x00492780 (PDB: 0x00494270)
     Instance* GetInstanceOffsetInstance();
 
-    void InitGrounding();                               // 0x004bbd20
-    void RelocateCoords(const cdc::Vector3& offset);    // 0x004baf80
+    void Init();                                                                // 0x004bbd20 (PDB: 0x004bd890)
+    void InitNoGroundCheck();                                                   // 0x004bb950 (PDB: 0x004bd4c0)
+    void SetInstanceOffset(BaseInstance* parent, const cdc::Vector3& offset);   // 0x004ba7d0 (PDB: 0x004bc340)
+    void SetInstanceOffset(BaseInstance* parent, const cdc::Vector3& offset, const cdc::Euler& rot); // 0x004bba80 (PDB: 0x004bd5f0)
+    void RelocateCoords(const cdc::Vector3& offset);                            // 0x004baf80 (PDB: 0x004bcaf0)
+
+private:
+    void SetLastValidPosition();                                                // 0x004b8d40 (PDB: 0x004ba8b0)
+    void SetLastValidOffsetPosition();                                          // 0x004b7c70 (PDB: 0x004b97e0)
+    void SetSlideNormal(const cdc::Vector3& normal);                            // 0x004b7ce0 (PDB: 0x004b9850)
+    void MoveToPosition(MoveToPositionData& data);                              // 0x004ba810 (PDB: 0x004bc380)
+    GroundCheckData GroundCheck(float startZ, bool checkPlatforms, bool allowSteep); // 0x004ba950 (PDB: 0x004bc4c0)
+    void MoveToLastValidPosition();                                             // 0x004bb370 (PDB: 0x004bcee0)
+    void MoveToLastValidOffsetPosition();                                       // 0x004bb440 (PDB: 0x004bcfb0)
+    void MoveToTestPosition(const cdc::Vector3& pos);                           // 0x004bb510 (PDB: 0x004bd080)
+    void MoveToLastPosition();                                                  // 0x004bbb30 (PDB: 0x004bd6a0)
+    void DoMoveToGround();                                                      // 0x004bbd80 (PDB: 0x004bd8f0)
 };
 static_assert(sizeof(EnemyGrounding::MoveToPositionData) == 0x90, "MoveToPositionData size mismatch");
 static_assert(sizeof(EnemyGrounding) == 0x160, "EnemyGrounding size mismatch");
@@ -835,20 +945,46 @@ struct alignas(16) EnemyCombat {
 };
 static_assert(sizeof(EnemyCombat) == 0x660, "EnemyCombat size mismatch");
 
+struct VMarkerData;
+
 // PDB TI: EnemyPositionTracker / size: 0x1c (28 bytes)
 class EnemyPositionTracker : public EnemyProcess {
 public:
+    // PDB TI: 0x7ea5 / size: 0x30 (48 bytes)
+    struct alignas(16) EnemyPositionTrackerMovePointData {
+        cdc::Vector3 m_pos;         // 0x00
+        int m_unitID;               // 0x10
+        VMarkerData* m_coverData;   // 0x14
+        int m_idx;                  // 0x18
+        Instance* m_stationaryGun;  // 0x1c
+        int m_numOcc;               // 0x20
+        int m_islandID;             // 0x24
+        uint8_t m_pad28[8];         // 0x28
+    };
+
     Instance* m_instance;   // 0x14
     bool m_created;         // 0x18
     uint8_t m_pad19[3];     // 0x19
 
-    explicit EnemyPositionTracker(Instance* inst = nullptr);
-    void Update() override;
+    explicit EnemyPositionTracker(Instance* inst = nullptr);                    // 0x004b8ae0 (PDB: 0x004ba650)
+    void Update() override;                                                     // 0x004ba220 (PDB: 0x004bbd90 / DoProcess)
     ~EnemyPositionTracker() override = default;
 
-    void Create(Instance* inst);    // 0x004bb6c0
-    void Remove(Instance* inst);    // 0x004ba2a0
+    bool Create(Instance* inst);                                                // 0x004bb6c0 (PDB: 0x004bd230)
+    void Destroy(Instance* inst);                                               // 0x004ba2a0 (PDB: 0x004bbe10)
+    void ResetInstanceIter(float radius);                                       // 0x004ba2d0 (PDB: 0x004bbe40)
+    Instance* GetNextInstance();                                                // 0x004ba2f0 (PDB: 0x004bbe60)
+    bool MovePointOccuped(int idx, Instance* excludeInst, int maxOcc, float radius); // 0x004b8b40 (PDB: 0x004ba6b0)
+    void SetMovePointOccupier(const cdc::Vector3& pos);                         // 0x004bb7b0 (PDB: 0x004bd320)
+    bool GetNextMovePoint(EnemyPositionTrackerMovePointData* outData, Instance** outOcc, int type, float maxDist); // 0x004ba330 (PDB: 0x004bbea0)
+    bool IsUnderwater();                                                        // 0x004ba540 (PDB: 0x004bc0b0)
+    void SetDiedInPMarker();                                                    // 0x004ba690 (PDB: 0x004bc200)
+
+private:
+    void ResetMarkupIter();                                                     // 0x004ba310 (PDB: 0x004bbe80)
 };
+static_assert(sizeof(EnemyPositionTracker::EnemyPositionTrackerMovePointData) == 0x30,
+              "EnemyPositionTrackerMovePointData size mismatch");
 static_assert(sizeof(EnemyPositionTracker) == 0x1c, "EnemyPositionTracker size mismatch");
 
 // PDB TI: EnemyPatrolPath / size: 0x150 (336 bytes)

@@ -1597,7 +1597,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`233,721 B` remaining — 7 TODO; 28 Batch 1–7 modules completed)
+#### Priority 3: AI / Enemies / NPCs (`198,806 B` remaining — 5 TODO; 30 Batch 1–8 modules completed)
 - **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
@@ -1623,7 +1623,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 5 (`DialogueManager` & `AttackWave` — `14,774 B` — COMPLETE)**:
     17. ~~`game/DialogueManager.obj` (`2,409 B`, 16 procs)~~ `[DONE — Batch 5]`
     18. ~~`game/Stream/AttackWave.obj` (`12,365 B`, 75 procs)~~ `[DONE — Batch 5]`
-- **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`34,915 B` remaining — 10/12 DONE)**:
+- **Tier 3 — Legacy Monster Helpers & Core Enemy Infrastructure (`0 B` remaining — **100% COMPLETE**, 12/12 DONE)**:
   - **Batch 6 (`Monster` & Enemy Process/Data/API Core — `37,577 B` — COMPLETE)**:
     19. ~~`game/Monster/monster.obj` (`82 B`, 1 proc)~~ `[DONE — Batch 6]`
     20. ~~`game/Monster/monlib.obj` (`36 B`, 3 procs)~~ `[DONE — Batch 6]`
@@ -1636,9 +1636,9 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     26. ~~`game/enemy/enemysenses.obj` (`8,132 B`, 33 procs)~~ `[DONE — Batch 7]`
     27. ~~`game/enemy/enemynav.obj` (`10,521 B`, 48 procs)~~ `[DONE — Batch 7]`
     28. ~~`game/enemy/enemymessage.obj` (`18,881 B`, 66 procs)~~ `[DONE — Batch 7]`
-  - **Batch 8 (Enemy Locomotion, Anim & Ragdoll Control — `34,915 B`)**:
-    29. `game/enemy/enemymove.obj` (`17,653 B`, 89 procs)
-    30. `game/enemy/enemyanim.obj` (`17,262 B`, 37 procs)
+  - **Batch 8 (Enemy Locomotion, Anim & Ragdoll Control — `34,915 B` — COMPLETE)**:
+    29. ~~`game/enemy/enemymove.obj` (`17,653 B`, 89 procs)~~ `[DONE — Batch 8]`
+    30. ~~`game/enemy/enemyanim.obj` (`17,262 B`, 37 procs)~~ `[DONE — Batch 8]`
 - **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`198,806 B`, 5 modules)**:
   - **Batch 9 (Enemy State & Behavior Base + Behavior Trees — `18,902 B`)**:
     31. `game/enemy/enemystate.obj` (`11,566 B`, 396 procs)
