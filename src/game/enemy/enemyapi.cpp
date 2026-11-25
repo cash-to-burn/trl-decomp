@@ -3,6 +3,7 @@
 #include "game/DialogueManager.h"
 #include "game/enemy/enemydata.h"
 #include "game/enemy/enemydebug.h"
+#include "game/enemy/enemymessage.h"
 #include "game/enemy/enemyprocess.h"
 #include "game/instance.h"
 #include "game/obtable.h"
@@ -39,13 +40,6 @@ extern unsigned int ENEMY_DispatchQuery(Instance* inst, void* queryData);       
 extern void ENEMY_DispatchMessage(Instance* inst, void* msgData);                       // 0x004b4e30
 extern void ENEMY_SetupSeaSerpentExtra(Instance* inst);                                 // 0x004ca690
 extern void ENEMY_CleanupSeaSerpentExtra(Instance* inst);                               // 0x004dbf40
-extern void ENEMY_HandleMessageVehicleMan(Instance* inst, void* msg);                   // 0x004b6d50
-extern void ENEMY_HandleMessageTurret(Instance* inst, void* msg);                       // 0x004b6db0
-extern void ENEMY_HandleMessageForceMonster(Instance* inst, void* msg);                 // 0x004b75a0
-extern unsigned int ENEMY_HandleQueryForceMonster(Instance* inst, void* q);             // 0x004b7690
-extern void ENEMY_HandleMessageAnimal(Instance* inst, void* msg);                       // 0x004b7700
-extern void ENEMY_HandleMessageSeaSerpent(Instance* inst, void* msg);                   // 0x004b7810
-extern unsigned int ENEMY_HandleQuerySeaSerpent(Instance* inst, void* q);               // 0x004b7b80
 extern void SRMUSIC_SetMusicVariable(int var, int value);                               // 0x005ca3c0
 extern void MULTIBODY_AddHPrim(Instance* inst, void* hprim);                            // 0x00555050
 extern void GEOM_SetCollisionGroup(void* geom, int group);                              // 0x00508800
@@ -745,10 +739,8 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
         EnemyData* ed = static_cast<EnemyData*>(inst->extraData);
         if (ed) {
             if (ed->m_messageControl.m_handlerFunc) {
-                EnemyMsgPacket pkt;
-                pkt.message = 0x2000009u;
-                pkt.data = 0;
-                ed->m_messageControl.m_handlerFunc(inst, &pkt);
+                EnemyMessage msg(0x2000009u, 0u);
+                ed->m_messageControl.m_handlerFunc(inst, msg);
             }
             if (inst->data && *reinterpret_cast<const int*>(reinterpret_cast<const uint8_t*>(inst->data) + 8) == 1) {
                 ENEMY_CleanupSeaSerpentExtra(inst);
@@ -892,14 +884,14 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
     }
 
     if (isTurret) {
-        ed->m_messageControl.m_handlerFunc = ENEMY_HandleMessageTurret;
-        ed->m_messageControl.SetDefaultQuery();
+        ed->m_messageControl.m_handlerFunc = ENEMY_JeepDriverHandleMessage;
+        ed->m_messageControl.UseDefaultQuery();
     } else if (isVehicleMan) {
-        ed->m_messageControl.m_handlerFunc = ENEMY_HandleMessageVehicleMan;
-        ed->m_messageControl.SetDefaultQuery();
+        ed->m_messageControl.m_handlerFunc = ENEMY_BikerHandleMessage;
+        ed->m_messageControl.UseDefaultQuery();
     } else if (enemyType == 7) {
-        ed->m_messageControl.m_handlerFunc = ENEMY_HandleMessageForceMonster;
-        ed->m_messageControl.m_queryFunc = ENEMY_HandleQueryForceMonster;
+        ed->m_messageControl.m_handlerFunc = ENEMY_ForceMonsterReduxHandleMessage;
+        ed->m_messageControl.m_queryFunc = ENEMY_ForceMonsterReduxQuery;
         const auto* fmData = static_cast<const uint8_t*>(
             EnemyObjectDataControl::GetEnemyObjectForceMonsterData(ed->m_objectDataControl.m_objectData));
         if (fmData) {
@@ -907,15 +899,15 @@ void EnemyInitFunc(Instance* inst, GameTracker* /*gameTracker*/)
             ed->m_health.m_hitPoints = static_cast<float>(hp) - 0.5f;
         }
     } else if (enemyType == 4) {
-        ed->m_messageControl.m_handlerFunc = ENEMY_HandleMessageAnimal;
-        ed->m_messageControl.SetDefaultQuery();
+        ed->m_messageControl.m_handlerFunc = ENEMY_TakamotoHandleMessage;
+        ed->m_messageControl.UseDefaultQuery();
     } else if (enemyType == 1) {
-        ed->m_messageControl.m_handlerFunc = ENEMY_HandleMessageSeaSerpent;
-        ed->m_messageControl.m_queryFunc = ENEMY_HandleQuerySeaSerpent;
+        ed->m_messageControl.m_handlerFunc = ENEMY_SeaSerpentHandleMessage;
+        ed->m_messageControl.m_queryFunc = ENEMY_SeaSerpentQuery;
         ed->m_health.m_hitPoints = 3.5f;
     } else {
-        ed->m_messageControl.SetDefaultHandler();
-        ed->m_messageControl.SetDefaultQuery();
+        ed->m_messageControl.UseDefaultHandler();
+        ed->m_messageControl.UseDefaultQuery();
     }
 
     if (useGrounding) {

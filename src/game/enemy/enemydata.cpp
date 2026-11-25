@@ -24,126 +24,6 @@ EnemyTime g_enemyRealTime;
 namespace {
 
 // ============================================================================
-// ForceMonsterData (0x190), ForceMonsterReduxData (0x24),
-// SeaSerpentData (0xb0), TrainingDummyData (0x0c)
-// ============================================================================
-struct alignas(16) ForceMonsterTeslaCoilItem {
-    bool m_isValid;             // 0x00
-    uint8_t m_pad01[15];        // 0x01
-    cdc::Vector3 m_pos0;        // 0x10
-    cdc::Vector3 m_pos1;        // 0x20
-};
-static_assert(sizeof(ForceMonsterTeslaCoilItem) == 0x30, "ForceMonsterTeslaCoilItem size");
-
-struct alignas(16) ForceMonsterTeleportItem {
-    bool m_isValid;             // 0x00
-    uint8_t m_pad01[15];        // 0x01
-    cdc::Vector3 m_pos;         // 0x10
-    float m_fwdAngle;           // 0x20
-    uint8_t m_pad24[12];        // 0x24
-};
-static_assert(sizeof(ForceMonsterTeleportItem) == 0x30, "ForceMonsterTeleportItem size");
-
-struct alignas(16) ForceMonsterData {
-    ForceMonsterTeslaCoilItem m_teslaCoilData[4];   // 0x000
-    ForceMonsterTeleportItem m_teleportData[4];     // 0x0c0
-    float m_healthBarFraction;                      // 0x180
-    int16_t m_pushEventTriggerID;                   // 0x184
-    int16_t m_pullEventTriggerID;                   // 0x186
-    int16_t m_wallEventTriggerID;                   // 0x188
-    int16_t m_coilEventTriggerID;                   // 0x18a
-    int16_t m_coilReturnEventTriggerID;             // 0x18c
-    uint16_t m_pad18e;                              // 0x18e
-
-    // 0x004ace50 (PDB: 0x004ae9f0)
-    void RelocateCoords(const cdc::Vector3& offset)
-    {
-        for (int i = 0; i < 4; ++i) {
-            if (m_teslaCoilData[i].m_isValid) {
-                m_teslaCoilData[i].m_pos0 = m_teslaCoilData[i].m_pos0 + offset;
-                m_teslaCoilData[i].m_pos1 = m_teslaCoilData[i].m_pos1 + offset;
-            }
-            if (m_teleportData[i].m_isValid) {
-                m_teleportData[i].m_pos = m_teleportData[i].m_pos + offset;
-            }
-        }
-    }
-};
-static_assert(sizeof(ForceMonsterData) == 0x190, "ForceMonsterData size");
-
-struct ForceMonsterReduxData {
-    int m_numHits;                      // 0x00
-    int m_realHits;                     // 0x04
-    EnemyTime m_startHealthBar;         // 0x08
-    EnemyTime m_startAmandaFadeTime;    // 0x10
-    int m_amandaFadeTime;               // 0x18
-    float m_amandaStartFadeValue;       // 0x1c
-    bool m_interacted;                  // 0x20
-    bool m_amandaFadeOut;               // 0x21
-    uint16_t m_pad22;                   // 0x22
-};
-static_assert(sizeof(ForceMonsterReduxData) == 0x24, "ForceMonsterReduxData size");
-
-struct alignas(16) SeaSerpentData {
-    cdc::Vector3 m_targetPos;           // 0x00
-    cdc::Euler m_targetRot;             // 0x10
-    int m_unitID;                       // 0x20
-    int m_investigateArea;              // 0x24
-    int m_tryInvestigateArea;           // 0x28
-    int m_blockAttackTime;              // 0x2c
-    void* m_solver;                     // 0x30
-    void* m_htSolver;                   // 0x34
-    float m_lastDamage;                 // 0x38
-    float m_lastForce;                  // 0x3c
-    int m_lastAngle;                    // 0x40
-    int m_lastStrikeTime;               // 0x44
-    void* m_lastRange;                  // 0x48
-    void* m_obStickySpitData;           // 0x4c
-    void* m_obSweepStrikeData;          // 0x50
-    void* m_obTargetedStrikeData;       // 0x54
-    void* m_lastAttackWarnAnim;         // 0x58
-    void* m_lastAttackAnim;             // 0x5c
-    void* m_lastSubmergeAnim;           // 0x60
-    void* m_lastSurfaceAnim;            // 0x64
-    void* m_IKAnimComponent;            // 0x68
-    cdc::Matrix* m_IKMatrixList;        // 0x6c
-    cdc::Quat* m_IKSrcQuatList;         // 0x70
-    cdc::Quat* m_IKTSQuatList;          // 0x74
-    cdc::Quat* m_IKDstQuatList;         // 0x78
-    EnemyTime m_IKStartRampTime;        // 0x7c
-    EnemyTime m_IKEndRampTime;          // 0x84
-    float m_IKRampLastFactor;           // 0x8c
-    BaseInstance* m_lastShotByPlayer;   // 0x90
-    EnemyTime m_lastSurfaceTime;        // 0x94
-    bool m_tsOut;                       // 0x9c
-    bool m_headTrack;                   // 0x9d
-    bool m_atLeft;                      // 0x9e
-    bool m_facingForward;               // 0x9f
-    bool m_grabAndThrow;                // 0xa0
-    bool m_grabAndThrowKilledPlayer;    // 0xa1
-    bool m_blockGrabAndThrow;           // 0xa2
-    bool m_broken[4];                   // 0xa3
-    uint8_t m_padA7[9];                 // 0xa7
-
-    // 0x004ae1d0 (PDB: 0x004afd70)
-    void RelocateCoords(const cdc::Vector3& offset)
-    {
-        m_targetPos = m_targetPos + offset;
-    }
-};
-static_assert(sizeof(SeaSerpentData) == 0xb0, "SeaSerpentData size");
-
-struct TrainingDummyData {
-    int16_t m_marioEventTriggerID;          // 0x00
-    int16_t m_jumpKickEventTriggerID;       // 0x02
-    int16_t m_jackieChanEventTriggerID;     // 0x04
-    int16_t m_groinKickEventTriggerID;      // 0x06
-    int16_t m_grappleEventTriggerID;        // 0x08
-    int16_t m_slideTackleEventTriggerID;    // 0x0a
-};
-static_assert(sizeof(TrainingDummyData) == 0x0c, "TrainingDummyData size");
-
-// ============================================================================
 // DropObjectTracker (0x140)
 // ============================================================================
 struct DropObjectTracker {
@@ -694,10 +574,6 @@ EnemySensesPositionUpdate::EnemySensesPositionUpdate(Instance* inst)
     m_complete = true;
     m_cost = 0.0f;
     ENEMY_AddToProcessList(inst, this, kEnemyProcList_Main);
-}
-
-void EnemySensesPositionUpdate::Update()
-{
 }
 
 EnemyBehaviorControl::EnemyBehaviorControl(Instance* inst)

@@ -21,6 +21,9 @@ struct GameDifficultySettings {
     // 0x0044f5a0 (PDB: 0x00450930 / ?DifficultyIndex@GameDifficultySettings@@ABEHXZ)
     int DifficultyIndex() const;
 
+    // 0x004b3340 (PDB: 0x004b4eb0 / ?EnemyDamageAdjust@GameDifficultySettings@@QBEMM@Z)
+    float EnemyDamageAdjust(float damage) const;
+
     // 0x00531720 (PDB: 0x00533400 / ?IsEnabledInGameRADGlow@GameDifficultySettings@@QBE_NXZ)
     bool IsEnabledInGameRADGlow() const;
 };

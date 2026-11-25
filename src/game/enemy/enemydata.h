@@ -5,6 +5,7 @@
 
 #include "cdc/runtime/cdcMath/Math.h"
 #include "game/enemy/enemyprocess.h"
+#include "game/enemy/enemynav.h"
 #include "game/instance.h"
 
 struct IndexedFace;
@@ -13,6 +14,8 @@ struct StreamUnit;
 struct EnemyBehavior;
 struct EnemyState;
 struct EnemyData;
+struct EnemyMessage;
+struct EnemyQuery;
 
 // PDB TI: EnemyTime / size: 0x08 (8 bytes)
 struct EnemyTime {
@@ -40,6 +43,14 @@ struct EnemyTime {
         return m_time[0] == rhs.m_time[0] && m_time[1] == rhs.m_time[1];
     }
     bool operator!=(const EnemyTime& rhs) const { return !(*this == rhs); }
+    bool operator>=(const EnemyTime& rhs) const
+    {
+        return m_time[1] > rhs.m_time[1] || (m_time[1] == rhs.m_time[1] && m_time[0] >= rhs.m_time[0]);
+    }
+    bool operator<=(const EnemyTime& rhs) const
+    {
+        return m_time[1] < rhs.m_time[1] || (m_time[1] == rhs.m_time[1] && m_time[0] <= rhs.m_time[0]);
+    }
 };
 static_assert(sizeof(EnemyTime) == 0x08, "EnemyTime size mismatch");
 
@@ -87,6 +98,20 @@ public:
 
     void Update() override;
     ~EnemySense() override;
+
+    // enemysenses.obj methods
+    bool Smell(float dist);
+    void UpdatePosition(const cdc::Vector3& pos, const cdc::Vector3& sensePos);
+    void SetPositionInfo(const cdc::Vector3& sensePos, bool detected);
+    bool See(BaseInstance** outBlocker, cdc::Vector3* outHitPos,
+             bool* outCurious, bool* outSeen,
+             const cdc::Vector3& eyePos, const cdc::Vector3& targetPos,
+             const cdc::Euler& relAngles, float dist);
+    bool Hear(const cdc::Euler& relAngles, float dist);
+    void SetKnownInfo();
+    void SetUncertainInfo(const cdc::Vector3& pos, const cdc::Vector3& sensePos, bool isEnemy);
+    bool IsNearAlly(float radius) const;
+    bool CheckIfSeenByAlly() const;
 };
 static_assert(sizeof(EnemySense) == 0xb0, "EnemySense size mismatch");
 
@@ -97,6 +122,8 @@ struct EnemySenseHandle {
 
     // 0x004aa190 (PDB: 0x004abd30)
     EnemySense* GetSense() const;
+    // 0x004bf760 (PDB: 0x004c12d0)
+    bool Verify() const;
 };
 static_assert(sizeof(EnemySenseHandle) == 0x08, "EnemySenseHandle size mismatch");
 
@@ -117,6 +144,8 @@ public:
     ~EnemyWeapon() override = default;
 
     void Init(int objectID, int joint, float dropImpulse);  // 0x004abd30
+    void HideWeapon();                                      // 0x004abe10
+    void UnhideWeapon();                                    // 0x004abe30
     void Drop(bool immediate);                              // 0x004ad980
 };
 static_assert(sizeof(EnemyWeapon) == 0x30, "EnemyWeapon size mismatch");
@@ -170,9 +199,87 @@ struct EnemyObjectDataControl {
     EnemyObjectDataControl() : m_objectData(nullptr), m_age(0) {}
 
     void SetInitialObjectData(Instance* inst);              // 0x004aeb30
+    void SetAge(Instance* inst, int age, bool force);       // 0x004ad170
     static void* GetEnemyObjectWeaponData(void* objData);   // 0x004aa8f0
     static void* GetEnemyObjectMoveData(void* objData);     // 0x004ab090
     static void* GetEnemyObjectForceMonsterData(void* objData); // 0x004ab540
+
+    static const void* GetInheritedField(const void* objData, size_t offset) {
+        const uint8_t* cur = static_cast<const uint8_t*>(objData);
+        while (cur) {
+            const void* field = *reinterpret_cast<const void* const*>(cur + offset);
+            if (field) {
+                return field;
+            }
+            cur = *reinterpret_cast<const uint8_t* const*>(cur + 0x14);
+        }
+        return nullptr;
+    }
+
+    static const void* GetEnemyObjectBikerAttackData(const void* objData) {
+        return GetInheritedField(objData, 0x148);
+    }
+    static const void* GetEnemyObjectMoveInterruptedData(const void* objData) {
+        return GetInheritedField(objData, 0xcc);
+    }
+    static const void* GetEnemyObjectMeleeAttackData(const void* objData);
+    static const void* GetEnemyObjectSweepAttackData(const void* objData);
+    static const void* GetEnemyObjectDeepAttackData(const void* objData);
+    static const void* GetEnemyObjectSidestepData(const void* objData);
+    static const void* GetEnemyObjectSensesData(const void* objData) {
+        return GetInheritedField(objData, 0x28);
+    }
+    static const void* GetEnemyObjectCombatSensesData(const void* objData) {
+        return GetInheritedField(objData, 0x2c);
+    }
+    static const void* GetEnemyObjectAllegiances(const void* objData) {
+        return GetInheritedField(objData, 0x20);
+    }
+    static const void* GetEnemyObjectJointData(const void* objData) {
+        return GetInheritedField(objData, 0x24);
+    }
+    static const void* GetEnemyObjectHealthData(const void* objData) {
+        return GetInheritedField(objData, 0x38);
+    }
+    static const void* GetEnemyObjectFallData(const void* objData) {
+        return GetInheritedField(objData, 0x5c);
+    }
+    static const void* GetEnemyObjectHitData(const void* objData) {
+        return GetInheritedField(objData, 0x60);
+    }
+    static const void* GetEnemyObjectGrappledData(const void* objData) {
+        return GetInheritedField(objData, 0x64);
+    }
+    static const void* GetEnemyObjectDeathData(const void* objData) {
+        return GetInheritedField(objData, 0x68);
+    }
+    static const void* GetEnemyObjectDirectionalDeathData(const void* objData) {
+        return GetInheritedField(objData, 0x6c);
+    }
+    static const void* GetEnemyObjectGrenadeThrowBackAttackData(const void* objData) {
+        return GetInheritedField(objData, 0x84);
+    }
+    static const void* GetEnemyObjectPanicData(const void* objData) {
+        return GetInheritedField(objData, 0xa8);
+    }
+    static const void* GetEnemyObjectDroppedGrenadePanicData(const void* objData) {
+        return GetInheritedField(objData, 0xac);
+    }
+    static const void* GetEnemyObjectBlockData(const void* objData) {
+        return GetInheritedField(objData, 0xd4);
+    }
+    static const void* GetEnemyObjectDamageReductionData(const void* objData) {
+        return GetInheritedField(objData, 0xf0);
+    }
+    static const void* GetEnemyObjectPushData(const void* objData) {
+        return GetInheritedField(objData, 0xf4);
+    }
+    static const void* GetEnemyObjectSSHurtData(const void* objData) {
+        return GetInheritedField(objData, 0x110);
+    }
+    static const void* GetEnemyObjectForceMonsterReduxData(const void* objData) {
+        return GetInheritedField(objData, 0x160);
+    }
 };
 static_assert(sizeof(EnemyObjectDataControl) == 0x08, "EnemyObjectDataControl size mismatch");
 
@@ -191,8 +298,24 @@ public:
     void Update() override;
     ~EnemySensesControl() override;
 
-    void Init(Instance* inst);                  // 0x004bf570
-    EnemySense* FindSense(Instance* target);    // 0x004bf5a0
+    void Init(Instance* inst);                                              // 0x004bf570
+    EnemySense* FindSense(Instance* target);                                // 0x004bf5a0 (GetSenseModify)
+    EnemySense* GetSenseModify(Instance* target);                           // 0x004bf5a0
+    EnemySense* AddToSenses(Instance* target);                              // 0x004bf840
+    bool HasAlly() const;                                                   // 0x004bf9a0
+    static cdc::Vector3 GetSensePosition(Instance* inst);                   // 0x004bfa20
+    bool BlockedByNonEnemy(const EnemySense* sense) const;                  // 0x004bfab0
+    bool IsNearAlly(const EnemySense* sense, float radius) const;           // 0x004bfc30
+    void RemoveAll();                                                       // 0x004c03a0
+    void RemoveAllEnemies();                                                // 0x004c0400
+    const EnemySense* GetNearestEnemyCommon(int maxAge, bool includeCurious); // 0x004c0460
+    void AddInstance(Instance* target, const cdc::Vector3& pos,
+                     const cdc::Vector3& sensePos, bool isEnemy);           // 0x004c0610
+    void ResetAsUncertain(const EnemySense* sense, const cdc::Vector3& pos,
+                          bool isEnemy);                                    // 0x004c0680
+    void UpdateSensesPosition();                                            // 0x004c06f0
+    bool SeenByAlly(const EnemySense* sense) const;                         // 0x004c0a80
+    void AddTarget(Instance* target, const cdc::Vector3& pos);              // 0x00495d80
 };
 static_assert(sizeof(EnemySensesControl) == 0x870, "EnemySensesControl size mismatch");
 
@@ -233,6 +356,9 @@ struct alignas(16) EnemyAnimControl {
     void Cleanup(Instance* inst);           // 0x0048e570
     void StopAnim(Instance* inst, bool b);  // 0x004908d0
     void ResetControllers(Instance* inst);  // 0x0048e540
+    void ResetLastAnimUpdateTime();         // 0x0048e910
+    static void ApplyExplosionToRagdoll(Instance* inst, const cdc::Vector3& pos, float radius, float magnitude); // 0x0048e820
+    static void ApplyImpulseToRagdoll(Instance* inst, const cdc::Vector3& pos, const cdc::Vector3& impulse);     // 0x0048e700
 };
 static_assert(sizeof(EnemyAnimControl) == 0x90, "EnemyAnimControl size mismatch");
 
@@ -281,7 +407,8 @@ public:
     // 0x00492780 (PDB: 0x00494270)
     Instance* GetInstanceOffsetInstance();
 
-    void InitGrounding();   // 0x004bbd20
+    void InitGrounding();                               // 0x004bbd20
+    void RelocateCoords(const cdc::Vector3& offset);    // 0x004baf80
 };
 static_assert(sizeof(EnemyGrounding::MoveToPositionData) == 0x90, "MoveToPositionData size mismatch");
 static_assert(sizeof(EnemyGrounding) == 0x160, "EnemyGrounding size mismatch");
@@ -304,6 +431,10 @@ public:
 
     void SetBehaviorTree(void* treeDef);    // 0x00495910
     void Shutdown();                        // 0x004947f0
+    void RestoreSwitchRequestBehaviorData(bool restore);    // 0x004b3ff0
+    void RelocateCoords(const cdc::Vector3& offset);        // 0x00495350
+    bool HandleMessageOnCurrentPath(Instance* inst, EnemyMessage msg);  // 0x00494970
+    void HandleMessage(Instance* inst, EnemyMessage msg);               // 0x004952e0
 };
 static_assert(sizeof(EnemyBehaviorControl) == 0x34, "EnemyBehaviorControl size mismatch");
 
@@ -353,12 +484,16 @@ struct EnemyStateControl {
 
     void SwitchState(Instance* inst, EnemyState* state, const void* data);              // 0x004c1fc0
     void SwitchStatePriority(Instance* inst, int slot, EnemyState* state, int prio);    // 0x004c1e70
+    bool HandleMessage(Instance* inst, const EnemyMessage& msg);                        // 0x004c2010
+    bool HandleQuery(unsigned int* outResult, Instance* inst, EnemyQuery& query);       // 0x004c1610
+    void RelocateCoords(const cdc::Vector3& offset);                                    // 0x004c21e0
+    void ResetSwitchTime();                                                             // 0x004c1680
 };
 static_assert(sizeof(EnemyStateControl) == 0x48c, "EnemyStateControl size mismatch");
 
 // PDB TI: EnemyMessageControl / size: 0x08 (8 bytes)
-typedef void (*EnemyMsgHandlerFn)(Instance*, void*);
-typedef unsigned int (*EnemyQueryHandlerFn)(Instance*, void*);
+typedef bool (*EnemyMsgHandlerFn)(Instance*, const EnemyMessage&);
+typedef unsigned int (*EnemyQueryHandlerFn)(Instance*, EnemyQuery&);
 
 struct EnemyMessageControl {
     EnemyMsgHandlerFn m_handlerFunc;    // 0x00
@@ -366,8 +501,8 @@ struct EnemyMessageControl {
 
     EnemyMessageControl() : m_handlerFunc(nullptr), m_queryFunc(nullptr) {}
 
-    void SetDefaultHandler();   // 0x004b7580
-    void SetDefaultQuery();     // 0x004b7590
+    void UseDefaultHandler();   // 0x004b7580 (PDB: 0x004b90f0)
+    void UseDefaultQuery();     // 0x004b7590 (PDB: 0x004b9100)
 };
 static_assert(sizeof(EnemyMessageControl) == 0x08, "EnemyMessageControl size mismatch");
 
@@ -377,6 +512,12 @@ public:
     unsigned int m_currentRouteID;  // 0x04
 
     virtual ~BaseNav() = default;
+    virtual EnemyNavHandle FindPath(EnemyRoute* outRoute, const cdc::Vector3& start, int startUnit,
+                                    const cdc::Vector3& end, int endUnit, unsigned int flags) = 0;
+    virtual bool PathDone(EnemyNavHandle handle) const = 0;
+    virtual bool NoPath(EnemyNavHandle handle) const = 0;
+    virtual void Release(EnemyNavHandle handle) { (void)handle; }
+    virtual void RelocateCoords(const cdc::Vector3& offset) { (void)offset; }
 };
 static_assert(sizeof(BaseNav) == 0x08, "BaseNav size mismatch");
 
@@ -389,6 +530,17 @@ public:
     uint16_t m_pad0e;       // 0x0e
 
     explicit CdcEnemyNav(Instance* inst = nullptr);
+
+    EnemyNavHandle FindPath(EnemyRoute* outRoute, const cdc::Vector3& start, int startUnit,
+                            const cdc::Vector3& end, int endUnit, unsigned int flags) override;
+    bool PathDone(EnemyNavHandle handle) const override;
+    bool NoPath(EnemyNavHandle handle) const override;
+    void Release(EnemyNavHandle handle) override;
+    void RelocateCoords(const cdc::Vector3& offset) override;
+
+private:
+    bool LastPointOnPathNearDest(cdc::Path* path, const cdc::Vector3& dest, float maxDist);
+    void FillEnemyRouteFromPath(EnemyRoute* outRoute, cdc::Path* path);
 };
 static_assert(sizeof(CdcEnemyNav) == 0x10, "CdcEnemyNav size mismatch");
 
@@ -439,8 +591,57 @@ public:
     void Update() override;
     ~EnemyRouting() override = default;
 
-    void ClearPath();   // 0x004bc4e0
+    // PDB TI: EnemyRouting::EnemyObstructions / size: 0x290
+    struct alignas(16) EnemyObstructions {
+        cdc::Vector3 m_pos[16];     // 0x000
+        float m_deflectRad[16];     // 0x100
+        float m_objRad[16];         // 0x140
+        float m_factor[16];         // 0x180
+        float m_factorSqrt[16];     // 0x1c0
+        float m_div[16];            // 0x200
+        Instance* m_instance[16];   // 0x240
+        int m_count;                // 0x280
+        uint8_t m_pad284[12];       // 0x284
+    };
+
+    void ClearPath();                                                                   // 0x004bc4e0
+    void ClearPastPositions();                                                          // 0x004bc4e0
+    void UpdatePastPosition(Instance* inst);                                            // 0x004bc4f0
+    bool GetLastPastPosition(cdc::Vector3* outPos, int* outUnit) const;                 // 0x004bc600
+    void TravelTaskCompleted();                                                         // 0x004bcbd0
+    static bool RouteIsNearPos(const EnemyRoute* route, const cdc::Vector3& pos, float radius); // 0x004bcc20
+    static float RouteLength2(const EnemyRoute* route);                                 // 0x004bcef0
+    float Dist2ToPathEnd() const;                                                       // 0x004bd070
+    bool EndOfRoute() const;                                                            // 0x004bd130
+    void RelocateCoords(const cdc::Vector3& offset);                                    // 0x004bd7d0
+    void SetRoute(const EnemyRoute* route, int stopDist);                               // 0x004bd860
+    void GetTravelTask(EnemyTravelTask* outTask, float turnRate, float maxTurnRate,
+                       float dt, const Instance* ignoreInst);                           // 0x004bec20
+
+private:
+    bool AddNewRoute(const EnemyRoute& route);                                          // 0x004bc550
+    void AddObstruction(EnemyObstructions& obs, int& count, const cdc::Vector3& pos,
+                        float deflectRad, float objRad, float factorSqrt, float div);   // 0x004bc640
+    void ConvertToPolyLinePath();                                                       // 0x004bc720
+    void IncrementPolyLinePath(int maxIters);                                           // 0x004bc830
+    bool IsPositionBlocked(const EnemyObstructions& obs, const cdc::Vector3& pos) const;// 0x004bca10
+    void CheckForSolidCollisionInFrontOfUs(float dt);                                   // 0x004bcaa0
+    void GetLocalObstructions(EnemyObstructions* outObs, Instance* inst, const Instance* ignoreInst); // 0x004bd930
+    cdc::Vector3 GetTerrainObstacleDeflection(const cdc::Vector3& pos, const cdc::Vector3& dir);      // 0x004bdbe0
+    cdc::Vector3 GetCircularObstacleDeflection(const EnemyObstructions& obs, int idx,
+                                               const cdc::Vector3& pos, const cdc::Vector3& dir,
+                                               const cdc::Vector3& fwd, const cdc::Vector3& dest);    // 0x004bdf30
+    cdc::Vector3 GetBoxObstacleDeflection(const EnemyObstructions& obs, int idx,
+                                          const cdc::Vector3& pos, const cdc::Vector3& dir,
+                                          const cdc::Vector3& dest);                                  // 0x004be170
+    bool GetLedgeGrabMove(EnemyTravelTask* outTask);                                    // 0x004be500
+    bool GetDeflectedDirection(cdc::Vector3* outDir, const cdc::Vector3& pos,
+                               const cdc::Vector3& dir, const cdc::Vector3& fwd,
+                               const EnemyObstructions& obs, const cdc::Vector3& dest); // 0x004be650
+    bool GetTravelDirection(float* outAngle, float turnRate, float maxTurnRate,
+                            float dt, const Instance* ignoreInst);                      // 0x004be810
 };
+static_assert(sizeof(EnemyRouting::EnemyObstructions) == 0x290, "EnemyObstructions size mismatch");
 static_assert(sizeof(EnemyRouting::PastPositions) == 0x20, "PastPositions size mismatch");
 static_assert(sizeof(EnemyRouting::PolyLinePath) == 0x1b0, "PolyLinePath size mismatch");
 static_assert(sizeof(EnemyRouting) == 0x350, "EnemyRouting size mismatch");
@@ -463,6 +664,8 @@ struct EnemyAttackWave {
     EnemyAttackWave() : m_waveID(0xffffffffu), m_spawnType(-1) {}
 
     void RemoveFromAttackWave(Instance* inst);  // 0x004ab850 (PDB: 0x004ad3f0)
+    int NumPatrolPos(Instance* inst);           // 0x004ab9b0
+    bool InMovePosLimits(Instance* inst, const cdc::Vector3& pos, const cdc::Vector3& targetPos) const;
 };
 static_assert(sizeof(EnemyAttackWave) == 0x10, "EnemyAttackWave size mismatch");
 
@@ -612,6 +815,23 @@ struct alignas(16) EnemyCombat {
     void ClearAttackAllowed();
     // 0x004aba00 (in enemydata.cpp)
     void ClearLastMovePos();
+    bool InMovePosLimits(const cdc::Vector3& pos, const cdc::Vector3& targetPos) const;
+    void SetLastHitTime(const EnemyTime& now, bool isBigHit);                               // 0x004abc90
+    void AddMovePosLimit(int markerID, int unitID, int radius, int pursueRadius);           // 0x004ad630
+    void AddPlaneMovePosLimit(Instance* inst, int markerID, int unitID);                    // 0x004abac0
+    void SetGlobalBlockAttackTime(const EnemyTime& now, int duration);                      // 0x004acce0
+    void GetPanicRunData(cdc::Vector3& startPos, int& startUnit, cdc::Vector3& movePos,
+                         int& moveUnit, void*& obMoveData, InstanceHandle& threat,
+                         InstanceHandle& grenade) const;                                    // 0x00496340
+    void SetPanicTime(const EnemyTime& now, int duration);                                  // 0x004b30c0 (PDB: 0x004b4c30)
+    void SetThrownGrenade(Instance* grenade);                                               // 0x004b3120 (PDB: 0x004b4c90)
+    void SetWaitForMeleeHitData(const EnemyTime& now, float duration, Instance* attacker,
+                                const AlignData& align);                                    // 0x004b3140 (PDB: 0x004b4cb0)
+    void SetWaitForGrappledCounterData(const EnemyTime& now, float duration, bool isBlock); // 0x004b3190 (PDB: 0x004b4d00)
+    void SetPanicRunData(const cdc::Vector3& startPos, int startUnit,
+                         const cdc::Vector3& movePos, int moveUnit, void* obMoveData,
+                         const InstanceHandle& threat, const InstanceHandle& grenade);      // 0x004b31d0 (PDB: 0x004b4d40)
+    void RelocateCoords(const cdc::Vector3& offset);                                        // 0x004b4030 (PDB: 0x004b5ba0)
 };
 static_assert(sizeof(EnemyCombat) == 0x660, "EnemyCombat size mismatch");
 
@@ -652,6 +872,10 @@ struct alignas(16) EnemyPatrolPath {
     {
         m_patrolShouldLook.ClearAll();
     }
+
+    void RelocateCoords(const cdc::Vector3& offset);    // 0x004ae540
+    void SetPatrolPos(int idx);                         // 0x004ac960
+    bool AddPatrol(void* patrolData);                   // 0x004b08c0
 };
 static_assert(sizeof(EnemyPatrolPath) == 0x150, "EnemyPatrolPath size mismatch");
 
@@ -668,6 +892,7 @@ public:
     ~EnemyFireTeam() override = default;
 
     void RemoveFromTeam();  // 0x004abf40
+    bool InMovePosLimits(const cdc::Vector3& pos) const;
 };
 static_assert(sizeof(EnemyFireTeam) == 0x20, "EnemyFireTeam size mismatch");
 
@@ -728,6 +953,10 @@ struct alignas(16) EnemyRagdollImpulses {
         m_strength[0] = 0.0f;
         m_strength[1] = 0.0f;
     }
+
+    void RelocateCoords(const cdc::Vector3& offset);                                // 0x004b4100 (PDB: 0x004b5c70)
+    void AddImpulse(const cdc::Vector3& pos, const cdc::Vector3& impulse);          // 0x004ac220
+    void AddExplosion(const cdc::Vector3& pos, float radius, float magnitude);      // 0x004ac2e0
 };
 static_assert(sizeof(EnemyRagdollImpulses) == 0x260, "EnemyRagdollImpulses size mismatch");
 
@@ -753,6 +982,8 @@ struct alignas(16) EnemyMoveNavRoute {
     uint8_t m_pad138[8];        // 0x138
 
     EnemyMoveNavRoute() : m_count(0) {}
+
+    void RelocateCoords(const cdc::Vector3& offset);    // 0x004bd5d0
 };
 static_assert(sizeof(EnemyMoveNavRoute) == 0x140, "EnemyMoveNavRoute size mismatch");
 
@@ -761,7 +992,9 @@ struct EnemyCheckedProjectileList {
     int m_currCheckedProjectile;        // 0x00
     InstanceHandle m_checkedProjectile[4]; // 0x04
 
-    EnemyCheckedProjectileList();       // 0x004acaf0
+    EnemyCheckedProjectileList();                   // 0x004acaf0
+    void AddCheckedProjectile(Instance* inst);      // 0x004acb10
+    bool IsCheckedProjectile(Instance* inst) const; // 0x004acb50
 };
 static_assert(sizeof(EnemyCheckedProjectileList) == 0x24, "EnemyCheckedProjectileList size mismatch");
 
@@ -773,9 +1006,128 @@ struct EnemyLean {
 };
 static_assert(sizeof(EnemyLean) == 0x04, "EnemyLean size mismatch");
 
+// ============================================================================
+// Boss / Extra Data Types (shared across enemydata.cpp, enemymessage.cpp, etc.)
+// ============================================================================
+struct alignas(16) ForceMonsterTeslaCoilItem {
+    bool m_isValid;             // 0x00
+    uint8_t m_pad01[15];        // 0x01
+    cdc::Vector3 m_pos0;        // 0x10
+    cdc::Vector3 m_pos1;        // 0x20
+};
+static_assert(sizeof(ForceMonsterTeslaCoilItem) == 0x30, "ForceMonsterTeslaCoilItem size");
+
+struct alignas(16) ForceMonsterTeleportItem {
+    bool m_isValid;             // 0x00
+    uint8_t m_pad01[15];        // 0x01
+    cdc::Vector3 m_pos;         // 0x10
+    float m_fwdAngle;           // 0x20
+    uint8_t m_pad24[12];        // 0x24
+};
+static_assert(sizeof(ForceMonsterTeleportItem) == 0x30, "ForceMonsterTeleportItem size");
+
+struct alignas(16) ForceMonsterData {
+    ForceMonsterTeslaCoilItem m_teslaCoilData[4];   // 0x000
+    ForceMonsterTeleportItem m_teleportData[4];     // 0x0c0
+    float m_healthBarFraction;                      // 0x180
+    int16_t m_pushEventTriggerID;                   // 0x184
+    int16_t m_pullEventTriggerID;                   // 0x186
+    int16_t m_wallEventTriggerID;                   // 0x188
+    int16_t m_coilEventTriggerID;                   // 0x18a
+    int16_t m_coilReturnEventTriggerID;             // 0x18c
+    uint16_t m_pad18e;                              // 0x18e
+
+    // 0x004ace80 (PDB: 0x004ae9f0)
+    void RelocateCoords(const cdc::Vector3& offset)
+    {
+        for (int i = 0; i < 4; ++i) {
+            if (m_teslaCoilData[i].m_isValid) {
+                m_teslaCoilData[i].m_pos0 = m_teslaCoilData[i].m_pos0 + offset;
+                m_teslaCoilData[i].m_pos1 = m_teslaCoilData[i].m_pos1 + offset;
+            }
+            if (m_teleportData[i].m_isValid) {
+                m_teleportData[i].m_pos = m_teleportData[i].m_pos + offset;
+            }
+        }
+    }
+};
+static_assert(sizeof(ForceMonsterData) == 0x190, "ForceMonsterData size");
+
+struct ForceMonsterReduxData {
+    int m_numHits;                      // 0x00
+    int m_realHits;                     // 0x04
+    EnemyTime m_startHealthBar;         // 0x08
+    EnemyTime m_startAmandaFadeTime;    // 0x10
+    int m_amandaFadeTime;               // 0x18
+    float m_amandaStartFadeValue;       // 0x1c
+    bool m_interacted;                  // 0x20
+    bool m_amandaFadeOut;               // 0x21
+    uint16_t m_pad22;                   // 0x22
+};
+static_assert(sizeof(ForceMonsterReduxData) == 0x24, "ForceMonsterReduxData size");
+
+struct alignas(16) SeaSerpentData {
+    cdc::Vector3 m_targetPos;           // 0x00
+    cdc::Euler m_targetRot;             // 0x10
+    int m_unitID;                       // 0x20
+    int m_investigateArea;              // 0x24
+    int m_tryInvestigateArea;           // 0x28
+    int m_blockAttackTime;              // 0x2c
+    void* m_solver;                     // 0x30
+    void* m_htSolver;                   // 0x34
+    float m_lastDamage;                 // 0x38
+    float m_lastForce;                  // 0x3c
+    int m_lastAngle;                    // 0x40
+    int m_lastStrikeTime;               // 0x44
+    void* m_lastRange;                  // 0x48
+    void* m_obStickySpitData;           // 0x4c
+    void* m_obSweepStrikeData;          // 0x50
+    void* m_obTargetedStrikeData;       // 0x54
+    void* m_lastAttackWarnAnim;         // 0x58
+    void* m_lastAttackAnim;             // 0x5c
+    void* m_lastSubmergeAnim;           // 0x60
+    void* m_lastSurfaceAnim;            // 0x64
+    void* m_IKAnimComponent;            // 0x68
+    cdc::Matrix* m_IKMatrixList;        // 0x6c
+    cdc::Quat* m_IKSrcQuatList;         // 0x70
+    cdc::Quat* m_IKTSQuatList;          // 0x74
+    cdc::Quat* m_IKDstQuatList;         // 0x78
+    EnemyTime m_IKStartRampTime;        // 0x7c
+    EnemyTime m_IKEndRampTime;          // 0x84
+    float m_IKRampLastFactor;           // 0x8c
+    BaseInstance* m_lastShotByPlayer;   // 0x90
+    EnemyTime m_lastSurfaceTime;        // 0x94
+    bool m_tsOut;                       // 0x9c
+    bool m_headTrack;                   // 0x9d
+    bool m_atLeft;                      // 0x9e
+    bool m_facingForward;               // 0x9f
+    bool m_grabAndThrow;                // 0xa0
+    bool m_grabAndThrowKilledPlayer;    // 0xa1
+    bool m_blockGrabAndThrow;           // 0xa2
+    bool m_broken[4];                   // 0xa3
+    uint8_t m_padA7[9];                 // 0xa7
+
+    // 0x004ae200 (PDB: 0x004afd70)
+    void RelocateCoords(const cdc::Vector3& offset)
+    {
+        m_targetPos = m_targetPos + offset;
+    }
+};
+static_assert(sizeof(SeaSerpentData) == 0xb0, "SeaSerpentData size");
+
+struct TrainingDummyData {
+    int16_t m_marioEventTriggerID;          // 0x00
+    int16_t m_jumpKickEventTriggerID;       // 0x02
+    int16_t m_jackieChanEventTriggerID;     // 0x04
+    int16_t m_groinKickEventTriggerID;      // 0x06
+    int16_t m_grappleEventTriggerID;        // 0x08
+    int16_t m_slideTackleEventTriggerID;    // 0x0a
+};
+static_assert(sizeof(TrainingDummyData) == 0x0c, "TrainingDummyData size");
+
 // PDB TI: EnemyExtraData / size: 0x08 (8 bytes)
 struct EnemyExtraData {
-    int m_extraDataType;    // 0x00 (-1 = none, 0 = ForceMonster, 1 = SeaSerpent, 2 = ForceMonsterRedux, 3 = Takamoto)
+    int m_extraDataType;    // 0x00 (-1 = none, 0 = ForceMonster, 1 = SeaSerpent, 2 = ForceMonsterRedux, 3 = TrainingDummy)
     void* m_extraData;      // 0x04
 
     EnemyExtraData() : m_extraDataType(-1), m_extraData(nullptr) {}
