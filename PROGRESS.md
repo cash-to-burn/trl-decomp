@@ -1713,14 +1713,46 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`536,886 B` combined — 139 TODO + 3 partial)
-- **FX & Particles (`96,338 B`)**: `game/fx.obj` (`67,179 B`), `game/fxdraw.obj` (`23,082 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Objects/objectFx.obj` (`1,566 B`)
-- **UI, Menus, HUD, Font & Debug Draw (`109,947 B`)**: `game/debug.obj` (`12,850 B`), `game/font.obj` (`4,565 B`), `game/hints.obj` (`1,591 B`), `game/hudlayer.obj` (`1,502 B`), `game/subtitle.obj` (`1,285 B`), `game/mdlview.obj` (`1,252 B`), `game/HUDMeter.obj` (`299 B`), `game/Draw2D.obj` (`232 B`), `game/pc/movie/movie.obj` (`1,621 B`), `game/pc/MovieSubtitles.obj` (`921 B`), plus 36 `game/menu/*.obj` UI modules (`83,829 B`: `menucommand.obj` `7,708 B`, `UIMenu.obj` `7,191 B`, `UIDataList.obj` `5,384 B`, `UIScreen.obj` `4,440 B`, `UIItemText.obj` `4,296 B`, `UIMouse.obj` `4,034 B`, `mainmenu.obj` `4,000 B`, `UIItem.obj` `3,799 B`, `UIItemRRectOutline.obj` `3,657 B`, `UIItemMeter.obj` `3,466 B`, `UIMenuHandler.obj` `3,012 B`, `UIItemRoundedRect.obj` `2,864 B`, `UIItemModel.obj` `2,852 B`, `UIAnimation.obj` `2,462 B`, `UIItemTextLog.obj` `2,138 B`, `UIItemImage.obj` `1,922 B`, `UIItemRect.obj` `1,708 B`, `menucommandfe.obj` `1,705 B`, `UIText.obj` `1,678 B`, `UIItemTextSelector.obj` `1,465 B`, `UIFadeGroup.obj` `1,384 B`, `UIConcreteDataList.obj` `1,353 B`, `UIMemoryManager.obj` `1,142 B`, `UIItemGroupSelector.obj` `1,096 B`, `UIItemInventory.obj` `1,037 B`, `UIButtonConfig.obj` `965 B`, `UISystem.obj` `938 B`, `UIDebug.obj` `831 B`, `UIScrollbar.obj` `823 B`, `UIItemSlider.obj` `733 B`, `UICommandManager.obj` `697 B`, `UISystemGame.obj` `563 B`, `menuutil.obj` `540 B`, `menu.obj` `104 B`, `UIConcreteTextLog.obj` `50 B`, `UIStyle.obj` `34 B`)
-- **Scene, Terrain, Lighting, Shadows & D3D/cdcRender (`330,601 B`)**:
-  - Game Scene/World Render (`59,865 B`): `game/terrain.obj` (`11,212 B`), `game/Scene/Scene.obj` (`8,619 B`), `game/Light3d.obj` (`8,347 B`), `game/shadow.obj` (`5,172 B`), `game/Pipe3d.obj` (`4,282 B`), `game/Scene/InstanceDrawable.obj` (`2,551 B`), `game/Scene/BGObjectDrawable.obj` (`562 B`), `game/weather.obj` (`390 B`), `game/Objects/drawgroupcontroller.obj` (`315 B`), plus `game/pc/cdcRenderLayer/RenderLayer.obj` (`6,039 B`), `game/pc/transform.obj` (`2,918 B`), `game/pc/image.obj` (`2,319 B`), `game/pc/vram.obj` (`1,218 B`), `game/pc/gamewindow.obj` (`6,496 B` `[PARTIAL]`), and 5 tiny `game/pc/shaders/*.obj` (`624 B`)
-  - Game PC D3D Glue (`52,938 B`): `rnd_d3d.obj` (`10,540 B` `[PARTIAL]`), `d3dinstance.obj` (`9,339 B`), `d3dterrain.obj` (`8,196 B`), `d3dshadow.obj` (`5,854 B`), `d3dfxdraw.obj` (`5,641 B`), `pcbgobject.obj` (`3,996 B`), `d3dtextr.obj` (`3,343 B`), `RenderRA.obj` (`934 B`), `isse.obj` (`275 B`) — plus `PCDeviceManager.obj` (`7,449 B` `[PARTIAL]`)
-  - `cdcScene` (`34,859 B`, 8 objs): `SceneCell.obj` (`18,608 B`), `Scene.obj` (`4,791 B`), `Light.obj` (`4,183 B`), `Entity.obj` (`2,607 B`), `SceneCellContainer.obj` (`2,003 B`), `SceneManager.obj` (`1,679 B`), `SceneCellGroup.obj` (`788 B`), `CookedBSP.obj` (`201 B`)
-  - `cdcRender` (`176,120 B`, 55 objs excluding `DefaultPC.obj` & `PCDeviceManager.obj`): `Culling/Primitives.obj` (`28,864 B`), `pcrendermodel.obj` (`17,411 B`), `pcrenderdevice.obj` (`15,741 B`), `PCRenderLight.obj` (`14,767 B`), `PCRenderTerrain.obj` (`12,581 B`), `PCConfigDialog.obj` (`9,100 B`), `PCDeviceTexture.obj` (`7,158 B`), `PCEffectManager.obj` (`6,580 B`), `pclightmanager.obj` (`6,366 B`), `PCStateManager.obj` (`6,274 B`), `PCImmediateDraw.obj` (`6,000 B`), `PCMaterial.obj` (`4,977 B`), `PCProjectedBase.obj` (`4,012 B`), `DXTCDecompress.obj` (`3,623 B`), `PCColorDOFEffect.obj` (`3,481 B`), `PCWaterSurface.obj` (`3,271 B`), `PCDeferredShadow.obj` (`3,218 B`), plus 38 smaller render/fsfx/buffer/shader objs (`23,196 B`)
+#### Priority 5: Rendering, FX & UI/HUD (`527,412 B` remaining — 133 TODO + 3 partial; 6 Batch 1 modules completed)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`100,473 B` remaining — 6/46 DONE)**:
+  - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
+    1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
+    2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
+    3. ~~`game/subtitle.obj` (`1,285 B`)~~ `[DONE — Batch 1]`
+    4. ~~`game/hudlayer.obj` (`1,502 B`)~~ `[DONE — Batch 1]`
+    5. ~~`game/hints.obj` (`1,591 B`)~~ `[DONE — Batch 1]`
+    6. ~~`game/font.obj` (`4,565 B`)~~ `[DONE — Batch 1]`
+  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B`, 4 modules)**:
+    7. `game/pc/MovieSubtitles.obj` (`921 B`)
+    8. `game/mdlview.obj` (`1,252 B`)
+    9. `game/pc/movie/movie.obj` (`1,621 B`)
+    10. `game/debug.obj` (`12,850 B`)
+  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules)**:
+    11–25. `UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`
+  - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules)**:
+    26–40. `UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList`
+  - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules)**:
+    41–46. `menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand`
+- **Tier 2 — FX, Particles, Lights & Post-Processing (`121,793 B`, 13 modules)**:
+  - **Batch 6 (Weather, Object FX, Wet/Dirty & Game 3D Lighting — `14,814 B`, 4 modules)**:
+    47–50. `game/weather.obj` (`390 B`), `game/Objects/objectFx.obj` (`1,566 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Light3d.obj` (`8,347 B`)
+  - **Batch 7 (Full-Screen Post-Processing `cdcRender/pc/fsfx` — `16,723 B`, 7 modules)**:
+    51–57. `PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`
+  - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules)**:
+    58–59. `game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`)
+- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`145,744 B`, 32 modules + 2 partial)**:
+  - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules)**:
+    60–66. `drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain`
+  - **Batch 10 (PC RenderLayer, Transform, Image, VRAM & Shaders — `13,118 B`, 9 modules)**:
+    67–75. `vram`, `image`, `transform`, `RenderLayer`, + 5 `game/pc/shaders/*.obj`
+  - **Batch 11 (Game PC D3D Glue — `52,938 B`, 8 modules + `rnd_d3d.obj` / `gamewindow.obj` partial)**:
+    76–84. `isse`, `RenderRA`, `d3dtextr`, `pcbgobject`, `d3dfxdraw`, `d3dshadow`, `d3dterrain`, `d3dinstance`, `rnd_d3d` (`[PARTIAL]`)
+  - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules)**:
+    85–92. `CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell`
+- **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`159,402 B`, 48 modules + `PCDeviceManager.obj` partial)**:
+  - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules)**
+  - **Batch 14 (`cdcRender` Textures, Materials, Projected/Shadow/Water & ConfigDialog — `39,574 B`, 12 modules)**
+  - **Batch 15 (`cdcRender` Culling, Light/Model/Terrain/Device Core — `89,553 B`, 8 modules)**
 
 #### Supporting Runtime, Audio, Input & Platform (`130,323 B` combined — Lower Modding Priority)
 - **Audio & Music (`59,233 B`, 21 objs)**: `game/pc/snd/MultiplexStream.obj` (`7,459 B`), `game/sound/dynsfx.obj` (`7,033 B`), `game/sound/PhysicsSound.obj` (`6,314 B`), `game/sound/sfxprog.obj` (`4,694 B`), `game/sound/music/{musscript,musmidi,musbank,musplay}.obj` (`16,727 B`), `cdcSound` (`7,618 B`: `revmodel.obj`, `snd.obj`, `deADPCM.obj`, `comb.obj`, `allpass.obj`), plus 9 smaller `game/sound/*.obj` (`9,388 B`)
