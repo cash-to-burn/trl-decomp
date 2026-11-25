@@ -1713,7 +1713,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`206,372 B` remaining — 56 TODO + 3 partial; 83 Batch 1–11 modules completed)
+#### Priority 5: Rendering, FX & UI/HUD (`171,513 B` remaining — 48 TODO + 3 partial; 91 Batch 1–12 modules completed)
 - **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
@@ -1740,15 +1740,15 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     51–57. ~~`PCBloomEffect`, `PCFinishEffect`, `PCNoiseEffect`, `PCWaterEffect`, `PCFeedbackEffect`, `PCColorDOFEffect`, `PCEffectManager`~~ `[DONE — Batch 7]`
   - **Batch 8 (FX & Particle Engine — `90,261 B`, 2 modules — COMPLETE)**:
     58–59. ~~`game/fxdraw.obj` (`23,082 B`), `game/fx.obj` (`67,179 B`)~~ `[DONE — Batch 8]`
-- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`46,975 B` remaining — 24/32 DONE + 2 partial)**:
+- **Tier 3 — Game-side Drawing, Scene, Terrain, Shadows & PC D3D Glue (`12,116 B` partial remaining — 32/32 TODO modules **100% COMPLETE** + 2 partial)**:
   - **Batch 9 (Drawables, Pipe3D, Shadow, Scene & Terrain — `32,713 B`, 7 modules — COMPLETE)**:
     60–66. ~~`drawgroupcontroller`, `BGObjectDrawable`, `InstanceDrawable`, `Pipe3d`, `shadow`, `Scene/Scene`, `terrain`~~ `[DONE — Batch 9]`
   - **Batch 10 (PC RenderLayer, Transform, Image, VRAM & Shaders — `13,118 B`, 9 modules — COMPLETE)**:
     67–75. ~~`vram`, `image`, `transform`, `RenderLayer`, + `game/pc/shaders/{Terrain,boneshader,dofshader,g_pCCPixelShader,g_pDTCPixelShader,lineshader}`~~ `[DONE — Batch 10]`
   - **Batch 11 (Game PC D3D Glue — `52,938 B`, 8 modules — COMPLETE; `rnd_d3d` / `gamewindow` partial)**:
     76–84. ~~`isse`, `RenderRA`, `d3dtextr`, `pcbgobject`, `d3dfxdraw`, `d3dshadow`, `d3dterrain`, `d3dinstance`~~ `[DONE — Batch 11]`, `rnd_d3d` (`[PARTIAL]`)
-  - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules)**:
-    85–92. `CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell`
+  - **Batch 12 (`cdcScene` Spatial Scene Graph — `34,859 B`, 8 modules — COMPLETE)**:
+    85–92. ~~`CookedBSP`, `SceneCellGroup`, `SceneManager`, `SceneCellContainer`, `Entity`, `Light`, `Scene`, `SceneCell`~~ `[DONE — Batch 12]`
 - **Tier 4 — Low-level `cdcRender` / Direct3D9 Backend Remainder (`159,402 B`, 48 modules + `PCDeviceManager.obj` partial)**:
   - **Batch 13 (`cdcRender` Buffers, Pools, Allocators, Shaders & StateManager — `30,275 B`, 28 modules)**
   - **Batch 14 (`cdcRender` Textures, Materials, Projected/Shadow/Water & ConfigDialog — `39,574 B`, 12 modules)**
