@@ -1,0 +1,366 @@
+#include "game/enemy/enemybehaviorc.h"
+
+BehaviorTreeList g_behaviorTreeList;
+
+// 0x004aa120 (PDB: 0x004abcc0)
+BehaviorTreeList::BehaviorTreeList()
+{
+}
+
+// 0x004a9520 (PDB: 0x004ab0c0)
+void EnemyBehaviorTree_Soldier::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x02);
+    m_control->Create(0x04);
+    m_control->Create(0x06);
+    m_control->Create(0x03);
+    m_control->Create(0x07);
+    m_control->Create(0x09);
+    m_control->Create(0x0a);
+    m_control->Create(0x0b);
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x18);
+    m_control->Create(0x40);
+    m_control->Create(0x42);
+    m_control->Create(0x1e);
+    m_control->Create(0x15);
+    m_control->Create(0x1d);
+    m_control->Create(0x13);
+    m_control->Create(0x14);
+    m_control->Create(0x12);
+    m_control->Create(0x0d);
+    m_control->Create(0x0f);
+    m_control->Create(0x20);
+    m_control->Create(0x21);
+    m_control->Create(0x2c);
+    m_control->StartChild();
+    m_control->Create(0x2d);
+    m_control->Create(0x2e);
+    m_control->Create(0x2f);
+    m_control->Create(0x30);
+    m_control->EndChild();
+    m_control->Create(0x36);
+    m_control->StartChild();
+    m_control->Create(0x41);
+    m_control->Create(0x44);
+    m_control->Create(0x38);
+    m_control->Create(0x39);
+    m_control->Create(0x3a);
+    m_control->Create(0x37);
+    m_control->Create(0x3b);
+    m_control->EndChild();
+    m_control->Create(0x43);
+    m_control->Create(0x3c);
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->Create(0x22);
+    m_control->StartChild();
+    m_control->Create(0x26);
+    m_control->Create(0x24);
+    m_control->Create(0x25);
+    m_control->Create(0x27);
+    m_control->Create(0x23);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x1c);
+    m_control->Create(0x10);
+    m_control->Create(0x1f);
+    m_control->Create(0x28);
+    m_control->StartChild();
+    m_control->Create(0x29);
+    m_control->Create(0x2a);
+    m_control->Create(0x2b);
+    m_control->EndChild();
+    m_control->Create(0x08);
+    m_control->Create(0x34);
+    m_control->Create(0x35);
+}
+
+// 0x004a97e0 (PDB: 0x004ab380)
+void EnemyBehaviorTree_SoldierMeatTurret::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x02);
+    m_control->Create(0x04);
+    m_control->Create(0x06);
+    m_control->Create(0x03);
+    m_control->Create(0x09);
+    m_control->Create(0x0b);
+    m_control->Create(0x15);
+    m_control->Create(0x13);
+    m_control->Create(0x14);
+    m_control->Create(0x12);
+    m_control->Create(0x0d);
+    m_control->Create(0x0f);
+    m_control->Create(0x20);
+    m_control->Create(0x21);
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x1f);
+    m_control->Create(0x08);
+    m_control->Create(0x34);
+}
+
+// 0x004a98f0 (PDB: 0x004ab490)
+void EnemyBehaviorTree_ForceMonster::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x02);
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x18);
+    m_control->Create(0x15);
+    m_control->Create(0x14);
+    m_control->Create(0x0d);
+    m_control->Create(0x0f);
+    m_control->Create(0x36);
+    m_control->StartChild();
+    m_control->Create(0x38);
+    m_control->Create(0x39);
+    m_control->Create(0x3a);
+    m_control->Create(0x37);
+    m_control->Create(0x3b);
+    m_control->EndChild();
+    m_control->Create(0x3c);
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->Create(0x22);
+    m_control->StartChild();
+    m_control->Create(0x26);
+    m_control->Create(0x24);
+    m_control->Create(0x25);
+    m_control->Create(0x27);
+    m_control->Create(0x23);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x31);
+    m_control->Create(0x32);
+}
+
+// 0x004a9a50 (PDB: 0x004ab5f0)
+void EnemyBehaviorTree_ForceMonsterRedux::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x18);
+    m_control->Create(0x0d);
+    m_control->Create(0x02);
+    m_control->Create(0x09);
+    m_control->Create(0x14);
+    m_control->Create(0x13);
+    m_control->Create(0x0f);
+    m_control->Create(0x15);
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->EndChild();
+}
+
+// 0x004a9b00 (PDB: 0x004ab6a0)
+void EnemyBehaviorTree_Takamoto::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x02);
+    m_control->Create(0x05);
+    m_control->Create(0x0b);
+    m_control->Create(0x08);
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x18);
+    m_control->Create(0x15);
+    m_control->Create(0x14);
+    m_control->Create(0x0d);
+    m_control->Create(0x0f);
+    m_control->Create(0x21);
+    m_control->Create(0x36);
+    m_control->StartChild();
+    m_control->Create(0x44);
+    m_control->Create(0x38);
+    m_control->Create(0x39);
+    m_control->Create(0x37);
+    m_control->EndChild();
+    m_control->Create(0x3c);
+    m_control->Create(0x43);
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->Create(0x22);
+    m_control->StartChild();
+    m_control->Create(0x26);
+    m_control->Create(0x24);
+    m_control->Create(0x25);
+    m_control->Create(0x27);
+    m_control->Create(0x23);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x31);
+    m_control->Create(0x33);
+}
+
+// 0x004a9c90 (PDB: 0x004ab830)
+void EnemyBehaviorTree_Rutland::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x02);
+    m_control->Create(0x09);
+    m_control->Create(0x08);
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x18);
+    m_control->Create(0x15);
+    m_control->Create(0x14);
+    m_control->Create(0x0d);
+    m_control->Create(0x0f);
+    m_control->Create(0x20);
+    m_control->Create(0x21);
+    m_control->Create(0x2c);
+    m_control->StartChild();
+    m_control->Create(0x2d);
+    m_control->Create(0x2e);
+    m_control->Create(0x2f);
+    m_control->Create(0x30);
+    m_control->EndChild();
+    m_control->Create(0x36);
+    m_control->StartChild();
+    m_control->Create(0x38);
+    m_control->Create(0x39);
+    m_control->Create(0x37);
+    m_control->EndChild();
+    m_control->Create(0x3c);
+    m_control->Create(0x3d);
+    m_control->StartChild();
+    m_control->Create(0x3e);
+    m_control->Create(0x3f);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->Create(0x22);
+    m_control->StartChild();
+    m_control->Create(0x26);
+    m_control->Create(0x24);
+    m_control->Create(0x25);
+    m_control->Create(0x27);
+    m_control->Create(0x23);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x32);
+}
+
+// 0x004a9e70 (PDB: 0x004aba10)
+void EnemyBehaviorTree_Animal::DefineTree()
+{
+    m_control->Create(0x11);
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x0b);
+    m_control->Create(0x16);
+    m_control->Create(0x17);
+    m_control->Create(0x19);
+    m_control->Create(0x1a);
+    m_control->Create(0x15);
+    m_control->Create(0x14);
+    m_control->Create(0x0d);
+    m_control->Create(0x0e);
+    m_control->StartChild();
+    m_control->Create(0x0d);
+    m_control->EndChild();
+    m_control->Create(0x0f);
+    m_control->Create(0x20);
+    m_control->Create(0x2c);
+    m_control->StartChild();
+    m_control->Create(0x2d);
+    m_control->Create(0x2e);
+    m_control->Create(0x2f);
+    m_control->Create(0x30);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->Create(0x22);
+    m_control->StartChild();
+    m_control->Create(0x26);
+    m_control->Create(0x24);
+    m_control->Create(0x25);
+    m_control->Create(0x27);
+    m_control->Create(0x23);
+    m_control->EndChild();
+    m_control->EndChild();
+    m_control->Create(0x1b);
+    m_control->Create(0x1c);
+    m_control->Create(0x10);
+    m_control->Create(0x1f);
+    m_control->Create(0x28);
+    m_control->StartChild();
+    m_control->Create(0x29);
+    m_control->Create(0x2a);
+    m_control->Create(0x2b);
+    m_control->EndChild();
+    m_control->Create(0x35);
+}
+
+// 0x004aa040 (PDB: 0x004abbe0)
+void EnemyBehaviorTree_SeaSerpent::DefineTree()
+{
+    m_control->Create(0x4b);
+    m_control->Create(0x11);
+    m_control->Create(0x45);
+    m_control->StartChild();
+    m_control->Create(0x46);
+    m_control->Create(0x47);
+    m_control->Create(0x49);
+    m_control->Create(0x48);
+    m_control->Create(0x4a);
+    m_control->EndChild();
+    m_control->Create(0x0c);
+}
+
+// 0x004aa0b0 (PDB: 0x004abc50)
+void EnemyBehaviorTree_TrainingDummy::DefineTree()
+{
+    m_control->Create(0x01);
+    m_control->StartChild();
+    m_control->Create(0x0c);
+    m_control->EndChild();
+    m_control->Create(0x1f);
+}
+
+// 0x004aa0f0 (PDB: 0x004abc90)
+void EnemyBehaviorTree_HackMove::DefineTree()
+{
+    m_control->Create(0x00);
+    m_control->StartChild();
+    m_control->Create(0x4c);
+    m_control->EndChild();
+}

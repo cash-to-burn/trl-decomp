@@ -523,6 +523,10 @@ private:
 static_assert(sizeof(EnemyGrounding::MoveToPositionData) == 0x90, "MoveToPositionData size mismatch");
 static_assert(sizeof(EnemyGrounding) == 0x160, "EnemyGrounding size mismatch");
 
+struct EnemyBehaviorTag;
+class EnemyBehaviorTree;
+struct EnemyStateSwitchData;
+
 // PDB TI: EnemyBehaviorControl / size: 0x34 (52 bytes)
 class EnemyBehaviorControl : public EnemyProcess {
 public:
@@ -536,15 +540,34 @@ public:
     EnemyBehavior* m_switchRequestBehavior;         // 0x30
 
     explicit EnemyBehaviorControl(Instance* inst = nullptr);
-    void Update() override;
-    ~EnemyBehaviorControl() override;
+    void Update() override;                                                     // 0x00495a40 (PDB: 0x00497580 / DoProcess)
+    ~EnemyBehaviorControl() override;                                           // 0x004927a0 (PDB: 0x00494290)
 
-    void SetBehaviorTree(void* treeDef);    // 0x00495910
-    void Shutdown();                        // 0x004947f0
-    void RestoreSwitchRequestBehaviorData(bool restore);    // 0x004b3ff0
-    void RelocateCoords(const cdc::Vector3& offset);        // 0x00495350
-    bool HandleMessageOnCurrentPath(Instance* inst, EnemyMessage msg);  // 0x00494970
-    void HandleMessage(Instance* inst, EnemyMessage msg);               // 0x004952e0
+    void UseTree(EnemyBehaviorTree& tree);                                      // 0x00495910 (PDB: 0x00497450)
+    void SetBehaviorTree(void* treeDef);                                        // wrapper for UseTree
+    void ClearTree();                                                           // 0x004947f0 (PDB: 0x00496330)
+    void Shutdown();                                                            // alias for ClearTree
+    void RestoreSwitchRequestBehaviorData(bool restore);                        // 0x004b3ff0 (PDB: 0x004b5b60)
+    void RelocateCoords(const cdc::Vector3& offset);                            // 0x00495350 (PDB: 0x00496e90)
+    bool OnCurrentBehaviorPath(const EnemyBehavior* behavior) const;            // 0x004948b0 (PDB: 0x004963f0)
+    EnemyBehavior* GetBehavior(const EnemyBehaviorTag& tag);                    // 0x004948e0 (PDB: 0x00496420)
+    bool HandleMessage(const EnemyBehaviorTag& tag, Instance* inst, EnemyMessage msg); // 0x00494940 (PDB: 0x00496480)
+    bool HandleMessageOnCurrentPath(Instance* inst, EnemyMessage msg);          // 0x00494970 (PDB: 0x004964b0)
+    void HandleMessage(Instance* inst, EnemyMessage msg);                       // 0x004952e0 (PDB: 0x00496e20)
+    void Entry(Instance* inst, EnemyBehavior* behavior);                        // 0x00495410 (PDB: 0x00496f50)
+    void Exit(Instance* inst, EnemyBehavior* from, EnemyBehavior* to);          // 0x00495390 (PDB: 0x00496ed0)
+    void BehaviorComplete(Instance* inst, bool success);                        // 0x00495a70 (PDB: 0x004975b0)
+    void BehaviorInterrupt(Instance* inst);                                     // 0x00495b00 (PDB: 0x00497640)
+    void HandleBehaviorSwitch(Instance* inst);                                  // 0x00495b70 (PDB: 0x004976b0)
+    void SetSwitchBehaviorData(Instance* inst);                                 // 0x00495bd0 (PDB: 0x00497710)
+
+    void Create(int behaviorType);                                              // 0x00494720 (PDB: 0x00496260)
+    void StartChild();                                                          // 0x00494850 (PDB: 0x00496390)
+    void EndChild();                                                            // 0x00494860 (PDB: 0x004963a0)
+
+private:
+    void ClearTree(EnemyBehavior* node);                                        // 0x004947b0 (PDB: 0x004962f0)
+    void InitBehaviors(EnemyBehavior* node);                                    // 0x00494870 (PDB: 0x004963b0)
 };
 static_assert(sizeof(EnemyBehaviorControl) == 0x34, "EnemyBehaviorControl size mismatch");
 
@@ -590,14 +613,23 @@ struct EnemyStateControl {
     EnemyStateUpdateProcess m_stateUpdateProcess;   // 0x454 (24 bytes)
     EnemyStateExecuteProcess m_stateExecuteProcess; // 0x46c (32 bytes)
 
-    explicit EnemyStateControl(Instance* inst = nullptr);
+    explicit EnemyStateControl(Instance* inst = nullptr);                       // 0x004c3d60 (PDB: 0x004c58b0)
 
-    void SwitchState(Instance* inst, EnemyState* state, const void* data);              // 0x004c1fc0
-    void SwitchStatePriority(Instance* inst, int slot, EnemyState* state, int prio);    // 0x004c1e70
-    bool HandleMessage(Instance* inst, const EnemyMessage& msg);                        // 0x004c2010
-    bool HandleQuery(unsigned int* outResult, Instance* inst, EnemyQuery& query);       // 0x004c1610
-    void RelocateCoords(const cdc::Vector3& offset);                                    // 0x004c21e0
-    void ResetSwitchTime();                                                             // 0x004c1680
+    bool SwitchState(Instance* inst, int slot, EnemyState& state, const EnemyStateSwitchData* data); // 0x004c1e70 (PDB: 0x004c39c0)
+    bool SwitchState(Instance* inst, EnemyState& state, const EnemyStateSwitchData* data);           // 0x004c1fc0 (PDB: 0x004c3b10)
+    bool SwitchToNoState(Instance* inst, int slot);                             // 0x004c1d70 (PDB: 0x004c38c0)
+    void SwitchState(Instance* inst, EnemyState* state, const void* data);      // pointer convenience overload
+    void SwitchStatePriority(Instance* inst, int slot, EnemyState* state, int prio);
+    bool HandleMessage(Instance* inst, const EnemyMessage& msg);                // 0x004c2010 (PDB: 0x004c3b60)
+    bool HandleQuery(unsigned int* outResult, Instance* inst, EnemyQuery& query); // 0x004c1610 (PDB: 0x004c3150)
+    void RelocateCoords(const cdc::Vector3& offset);                            // 0x004c21e0 (PDB: 0x004c3d30)
+    void ResetLastExecuteTime();                                                // 0x004c1680 (PDB: 0x004c31c0)
+    void ResetSwitchTime();                                                     // alias for ResetLastExecuteTime
+    float GetUpdateTime() const;                                                // 0x004c1650 (PDB: 0x004c31a0)
+
+    void DestroySwitchData(EnemyState* state, int slot);                        // 0x004c1d10 (PDB: 0x004c3860)
+    void SetState(int slot, EnemyState* state);                                 // 0x004c2100 (PDB: 0x004c3c50)
+    EnemyStateSwitchData GetNextSwitchData(int slot, EnemyState* state);        // 0x004c2180 (PDB: 0x004c3cd0)
 };
 static_assert(sizeof(EnemyStateControl) == 0x48c, "EnemyStateControl size mismatch");
 

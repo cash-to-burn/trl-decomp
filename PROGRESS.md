@@ -1597,7 +1597,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 - **Tier F (Mounted Turrets & Magnetic Cannon — Batch 10)**:
   19. ~~`game/Objects/turret.obj` (`14,233 B`, 36 procs)~~ `[DONE — Batch 10]`
 
-#### Priority 3: AI / Enemies / NPCs (`198,806 B` remaining — 5 TODO; 30 Batch 1–8 modules completed)
+#### Priority 3: AI / Enemies / NPCs (`179,904 B` remaining — 2 TODO; 33 Batch 1–9 modules completed)
 - **Tier 1 — `cdcPlanner` Navigation & Pathfinding (`0 B` remaining — **100% COMPLETE**, 16/16 DONE)**:
   - **Batch 1 (`cdcPlanner` Primitives, Area & Island — `7,319 B` — COMPLETE)**:
     1. ~~`cdc/runtime/cdcPlanner/PlanSys.obj` (`69 B`, 2 procs — planner log hooks)~~ `[DONE — Batch 1]`
@@ -1639,11 +1639,11 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 8 (Enemy Locomotion, Anim & Ragdoll Control — `34,915 B` — COMPLETE)**:
     29. ~~`game/enemy/enemymove.obj` (`17,653 B`, 89 procs)~~ `[DONE — Batch 8]`
     30. ~~`game/enemy/enemyanim.obj` (`17,262 B`, 37 procs)~~ `[DONE — Batch 8]`
-- **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`198,806 B`, 5 modules)**:
-  - **Batch 9 (Enemy State & Behavior Base + Behavior Trees — `18,902 B`)**:
-    31. `game/enemy/enemystate.obj` (`11,566 B`, 396 procs)
-    32. `game/enemy/enemybehavior.obj` (`4,226 B`, 238 procs)
-    33. `game/enemy/enemybehaviorc.obj` (`3,110 B`, 12 procs — `Soldier`, `SoldierMeatTurret`, `ForceMonster`, `ForceMonsterRedux`, `Takamoto`, `Rutland`, `Animal`, `SeaSerpent`)
+- **Tier 4 — Enemy State Machine, Behavior Trees & Archetype/Boss Controllers (`179,904 B` remaining — 3/5 DONE)**:
+  - **Batch 9 (Enemy State & Behavior Base + Behavior Trees — `18,902 B` — COMPLETE)**:
+    31. ~~`game/enemy/enemystate.obj` (`11,566 B`, 396 procs)~~ `[DONE — Batch 9]`
+    32. ~~`game/enemy/enemybehavior.obj` (`4,226 B`, 238 procs)~~ `[DONE — Batch 9]`
+    33. ~~`game/enemy/enemybehaviorc.obj` (`3,110 B`, 12 procs — `Soldier`, `SoldierMeatTurret`, `ForceMonster`, `ForceMonsterRedux`, `Takamoto`, `Rutland`, `Animal`, `SeaSerpent`)~~ `[DONE — Batch 9]`
   - **Batch 10 (Concrete Enemy Behavior Evaluators — `77,446 B`)**:
     34. `game/enemy/enemybehaviorb.obj` (`77,446 B`, 423 procs)
   - **Batch 11 (Concrete Enemy & Boss State Controllers — `102,458 B`)**:
