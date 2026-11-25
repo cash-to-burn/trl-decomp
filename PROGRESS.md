@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`454,995 B` remaining — 99 TODO + 3 partial; 40 Batch 1–4 modules completed)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`28,056 B` remaining — 40/46 DONE)**:
+#### Priority 5: Rendering, FX & UI/HUD (`426,939 B` remaining — 93 TODO + 3 partial; 46 Batch 1–5 modules completed)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`0 B` remaining — **100% COMPLETE**, 46/46 DONE)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1731,8 +1731,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     11–25. ~~`UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse`~~ `[DONE — Batch 3]`
   - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules — COMPLETE)**:
     26–40. ~~`UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList`~~ `[DONE — Batch 4]`
-  - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules)**:
-    41–46. `menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand`
+  - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — COMPLETE)**:
+    41–46. ~~`menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand`~~ `[DONE — Batch 5]`
 - **Tier 2 — FX, Particles, Lights & Post-Processing (`121,793 B`, 13 modules)**:
   - **Batch 6 (Weather, Object FX, Wet/Dirty & Game 3D Lighting — `14,814 B`, 4 modules)**:
     47–50. `game/weather.obj` (`390 B`), `game/Objects/objectFx.obj` (`1,566 B`), `game/fxWetDirty.obj` (`4,511 B`), `game/Light3d.obj` (`8,347 B`)
