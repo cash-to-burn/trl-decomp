@@ -1,66 +1,180 @@
 #include "game/pc/MovieSubtitles.h"
 
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
+#include "cdc/cdcFile/FileSystem.h"
 #include "cdc/cdcSys/Allocator.h"
+#include "game/Save/SaveInfo.h"
+#include "game/font.h"
+#include "game/main.h"
 #include "game/subtitle.h"
 
-// PDB: 0x00402640 (MovieSubtitles::MovieSubtitles)
+// 0x0045c390 (returns global cdc::FileSystem*)
+extern cdc::FileSystem* GetFS();
+// 0x004315d0 (PDB: 0x00432860 / FONT_SetColour)
+extern void FONT_SetColour(uint32_t colour);
+// 0x00431600 (PDB: 0x00432890 / FONT_GetColour)
+extern uint32_t FONT_GetColour();
+
+// 0x004020d0 (PDB: 0x00402640 / ??0MovieSubtitles@@QAE@XZ)
 MovieSubtitles::MovieSubtitles()
-    : m_entries(nullptr)
-    , m_count(0)
-    , m_currentIndex(0)
-    , m_elapsedTime(0.0f)
-    , m_rawBuffer(nullptr)
-    , m_loaded(false)
-    , m_pad15{}
 {
+    mSubtitleData = nullptr;
+    mNextFrame = 0;
+    mSubtitleStart = nullptr;
+    mSubtitleEnd = nullptr;
 }
 
-// PDB: 0x00402650 (MovieSubtitles::~MovieSubtitles)
+// 0x004020e0 (PDB: 0x00402650 / ??1MovieSubtitles@@QAE@XZ)
 MovieSubtitles::~MovieSubtitles()
 {
-    if (m_entries) {
-        cdc::Alloc::Default()->Free(m_entries);
-        m_entries = nullptr;
+    if (mSubtitleData != nullptr) {
+        cdc::Alloc::Default()->Free(mSubtitleData);
+        mSubtitleData = nullptr;
     }
-    if (m_rawBuffer) {
-        cdc::Alloc::Default()->Free(m_rawBuffer);
-        m_rawBuffer = nullptr;
-    }
-    m_count = 0;
-    m_currentIndex = 0;
-    m_loaded = false;
 }
 
-// PDB: 0x00402680 (MovieSubtitles::Load)
-bool MovieSubtitles::Load(const char* movieName)
+// 0x00402110 (PDB: 0x00402680 / ?Load@MovieSubtitles@@QAEXPBD@Z)
+void MovieSubtitles::Load(const char* movieName)
 {
-    if (!movieName || movieName[0] == '\0') {
-        return false;
-    }
-    m_currentIndex = 0;
-    m_elapsedTime = 0.0f;
-    m_loaded = true;
-    return true;
-}
+    char baseName[128];
+    std::strcpy(baseName, movieName);
 
-// PDB: 0x004028a0 (MovieSubtitles::Process)
-void MovieSubtitles::Process(float timeSec)
-{
-    m_elapsedTime = timeSec;
-    if (!m_loaded || !m_entries || m_count <= 0) {
+    if (std::strrchr(baseName, '_') != nullptr) {
+        *std::strrchr(baseName, '_') = '\0';
+    }
+    std::strcat(baseName, "_5");
+
+    char path[128];
+    std::sprintf(path, "\\TR7\\local\\strings\\movies\\%s.sch", baseName);
+
+    if (!GetFS()->FileExists(path)) {
         return;
     }
 
-    while (m_currentIndex < m_count && timeSec >= m_entries[m_currentIndex].m_startTime) {
-        const MovieSubtitleEntry& e = m_entries[m_currentIndex];
-        if (e.m_text && timeSec < e.m_endTime) {
-            float durFrames = (e.m_endTime - timeSec) * 30.0f;
-            if (durFrames > 0.0f) {
-                gSubtitleHandler.Add(e.m_text, static_cast<int>(durFrames));
+    mSubtitleSize = static_cast<int>(GetFS()->GetFileSize(path));
+    mSubtitleData = static_cast<char*>(FSHelper_ReadFile(path, 0, GetFS()));
+
+    static const char* const kLangTags[9] = {
+        "lang_english",   // 0x00efd4dc
+        "lang_french",    // 0x00efd4d0
+        "lang_german",    // 0x00efd4c4
+        "lang_italian",   // 0x00efd4b4
+        "lang_spanish",   // 0x00efd4a4
+        "lang_japanese",  // 0x00efd494
+        "lang_portugese", // 0x00efd484
+        "lang_polish",    // 0x00efd478
+        "lang_ukenglish", // 0x00efd468
+    };
+
+    const char* langTag = nullptr;
+    int16_t lang = GlobalSave->subtitleLanguage;
+    if (lang >= 0 && lang <= 8) {
+        langTag = kLangTags[lang];
+    }
+
+    char* p = mSubtitleData;
+    char* end = mSubtitleData + mSubtitleSize;
+
+    if (langTag != nullptr) {
+        size_t tagLen = std::strlen(langTag);
+        while (p < end) {
+            if (std::strncmp(p, langTag, tagLen) == 0) {
+                while (p < end && *p != '"' && *p != '\n') {
+                    ++p;
+                }
+                if (p >= end) {
+                    break;
+                }
+                if (*p == '"') {
+                    ++p;
+                    char* lineEnd = p;
+                    while (lineEnd < end && *lineEnd != '\n') {
+                        ++lineEnd;
+                    }
+                    while (*lineEnd != '"') {
+                        --lineEnd;
+                    }
+                    if (p <= lineEnd) {
+                        mSubtitleStart = p;
+                        mSubtitleEnd = lineEnd;
+                        return;
+                    }
+                }
+            } else {
+                while (p < end && *p != '\n') {
+                    ++p;
+                }
+                if (p >= end) {
+                    break;
+                }
+                ++p;
             }
         }
-        ++m_currentIndex;
     }
+
+    cdc::Alloc::Default()->Free(mSubtitleData);
+    mSubtitleData = nullptr;
+    mSubtitleStart = nullptr;
+    mSubtitleEnd = nullptr;
+}
+
+// 0x00402330 (PDB: 0x004028a0 / ?Process@MovieSubtitles@@QAEXH@Z)
+void MovieSubtitles::Process(int frame)
+{
+    if (mSubtitleStart < mSubtitleEnd) {
+        if (mSubtitleStart[0] == '\\' && mSubtitleStart[1] == '(') {
+            double secs = std::atof(mSubtitleStart + 2);
+            mNextFrame = static_cast<int>(secs * 30.0 + 0.5);
+            while (mSubtitleStart < mSubtitleEnd && *mSubtitleStart != ')') {
+                ++mSubtitleStart;
+            }
+            ++mSubtitleStart;
+        }
+
+        if (frame >= mNextFrame) {
+            char line[256] = {};
+            int len = 0;
+            while (len < 255 && mSubtitleStart < mSubtitleEnd) {
+                char ch = *mSubtitleStart;
+                if (ch == '\\') {
+                    if (mSubtitleStart[1] == '(') {
+                        break;
+                    }
+                    ++mSubtitleStart;
+                    ch = *mSubtitleStart;
+                    if (ch == 'n') {
+                        ++mSubtitleStart;
+                        line[len] = '\0';
+                        if (len != 0) {
+                            gSubtitleHandler.Add(line, 90);
+                        }
+                        len = 0;
+                        continue;
+                    }
+                    line[len] = static_cast<char>(line[len] + ch);
+                } else {
+                    line[len] = ch;
+                }
+                ++mSubtitleStart;
+                ++len;
+            }
+            line[len] = '\0';
+            if (len != 0) {
+                gSubtitleHandler.Add(line, 90);
+            }
+        }
+    }
+
+    float sx = 0.0f;
+    float sy = 0.0f;
+    Font::GetScale(&sx, &sy);
+    uint32_t oldColor = FONT_GetColour();
+    Font::SetScale(1.0f, 1.0f);
+    FONT_SetColour(0x80808080u);
+    gSubtitleHandler.Draw();
+    Font::SetScale(sx, sy);
+    FONT_SetColour(oldColor);
 }
