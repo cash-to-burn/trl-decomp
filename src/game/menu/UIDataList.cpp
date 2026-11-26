@@ -153,10 +153,7 @@ void UIDataList::Draw(float offX, float offY)
     }
 
     if (scrollbar && runDataList->dynItemCount > maxVis && maxVis > 0) {
-        float scrollFrac = static_cast<float>(runDataList->firstVisibleIndex) /
-                           static_cast<float>(runDataList->dynItemCount - maxVis);
-        float thumbFrac = static_cast<float>(maxVis) / static_cast<float>(runDataList->dynItemCount);
-        scrollbar->Draw(scrollFrac, thumbFrac);
+        scrollbar->Draw(reinterpret_cast<UIItem*>(this), runDataList->firstVisibleIndex, runDataList->firstVisibleIndex + maxVis, runDataList->dynItemCount);
     }
 }
 

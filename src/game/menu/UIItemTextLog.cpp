@@ -92,9 +92,7 @@ void UIItemTextLog::DrawTextA(float offX, float offY)
     }
 
     if (scrollbar && lineCount > count && count > 0) {
-        float scrollFrac = static_cast<float>(firstVisibleLine) / static_cast<float>(lineCount - count);
-        float thumbFrac = static_cast<float>(count) / static_cast<float>(lineCount);
-        scrollbar->Draw(scrollFrac, thumbFrac);
+        scrollbar->Draw(reinterpret_cast<UIItem*>(this), firstVisibleLine, firstVisibleLine + count, lineCount);
     }
 }
 
