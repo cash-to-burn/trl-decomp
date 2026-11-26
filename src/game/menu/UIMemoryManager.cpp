@@ -1,175 +1,263 @@
+// ============================================================================
+// game/menu/UIMemoryManager.cpp — Retail-verified decompilation of
+// game/menu/UIMemoryManager.obj
+// Retail trl.exe range: 0x004f3220..0x004f36ad (13 live functions + 2 /OPT:REF)
+// PDB module: game/menu/UIMemoryManager.obj (tr7.pdb stream 288, delta -0x1810)
+// ============================================================================
+
 #include "game/menu/UIMemoryManager.h"
-
-#include <cstring>
-
-#include "cdc/cdcSys/Allocator.h"
 
 namespace UIMemoryManager {
 
 namespace {
 
-static LinearMemoryManager s_mainMem = {};
-static LinearMemoryManager s_hudMem = {};
-static int s_memoryMode = 0; // 0=main, 1=HUD
-static bool s_heapAlloc = false;
+constexpr uintptr_t kAddr_UseMainPool       = 0x00f16cec; // uint8_t
+constexpr uintptr_t kAddr_UseLinearAlloc    = 0x00f16ced; // uint8_t
+constexpr uintptr_t kAddr_MainPool          = 0x00f16cf4; // LinearMemoryManager
+constexpr uintptr_t kAddr_HudPool           = 0x00f16d20; // LinearMemoryManager
+constexpr uintptr_t kAddr_MemMgrInitialized = 0x01159cf4; // uint8_t
+constexpr uintptr_t kAddr_MemMgrInstance    = 0x01159cfc; // Allocator*
+constexpr uintptr_t kAddr_AlignedMemMgr     = 0x01159d00; // AlignedAllocator*
 
-static LinearMemoryManager& ActivePool()
+inline LinearMemoryManager& MainPool()
 {
-    return (s_memoryMode == 1) ? s_hudMem : s_mainMem;
+    return *reinterpret_cast<LinearMemoryManager*>(kAddr_MainPool);
+}
+
+inline LinearMemoryManager& HudPool()
+{
+    return *reinterpret_cast<LinearMemoryManager*>(kAddr_HudPool);
+}
+
+inline LinearMemoryManager& ActivePool()
+{
+    return (*reinterpret_cast<uint8_t*>(kAddr_UseMainPool) != 0) ? MainPool() : HudPool();
+}
+
+inline void EnsureMemMgrInit()
+{
+    if (*reinterpret_cast<uint8_t*>(kAddr_MemMgrInitialized) == 0) {
+        reinterpret_cast<void (*)()>(0x005d9a00)();
+    }
+}
+
+inline void* Call_MemMgr_Alloc(int size, int tag)
+{
+    EnsureMemMgrInit();
+    void* mgr = *reinterpret_cast<void**>(kAddr_MemMgrInstance);
+    void** vtable = *reinterpret_cast<void***>(mgr);
+    using AllocFn = void* (__thiscall*)(void*, int, int);
+    return reinterpret_cast<AllocFn>(vtable[0x34 / 4])(mgr, size, tag);
+}
+
+inline void* Call_AlignedMemMgr_Alloc(int align, int size, int tag)
+{
+    EnsureMemMgrInit();
+    void* mgr = *reinterpret_cast<void**>(kAddr_AlignedMemMgr);
+    void** vtable = *reinterpret_cast<void***>(mgr);
+    using AllocFn = void* (__thiscall*)(void*, int, int, int);
+    return reinterpret_cast<AllocFn>(vtable[0x5c / 4])(mgr, align, size, tag);
+}
+
+inline void Call_MemMgr_Free(void* ptr)
+{
+    EnsureMemMgrInit();
+    void* mgr = *reinterpret_cast<void**>(kAddr_MemMgrInstance);
+    void** vtable = *reinterpret_cast<void***>(mgr);
+    using FreeFn = void (__thiscall*)(void*, void*);
+    reinterpret_cast<FreeFn>(vtable[0x38 / 4])(mgr, ptr);
 }
 
 } // anonymous namespace
 
-// PDB: 0x004f4a30
-void* LinearMemoryManager::Alloc(size_t size, size_t align)
+// 0x004f3220 (PDB: 0x004f4a30)
+void* LinearMemoryManager::Alloc(int size, int alignMode)
 {
-    if (!m_base || size == 0) {
+    uintptr_t alignMask = 0;
+    if (alignMode == 1) {
+        alignMask = 0x01u;
+    } else if (alignMode == 2) {
+        alignMask = 0x03u;
+    } else if (alignMode == 3) {
+        alignMask = 0x3fu;
+    }
+
+    uint8_t* ptr = currentFree;
+    while ((reinterpret_cast<uintptr_t>(ptr) & alignMask) != 0) {
+        ++size;
+        ++ptr;
+    }
+
+    int avail = static_cast<int>(endMark - currentFree);
+    if (size > avail) {
         return nullptr;
     }
-    if (align < 4) {
-        align = 4;
-    }
-    size_t aligned = (m_offset + (align - 1)) & ~(align - 1);
-    if (aligned + size > m_totalSize) {
-        return nullptr;
-    }
-    void* ptr = m_base + aligned;
-    m_offset = aligned + size;
+
+    currentFree = ptr + size;
     return ptr;
 }
 
-// PDB: 0x004f4a80
-void Init(size_t totalBytes)
+// 0x004f3270 (PDB: 0x004f4a80)
+void Init(int totalBytes)
 {
-    Destroy();
-    if (totalBytes > 0) {
-        s_mainMem.m_base = static_cast<uint8_t*>(cdc::Alloc::Default()->Alloc(totalBytes, cdc::kMemTagDefault));
-        s_mainMem.m_totalSize = s_mainMem.m_base ? totalBytes : 0;
-        s_mainMem.m_offset = 0;
-        s_mainMem.m_markCount = 0;
+    uint8_t* base = static_cast<uint8_t*>(Call_MemMgr_Alloc(totalBytes, 0));
+    LinearMemoryManager& pool = MainPool();
+    pool.markStack[0] = base;
+    if (base != nullptr) {
+        pool.currentFree = base;
+        pool.topIndex = 0;
+        pool.endMark = base + totalBytes;
     }
 }
 
-// PDB: 0x004f4ad0
-void InitHUD(size_t totalBytes)
+// 0x004f32c0 (PDB: 0x004f4ad0)
+void InitHUD(int totalBytes)
 {
-    DestroyHUD();
-    if (totalBytes > 0) {
-        s_hudMem.m_base = static_cast<uint8_t*>(cdc::Alloc::Default()->Alloc(totalBytes, cdc::kMemTagDefault));
-        s_hudMem.m_totalSize = s_hudMem.m_base ? totalBytes : 0;
-        s_hudMem.m_offset = 0;
-        s_hudMem.m_markCount = 0;
+    uint8_t* base = static_cast<uint8_t*>(Call_MemMgr_Alloc(totalBytes, 0));
+    LinearMemoryManager& pool = HudPool();
+    pool.markStack[0] = base;
+    if (base != nullptr) {
+        pool.currentFree = base;
+        pool.topIndex = 0;
+        pool.endMark = base + totalBytes;
     }
 }
 
-// PDB: 0x004f4b20
+// 0x004f3310 (PDB: 0x004f4b20)
 void Destroy()
 {
-    if (s_mainMem.m_base) {
-        cdc::Alloc::Default()->Free(s_mainMem.m_base);
-        s_mainMem.m_base = nullptr;
+    LinearMemoryManager& pool = MainPool();
+    if (pool.topIndex == -1) {
+        return;
     }
-    s_mainMem.m_totalSize = 0;
-    s_mainMem.m_offset = 0;
-    s_mainMem.m_markCount = 0;
+    pool.topIndex = -1;
+    pool.currentFree = nullptr;
+    pool.endMark = nullptr;
+    Call_MemMgr_Free(pool.markStack[0]);
+    pool.markStack[0] = nullptr;
 }
 
-// PDB: 0x004f4b80
+// 0x004f3370 (PDB: 0x004f4b80)
 void DestroyHUD()
 {
-    if (s_hudMem.m_base) {
-        cdc::Alloc::Default()->Free(s_hudMem.m_base);
-        s_hudMem.m_base = nullptr;
+    LinearMemoryManager& pool = HudPool();
+    while (pool.topIndex > 0) {
+        pool.currentFree = pool.markStack[pool.topIndex];
+        --pool.topIndex;
     }
-    s_hudMem.m_totalSize = 0;
-    s_hudMem.m_offset = 0;
-    s_hudMem.m_markCount = 0;
+    if (pool.topIndex != -1) {
+        pool.currentFree = nullptr;
+        pool.endMark = nullptr;
+        pool.topIndex = -1;
+        Call_MemMgr_Free(pool.markStack[0]);
+        pool.markStack[0] = nullptr;
+    }
 }
 
-// PDB: 0x004f4c00
+// 0x004f33f0 (PDB: 0x004f4c00)
 void SetMemoryMode(int mode)
 {
-    s_memoryMode = mode;
+    *reinterpret_cast<uint8_t*>(kAddr_UseMainPool) = (mode == 1) ? 1 : 0;
 }
 
-// PDB: 0x004f4c10
+// 0x004f3400 (PDB: 0x004f4c10)
 void SetHeapAlloc(bool useHeap)
 {
-    s_heapAlloc = useHeap;
+    *reinterpret_cast<uint8_t*>(kAddr_UseLinearAlloc) = useHeap ? 0 : 1;
 }
 
-// PDB: 0x004f4c20
+// 0x004f3410 (PDB: 0x004f4c20)
 void PushMark()
 {
     LinearMemoryManager& pool = ActivePool();
-    if (pool.m_markCount < 8) {
-        pool.m_marks[pool.m_markCount++] = pool.m_offset;
+    if (pool.topIndex < 7) {
+        ++pool.topIndex;
+        pool.markStack[pool.topIndex] = pool.currentFree;
     }
 }
 
-// PDB: 0x004f4c70
+// 0x004f3460 (PDB: 0x004f4c70)
 void PopMark()
 {
     LinearMemoryManager& pool = ActivePool();
-    if (pool.m_markCount > 0) {
-        pool.m_offset = pool.m_marks[--pool.m_markCount];
+    if (pool.topIndex > 0) {
+        pool.currentFree = pool.markStack[pool.topIndex];
+        --pool.topIndex;
+    } else {
+        pool.currentFree = pool.markStack[0];
     }
 }
 
-// PDB: 0x004f4cd0
+// 0x004f34c0 (PDB: 0x004f4cd0)
 void PopAllMarks()
 {
     LinearMemoryManager& pool = ActivePool();
-    pool.m_markCount = 0;
-    pool.m_offset = 0;
+    while (pool.topIndex > 0) {
+        pool.currentFree = pool.markStack[pool.topIndex];
+        --pool.topIndex;
+    }
 }
 
-// PDB: 0x004f4d30
-void* Alloc(size_t size)
+// 0x004f3520 (PDB: 0x004f4d30)
+void* Alloc(int size, int alignMode)
 {
-    if (s_heapAlloc) {
-        return cdc::Alloc::Default()->Alloc(size, cdc::kMemTagDefault);
+    if (*reinterpret_cast<uint8_t*>(kAddr_UseLinearAlloc) != 0) {
+        return ActivePool().Alloc(size, alignMode);
     }
-    void* p = ActivePool().Alloc(size, 16);
-    if (!p) {
-        p = cdc::Alloc::Default()->Alloc(size, cdc::kMemTagDefault);
+
+    switch (alignMode) {
+        case 0:
+            return Call_MemMgr_Alloc(size, 0);
+        case 1:
+            return Call_AlignedMemMgr_Alloc(2, size, 0);
+        case 2:
+        case 3:
+            return Call_AlignedMemMgr_Alloc(4, size, 0);
+        default:
+            return nullptr;
     }
-    return p;
 }
 
-// PDB: 0x004f4e00
+// 0x004f35f0 (PDB: 0x004f4e00)
 bool IsHeapAlloced(const void* ptr)
 {
-    if (!ptr) {
+    if (ptr == nullptr) {
         return false;
     }
+    const LinearMemoryManager& pool = ActivePool();
     const uint8_t* p = static_cast<const uint8_t*>(ptr);
-    if (s_mainMem.m_base && p >= s_mainMem.m_base && p < s_mainMem.m_base + s_mainMem.m_totalSize) {
-        return false;
-    }
-    if (s_hudMem.m_base && p >= s_hudMem.m_base && p < s_hudMem.m_base + s_hudMem.m_totalSize) {
-        return false;
-    }
-    return true;
+    bool inPool = (pool.topIndex >= 0 && p >= pool.markStack[0] && p < pool.endMark);
+    return !inPool;
 }
 
-// PDB: 0x004f4e80
-size_t MemoryUsed()
-{
-    return ActivePool().m_offset;
-}
-
-// PDB: 0x004f4eb0
-size_t MemoryFree()
+// PDB: 0x004f4e80 (/OPT:REF stripped in retail trl.exe)
+int MemoryUsed()
 {
     const LinearMemoryManager& pool = ActivePool();
-    return (pool.m_totalSize >= pool.m_offset) ? (pool.m_totalSize - pool.m_offset) : 0;
+    if (pool.topIndex >= 0 && pool.currentFree != nullptr) {
+        return static_cast<int>(pool.currentFree - pool.markStack[0]);
+    }
+    return 0;
 }
 
-// PDB: 0x004f4ee0
-size_t MemoryTotal()
+// PDB: 0x004f4eb0 (/OPT:REF stripped in retail trl.exe)
+int MemoryFree()
 {
-    return ActivePool().m_totalSize;
+    const LinearMemoryManager& pool = ActivePool();
+    if (pool.topIndex >= 0 && pool.endMark != nullptr && pool.currentFree != nullptr) {
+        return static_cast<int>(pool.endMark - pool.currentFree);
+    }
+    return 0;
+}
+
+// 0x004f3670 (PDB: 0x004f4ee0)
+int MemoryTotal()
+{
+    const LinearMemoryManager& pool = ActivePool();
+    if (pool.topIndex >= 0 && pool.endMark != nullptr) {
+        return static_cast<int>(pool.endMark - pool.markStack[0]);
+    }
+    return 0;
 }
 
 } // namespace UIMemoryManager
