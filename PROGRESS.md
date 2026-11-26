@@ -1565,7 +1565,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/WaterProxy.obj` (`204 B`, 2 procs)~~ `[DONE — Batch 5]`
   - ~~`game/IKCloth.obj` (`183 B`, 1 proc)~~ `[DONE — Batch 5]`
 - **Player Vehicle Riding & Track**:
-  - `game/Objects/splinevehicleobj.obj` (`18,897 B`) `[PAUSED]`
+  - `game/Objects/splinevehicleobj.obj` (`18,897 B`) `[DONE]` (`src/game/Objects/splinevehicleobj.{h,cpp}` — all 23 functions retail-verified against `trl.exe` & `tr7.pdb`: `SPLINEVEHICLEOBJ_WheelJointDestroyed`, `SPLINEVEHICLEOBJ_KillEnemy`, `SPLINEVEHICLEOBJ_SetSplineJointPlayback` [SecuROM-wrapped], `SPLINEVEHICLEOBJ_Collide`, `SPLINEVEHICLEOBJ_SnapToTerrain`, `SPLINEVEHICLEOBJ_DestroyJoint`, `SPLINEVEHICLEOBJ_CheckForCrash`, `SPLINEVEHICLEOBJ_AddWheel`, `SPLINEVEHICLEOBJ_DoLineSegmentsIntersectOnXYPlane`, `SPLINEVEHICLEOBJ_MakeAvoidanceDecision`, `SPLINEVEHICLEOBJ_DoAvoidance`, `SPLINEVEHICLEOBJ_UpdateWheelsAndSuspension`, `SPLINEVEHICLEOBJ_UpdateSpline` [SecuROM-wrapped], `SPLINEVEHICLEOBJ_Process`, `SPLINEVEHICLEOBJ_CalcLean`, `SPLINEVEHICLEOBJ_SplineJointCallback`, `SPLINEVEHICLEOBJ_AnimateSegments`, `SPLINEVEHICLEOBJ_UpdatePose` [SecuROM-wrapped], `SPLINEVEHICLEOBJ_HookupJoint` x2, `SPLINEVEHICLEOBJ_MessageHandler`, `SPLINEVEHICLEOBJ_Init`, `SPLINEVEHICLEOBJ_AdditionalCollide`, `SPLINEVEHICLEOBJ_Query`)
   - ~~`game/Objects/vehicleobj.obj` (`11,704 B`, 18 procs)~~ `[DONE — Batch 9]`
   - ~~`game/VehicleSection/TrackStream.obj` (`3,980 B`, 18 procs)~~ `[DONE — Batch 6]`
   - ~~`game/VehicleSection/VehicleMovement.obj` (`2,388 B`, 24 procs)~~ `[DONE — Batch 6]`
