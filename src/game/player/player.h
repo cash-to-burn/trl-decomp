@@ -38,6 +38,7 @@ class RNodeController;
 class FootLockController;
 class HandLockController;
 struct PlayerData;
+struct EdgeDeflectionRule;
 
 // Size: 0x06 bytes (TI: 0x75dd)
 struct AnimFrameRange {
@@ -425,7 +426,28 @@ struct OldRazielData {
         /* 0x20 */ PlayerMarkupTuneData* JumpLanding;
         /* 0x24 */ PlayerMarkupTuneData* Zipline;
     } PlayerMarkupTuneDataTable;
-    /* 0x4f0 */ uint8_t pad_data4f0[0x554 - 0x4f0];
+    /* 0x4f0 */ struct {
+        /* 0x00 */ float ShallowEdgingAngle;
+        /* 0x04 */ float SteepEdgingAngle;
+        /* 0x08 */ float MaxPushDistPerFrame;
+        /* 0x0c */ float EdgeBalanceTime;
+        /* 0x10 */ float EdgeDropDownDistance;
+        /* 0x14 */ float EdgeDropDownAngle;
+        /* 0x18 */ float EdgeCheckDistance;
+        /* 0x1c */ float EdgeMarginDistance;
+        /* 0x20 */ float EdgeCheckBelowFloor;
+        /* 0x24 */ int16_t EdgeRayCasts;
+        /* 0x26 */ int16_t WallRayCasts;
+        /* 0x28 */ float WallCheckDistance;
+        /* 0x2c */ float WallMarginDistance;
+        /* 0x30 */ float WallCheckHeightFromRNode;
+        /* 0x34 */ float WallCheckHeightFromTNode;
+        /* 0x38 */ int16_t WallHeightChecks;
+        /* 0x3a */ uint16_t flags;
+        /* 0x3c */ int NumRules;
+        /* 0x40 */ EdgeDeflectionRule*** EDRuleList;
+    } EdgeDeflection;
+    /* 0x534 */ uint8_t pad_data534[0x554 - 0x534];
     /* 0x554 */ struct {
         /* 0x00 */ uint8_t pad00[0x5c];
         /* 0x5c */ float minLength; // PlayerProp + 0x5e0 (OldRazielData + 0x5b0)

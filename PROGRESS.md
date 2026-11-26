@@ -1553,7 +1553,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - ~~`game/player/playerforcemanager.obj` (`628 B`, 4 procs)~~ `[DONE — Batch 1]`
   - ~~`game/player/PlayerIK.obj` (`29 B`, 2 procs)~~ `[DONE — Batch 1]`
 - **World Traversal, Markup, Cloth/IK & Swimming**:
-  - `game/EnvironmentalAwareness.obj` (`17,060 B`) `[PAUSED]`
+  - `game/EnvironmentalAwareness.obj` (`17,060 B`) `[DONE]` (`src/game/EnvironmentalAwareness.{h,cpp}` — all 11 functions instruction-by-instruction retail-verified: `PhysicsCheckBlockers`, `PhysicsDecoupleLinkedMove`, `PhysicsApplyWeightToBody`, `PhysicsDefaultCheckSwimResponse`, `PHYSICS_CheckSlopeSlide`, `PhysicsDoLinkedMove`, `PhysicsCheckSwim`, `PhysicsFindEDR`, `PhysicsCheckEdgesAndWalls`, `PhysicsCheckLinkedMove`, `PhysicsCheckGravity`)
   - ~~`game/forwarddynamics.obj` (`12,626 B`, 39 procs — hair/cloth dynamics)~~ `[DONE — Batch 10]`
   - ~~`game/Objects/watervolume.obj` (`8,493 B`, 10 procs)~~ `[DONE — Batch 7]`
   - ~~`game/WorldRep/WorldRep.obj` (`7,136 B`, 17 procs)~~ `[DONE — Batch 5]`
