@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`503,961 B` remaining — 21/139 genuine retail-verified DONE; 118/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`77,022 B` remaining — 21/46 DONE, 25/46 `[STUB / SCAFFOLDING]`)**:
+#### Priority 5: Rendering, FX & UI/HUD (`500,899 B` remaining — 23/139 genuine retail-verified DONE; 116/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`73,960 B` remaining — 23/46 DONE, 23/46 `[STUB / SCAFFOLDING]`)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE, retail-verified)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1727,7 +1727,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     8. ~~`game/mdlview.obj` (`1,252 B`)~~ `[DONE]` (`src/game/mdlview.{h,cpp}` — all 3 live retail functions instruction-by-instruction verified against `trl.exe` & `tr7.pdb`: `MDLVIEW_InitInstance` `0x004605b0`, `MDLVIEW_IntroduceInstance` `0x00460680`, `MDLVIEW_Camera` `0x004607e0`; 4 debug-only PDB symbols stripped by `/OPT:REF` in retail)
     9. ~~`game/pc/movie/movie.obj` (`1,621 B`)~~ `[DONE]` (`src/game/pc/movie/movie.{h,cpp}` — all 11 functions retail-verified against `trl.exe` & `tr7.pdb`: `BinkFormatFromD3DFORMAT` `0x00415f30`, `MOVIE_GetMoviePath` `0x00415fa0`, `MOVIE_StartPlay` `0x00416050`, `MOVIE_NextFrame` `0x004161b0`, `MOVIE_DisplayFrame` `0x004162c0`, `MOVIE_StopPlay` `0x004163f0`, `MOVIE_Play` `0x00416470`, plus ICF `MOVIE_Open`/`MOVIE_Loaded`/`MOVIE_Close`/`MOVIE_SetFileSystem`)
     10. ~~`game/debug.obj` (`12,850 B`)~~ `[DONE]` (`src/game/debug.{h,cpp}` — all 25 live retail functions `0x00425750..0x004269fc` + 7 ICF no-op draw helpers instruction-by-instruction verified against `trl.exe` & `tr7.pdb`: `CheatCodes::IsActionAllowed`/`Process`, `DEBUG_ApplyCheatCode`, `DEBUG_Process`, 10 static `handle_line_type_*` handlers, `DEBUG_SkipCinematic`, `DEBUG_ReloadCurrentLevel`, `DEBUG_ChapterSelect`, `DEBUG_FatalError`, `DEBUG_TriggerAllFadeGroups`, `DEBUG_UpdateFog`/`FogRestore`, `DEBUG_DisplayStatus`, `DEBUG_ViewChapters`, `DEBUG_ToggleWideScreen`, `DEBUG_Draw`, `DEBUG_FlyCam`; debug-only PDB functions stripped by `/OPT:REF` in retail)
-  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `9,502 B` remaining — 11/15 DONE)**:
+  - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `6,440 B` remaining — 13/15 DONE)**:
     11. ~~`game/menu/UIStyle.obj` (`34 B`)~~ `[DONE]` (`src/game/menu/UIStyle.{h,cpp}` — `UIStyleText::SetDefault` `0x004f8380` / PDB `0x004f9eb0`, exact PDB `UITextAlignment` & `UIStyleText` with `color = 0x80808080`)
     12. ~~`game/menu/UIConcreteTextLog.obj` (`50 B`)~~ `[DONE]` (`src/game/menu/UIConcreteTextLog.{h,cpp}` — `UILevelDialogueTextLogFill` `0x004e96a0` / PDB `0x004eab90`, fills `UIItemTextLog` from `SAVE_GetDialogueCount`/`SAVE_GetDialogueText`)
     13. ~~`game/menu/menu.obj` (`104 B`)~~ `[DONE]` (`src/game/menu/menu.{h,cpp}` — `menu_finish_pop` `0x004e7600` & `MENU_Init` `0x004e7630`, exact PDB `menu_t`/`menu_stack_t`/`menu_item_t`)
@@ -1739,7 +1739,9 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     19. ~~`game/menu/UIButtonConfig.obj` (`965 B`)~~ `[DONE]` (`src/game/menu/UIButtonConfig.{h,cpp}` — all 7 functions retail-verified `0x004e89a0..0x004e8d85`: exact PDB `Button` `0x48` with 22 mapped button specs from `gGameDB+0x10`)
     20. ~~`game/menu/UISystem.obj` (`1,058 B`)~~ `[DONE]` (`src/game/menu/UISystem.{h,cpp}` — all 18 functions retail-verified `0x004f83b0..0x004f87bb`: `"uigeneral"`/`"uifrontend"` streaming, `MarkFrontEndDump`, screen/menu ID range routing)
     21. ~~`game/menu/UIMemoryManager.obj` (`1,142 B`)~~ `[DONE]` (`src/game/menu/UIMemoryManager.{h,cpp}` — all 13 live retail functions `0x004f3220..0x004f36ad` + 2 `/OPT:REF` helpers: exact PDB `LinearMemoryManager` `0x2c`, dual main/HUD pools, alignment modes `0..3`, heap fallback)
-    22–25. `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse` `[STUB / SCAFFOLDING]`
+    22. ~~`game/menu/UIFadeGroup.obj` (`1,384 B`)~~ `[DONE]` (`src/game/menu/UIFadeGroup.{h,cpp}` — all 8 functions retail-verified `0x004eacc0..0x004eb26f`: exact PDB `UIFadeGroupType` `0..18` & `UIFadeGroupData` `0x20`, 30 Hz tick timers, `DYNSFX_StartSfx`, combat/low-health/screen-fade triggers)
+    23. ~~`game/menu/UIText.obj` (`1,678 B`)~~ `[DONE]` (`src/game/menu/UIText.{h,cpp}` — all 3 functions retail-verified `0x004f8a30..0x004f90cf`: `SecondsToHoursMinsSecs`, `UIText::GetEndOfLine`, `UIText::Draw` with UTF-8 word wrap, widescreen scaling, alignment, `UIMouse::AddRegion`, global fade alpha)
+    24–25. `UIAnimation`, `UIMouse` `[STUB / SCAFFOLDING]`
   - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `39,464 B`, 15 modules — `[STUB / SCAFFOLDING]`)**:
     26–40. `UIItem`, `UIItemSlider`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList` `[STUB / SCAFFOLDING]`
   - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — `[STUB / SCAFFOLDING]`)**:
