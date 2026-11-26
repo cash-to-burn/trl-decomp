@@ -1724,7 +1724,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     6. ~~`game/font.obj` (`4,565 B`)~~ `[DONE — Batch 1]`
   - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B` — `[STUB / SCAFFOLDING]`)**:
     7. `game/pc/MovieSubtitles.obj` (`921 B`) `[DONE]` (`src/game/pc/MovieSubtitles.{h,cpp}` — all 4 methods retail-verified against `trl.exe` & `tr7.pdb`: `MovieSubtitles::MovieSubtitles` `0x004020d0`, `~MovieSubtitles` `0x004020e0`, `Load` `0x00402110`, `Process` `0x00402330`)
-    8. `game/mdlview.obj` (`1,252 B`) `[STUB / SCAFFOLDING]`
+    8. `game/mdlview.obj` (`1,252 B`) `[DONE]` (`src/game/mdlview.{h,cpp}` — all 3 live retail functions instruction-by-instruction verified against `trl.exe` & `tr7.pdb`: `MDLVIEW_InitInstance` `0x004605b0`, `MDLVIEW_IntroduceInstance` `0x00460680`, `MDLVIEW_Camera` `0x004607e0`; 4 debug-only PDB symbols stripped by `/OPT:REF` in retail)
     9. `game/pc/movie/movie.obj` (`1,621 B`) `[STUB / SCAFFOLDING]`
     10. `game/debug.obj` (`12,850 B`) `[STUB / SCAFFOLDING]`
   - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules — `[STUB / SCAFFOLDING]`)**:
