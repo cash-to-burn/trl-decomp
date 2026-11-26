@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`527,412 B` remaining — 6/139 genuine retail-verified DONE; 133/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`100,473 B` remaining — 6/46 DONE, 40/46 `[STUB / SCAFFOLDING]`)**:
+#### Priority 5: Rendering, FX & UI/HUD (`523,618 B` remaining — 9/139 genuine retail-verified DONE; 130/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`96,679 B` remaining — 9/46 DONE, 37/46 `[STUB / SCAFFOLDING]`)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE, retail-verified)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1722,10 +1722,10 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     4. ~~`game/hudlayer.obj` (`1,502 B`)~~ `[DONE — Batch 1]`
     5. ~~`game/hints.obj` (`1,591 B`)~~ `[DONE — Batch 1]`
     6. ~~`game/font.obj` (`4,565 B`)~~ `[DONE — Batch 1]`
-  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `16,644 B` — `[STUB / SCAFFOLDING]`)**:
+  - **Batch 2 (Debug Draw, Model Viewer & Movie/Subtitle Playback — `12,850 B` remaining — 3/4 DONE)**:
     7. `game/pc/MovieSubtitles.obj` (`921 B`) `[DONE]` (`src/game/pc/MovieSubtitles.{h,cpp}` — all 4 methods retail-verified against `trl.exe` & `tr7.pdb`: `MovieSubtitles::MovieSubtitles` `0x004020d0`, `~MovieSubtitles` `0x004020e0`, `Load` `0x00402110`, `Process` `0x00402330`)
     8. `game/mdlview.obj` (`1,252 B`) `[DONE]` (`src/game/mdlview.{h,cpp}` — all 3 live retail functions instruction-by-instruction verified against `trl.exe` & `tr7.pdb`: `MDLVIEW_InitInstance` `0x004605b0`, `MDLVIEW_IntroduceInstance` `0x00460680`, `MDLVIEW_Camera` `0x004607e0`; 4 debug-only PDB symbols stripped by `/OPT:REF` in retail)
-    9. `game/pc/movie/movie.obj` (`1,621 B`) `[STUB / SCAFFOLDING]`
+    9. `game/pc/movie/movie.obj` (`1,621 B`) `[DONE]` (`src/game/pc/movie/movie.{h,cpp}` — all 11 functions retail-verified against `trl.exe` & `tr7.pdb`: `BinkFormatFromD3DFORMAT` `0x00415f30`, `MOVIE_GetMoviePath` `0x00415fa0`, `MOVIE_StartPlay` `0x00416050`, `MOVIE_NextFrame` `0x004161b0`, `MOVIE_DisplayFrame` `0x004162c0`, `MOVIE_StopPlay` `0x004163f0`, `MOVIE_Play` `0x00416470`, plus ICF `MOVIE_Open`/`MOVIE_Loaded`/`MOVIE_Close`/`MOVIE_SetFileSystem`)
     10. `game/debug.obj` (`12,850 B`) `[STUB / SCAFFOLDING]`
   - **Batch 3 (UI Framework Core: Style, Memory, Command, Fade, Scrollbar, Text, Animation, System & Mouse — `16,309 B`, 15 modules — `[STUB / SCAFFOLDING]`)**:
     11–25. `UIStyle`, `UIConcreteTextLog`, `menu`, `menuutil`, `UISystemGame`, `UICommandManager`, `UIScrollbar`, `UIDebug`, `UISystem`, `UIButtonConfig`, `UIMemoryManager`, `UIFadeGroup`, `UIText`, `UIAnimation`, `UIMouse` `[STUB / SCAFFOLDING]`

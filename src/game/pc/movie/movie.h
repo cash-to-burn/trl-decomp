@@ -7,16 +7,31 @@ namespace cdc {
 class FileSystem;
 }
 
-uint32_t BinkFormatFromD3DFORMAT(uint32_t d3dFormat);      // PDB: 0x004153d0
-bool MOVIE_GetMoviePath(const char* name, char* outPath, int outSize); // PDB: 0x00415440
-bool MOVIE_StartPlay(const char* name);                    // PDB: 0x004154f0
-bool MOVIE_NextFrame();                                    // PDB: 0x00415650
-void MOVIE_DisplayFrame();                                 // PDB: 0x00415760
-void MOVIE_StopPlay();                                     // PDB: 0x00415890
-int MOVIE_Play(const char* name);                          // PDB: 0x00415910
-void MOVIE_Close();                                        // PDB: 0x004702f0
-void MOVIE_SetFileSystem(cdc::FileSystem* fs);             // PDB: 0x004702f0
-bool MOVIE_Loaded();                                       // PDB: 0x005e6180
-bool MOVIE_Open(const char* name);                         // PDB: 0x005e6180
+// 0x00416050 (PDB: 0x004154f0 / ?MOVIE_StartPlay@@YAHPBD@Z)
+int MOVIE_StartPlay(const char* name);
+
+// 0x004161b0 (PDB: 0x00415650 / ?MOVIE_NextFrame@@YAHXZ)
+int MOVIE_NextFrame();
+
+// 0x004162c0 (PDB: 0x00415760 / ?MOVIE_DisplayFrame@@YAXMM@Z)
+void MOVIE_DisplayFrame(float brightness, float z);
+
+// 0x004163f0 (PDB: 0x00415890 / ?MOVIE_StopPlay@@YAXXZ)
+void MOVIE_StopPlay();
+
+// 0x00416470 (PDB: 0x00415910 / ?MOVIE_Play@@YAHPBD@Z)
+int MOVIE_Play(const char* name);
+
+// PDB: 0x004702f0 (ICF no-op ret)
+void MOVIE_Close();
+
+// PDB: 0x004702f0 (ICF no-op ret)
+void MOVIE_SetFileSystem(cdc::FileSystem* fs);
+
+// PDB: 0x005e6180 (ICF returns true / 1)
+bool MOVIE_Loaded();
+
+// PDB: 0x005e6180 (ICF returns true / 1)
+bool MOVIE_Open(const char* name);
 
 #endif // GAME_PC_MOVIE_MOVIE_H
