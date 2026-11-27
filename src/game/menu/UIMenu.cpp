@@ -192,7 +192,7 @@ void UIMenu::Draw(float offX, float offY)
             item->drawItems->Draw(ix, iy);
         }
         if (item->textItem) {
-            item->textItem->DrawTextA(ix, iy);
+            item->textItem->DrawTextA(nullptr);
         }
         if (item->textSelector) {
             item->textSelector->DrawTextA(nullptr);
