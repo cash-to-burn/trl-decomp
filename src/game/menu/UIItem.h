@@ -8,8 +8,14 @@ struct UIItem;
 struct UIAnimRun;
 struct UIAnimGroupSets;
 struct UIDrawInfo;
-struct UIInitInfo;
 struct UIMenu;
+
+struct UIInitInfo {
+    uint32_t flags;   // +0x00
+    UIMenu*  menu;    // +0x04
+    uint32_t subData; // +0x08
+};
+static_assert(sizeof(UIInitInfo) == 0x0c, "UIInitInfo size mismatch");
 
 enum UIItemType : uint16_t {
     UIITEM_BASE            = 0,

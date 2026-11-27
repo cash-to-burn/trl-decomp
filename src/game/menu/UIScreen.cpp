@@ -9,11 +9,6 @@
 #include <cstdint>
 #include <cstring>
 
-struct UIInitInfo {
-    uint32_t reserved[3];
-};
-static_assert(sizeof(UIInitInfo) == 0x0c, "UIInitInfo size mismatch");
-
 namespace {
 
 // Retail globals
