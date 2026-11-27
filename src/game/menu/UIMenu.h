@@ -161,6 +161,7 @@ struct UIMenu {
     void        SelectItem(int index, bool playAnim);           // Retail: 0x004f48c0 | PDB: 0x004f6130
     void        FinishClose();                                  // Retail: 0x004f49c0 | PDB: 0x004f6230
     void        Close();                                        // Retail: 0x004f4a70 | PDB: 0x004f62e0
+    bool        IsOpen() const;                                 // Retail: 0x004e4160 | PDB: 0x004e5ae0
     void        ProcessItems(bool allowSelectFirst);            // Retail: 0x004f4ae0 | PDB: 0x004f6350
     bool        HandleStateChange();                            // Retail: 0x004f4df0 | PDB: 0x004f6660
     bool        Init(UIInitInfo* initInfo);                     // Retail: 0x004f50c0 | PDB: 0x004f6930
