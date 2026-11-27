@@ -6,6 +6,39 @@
 
 namespace cdc {
 
+// Retail: 0x006171b0 (PDB: 0x00619cc0 / ?BlendColor@PCRenderEffect@cdc@@KAXAAIIM@Z)
+void PCRenderEffect::BlendColor(uint32_t& dst, uint32_t src, float weight)
+{
+    uint32_t r = ((dst >> 16) & 0xffu) + static_cast<uint32_t>(static_cast<float>((src >> 16) & 0xffu) * weight);
+    if (r > 0xffu) {
+        r = 0xffu;
+    }
+
+    uint32_t g = ((dst >> 8) & 0xffu) + static_cast<uint32_t>(static_cast<float>((src >> 8) & 0xffu) * weight);
+    if (g > 0xffu) {
+        g = 0xffu;
+    }
+
+    uint32_t b = (dst & 0xffu) + static_cast<uint32_t>(static_cast<float>(src & 0xffu) * weight);
+    if (b > 0xffu) {
+        b = 0xffu;
+    }
+
+    dst = (r << 16) | (g << 8) | b;
+}
+
+// Retail: 0x00617280 (PDB: 0x00619d90 / ?BlendPalette@PCRenderEffect@cdc@@KAXPAEPBEM@Z)
+void PCRenderEffect::BlendPalette(uint8_t* dst, const uint8_t* src, float weight)
+{
+    for (uint32_t i = 0; i < 256u; ++i) {
+        uint32_t v = dst[i] + static_cast<uint32_t>(static_cast<float>(src[i]) * weight);
+        if (v > 0xffu) {
+            v = 0xffu;
+        }
+        dst[i] = static_cast<uint8_t>(v);
+    }
+}
+
 // PDB: 0x0061a1a0
 PCColorDOFEffect::PCColorDOFEffect(PCEffectManager* manager)
     : m_manager(manager)

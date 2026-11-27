@@ -55,29 +55,42 @@ void PCEffectManager::BeginFrame()
 // PDB: 0x0061aab0
 void PCEffectManager::BeginScene()
 {
-    for (int i = 0; i < 6; ++i) {
-        if (m_effects[i]) {
-            m_effects[i]->BeginScene();
-        }
+    if (m_bloomEffect) {
+        m_bloomEffect->BeginScene();
+    }
+    if (m_finishEffect) {
+        m_finishEffect->BeginScene();
+    }
+    if (m_noiseEffect) {
+        m_noiseEffect->BeginScene();
+    }
+    if (m_waterEffect) {
+        m_waterEffect->BeginScene();
+    }
+    if (m_feedbackEffect) {
+        m_feedbackEffect->BeginScene();
+    }
+    if (m_colorDofEffect) {
+        m_colorDofEffect->BeginScene();
     }
 }
 
 // PDB: 0x0061aaf0
 void PCEffectManager::AddDrawable(void* drawable)
 {
-    for (int i = 0; i < 6; ++i) {
-        if (m_effects[i]) {
-            m_effects[i]->AddDrawable(drawable);
-        }
+    if (m_bloomEffect) {
+        m_bloomEffect->AddDrawable(static_cast<PCDrawable*>(drawable));
+    }
+    if (m_waterEffect) {
+        m_waterEffect->AddDrawable(drawable);
     }
 }
 
 // PDB: 0x0061ab30
 void PCEffectManager::AddParameters(int effectType, const void* params)
 {
-    if (effectType >= 0 && effectType < 6 && m_effects[effectType]) {
-        m_effects[effectType]->AddParameters(params);
-    }
+    (void)effectType;
+    (void)params;
 }
 
 // PDB: 0x0061aba0
@@ -110,10 +123,20 @@ void PCEffectManager::EndScene()
     if (!m_enabled) {
         return;
     }
-    for (int i = 0; i < 6; ++i) {
-        if (m_effects[i]) {
-            m_effects[i]->EndScene();
-        }
+    if (m_colorDofEffect) {
+        m_colorDofEffect->EndScene();
+    }
+    if (m_feedbackEffect) {
+        m_feedbackEffect->EndScene();
+    }
+    if (m_bloomEffect) {
+        m_bloomEffect->EndScene(nullptr);
+    }
+    if (m_finishEffect) {
+        m_finishEffect->EndScene(nullptr);
+    }
+    if (m_noiseEffect) {
+        m_noiseEffect->EndScene(nullptr);
     }
 }
 
@@ -154,6 +177,56 @@ void PCEffectManager::DrawQuad(float u0, float v0, float u1, float v1)
     (void)v0;
     (void)u1;
     (void)v1;
+}
+
+void PCEffectManager::DrawQuad(
+    PCDeviceTexture* tex0,
+    PCDeviceTexture* tex1,
+    float x0,
+    float y0,
+    float x1,
+    float y1,
+    float u0,
+    float v0,
+    float u1,
+    float v1,
+    uint32_t color0,
+    uint32_t color1,
+    uint32_t blendMode,
+    uint32_t combiner)
+{
+    (void)tex0;
+    (void)tex1;
+    (void)x0;
+    (void)y0;
+    (void)x1;
+    (void)y1;
+    (void)u0;
+    (void)v0;
+    (void)u1;
+    (void)v1;
+    (void)color0;
+    (void)color1;
+    (void)blendMode;
+    (void)combiner;
+}
+
+PCDeviceTexture* PCEffectManager::ColorConvertTexture(
+    PCDeviceTexture* src,
+    uint8_t (*redLut)[256],
+    uint8_t (*greenLut)[256],
+    uint8_t (*blueLut)[256])
+{
+    (void)redLut;
+    (void)greenLut;
+    (void)blueLut;
+    return src;
+}
+
+PCDeviceTexture* PCEffectManager::Blur(PCDeviceTexture* src, float radius)
+{
+    (void)radius;
+    return src;
 }
 
 } // namespace cdc

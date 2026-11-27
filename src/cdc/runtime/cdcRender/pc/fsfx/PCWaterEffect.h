@@ -11,10 +11,10 @@ public:
     explicit PCWaterEffect(PCEffectManager* manager); // PDB: 0x0061db80
     ~PCWaterEffect() override = default;
 
-    void BeginScene() override;                       // PDB: 0x0061d6a0
-    void EndScene() override;                         // PDB: 0x0061d6c0
-    void AddDrawable(void* drawable) override;        // PDB: 0x0061d5f0
-    void AddParameters(const void* params) override;  // PDB: 0x0061d600
+    void BeginScene();                                // PDB: 0x0061d6a0
+    void EndScene();                                  // PDB: 0x0061d6c0
+    void AddDrawable(void* drawable);                 // PDB: 0x0061d5f0
+    void AddParameters(const void* params);           // PDB: 0x0061d600
     void UpdateTime(float dt);                        // PDB: 0x0061db50
 
 private:

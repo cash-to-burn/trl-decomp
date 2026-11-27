@@ -13,6 +13,8 @@ class PCNoiseEffect;
 class PCWaterEffect;
 class PCFeedbackEffect;
 class PCColorDOFEffect;
+class PCDeviceTexture;
+class PCRenderContext;
 
 // PDB TI: 0x2f97 / size: 0x60 (96 bytes)
 class PCEffectManager {
@@ -33,6 +35,42 @@ public:
     void DownSample(void* srcTex, void* dstSurf);          // PDB: 0x0061b010
     void CreateBuffers(uint32_t width, uint32_t height);   // PDB: 0x0061b3a0
     void DrawQuad(float u0, float v0, float u1, float v1); // PDB: 0x0061b430
+    // Retail: 0x00616db0 (PDB: 0x006198c0) — 10-arg overload defined in PCBloomEffect.cpp
+    void DrawQuad(
+        PCDeviceTexture* tex0,
+        PCDeviceTexture* tex1,
+        float x0,
+        float y0,
+        float x1,
+        float y1,
+        uint32_t color0,
+        uint32_t color1,
+        uint32_t blendMode,
+        uint32_t combiner);
+    // Retail: 0x00618920 (PDB: 0x0061b430)
+    void DrawQuad(
+        PCDeviceTexture* tex0,
+        PCDeviceTexture* tex1,
+        float x0,
+        float y0,
+        float x1,
+        float y1,
+        float u0,
+        float v0,
+        float u1,
+        float v1,
+        uint32_t color0,
+        uint32_t color1,
+        uint32_t blendMode,
+        uint32_t combiner);
+    // Retail: 0x00619650 (PDB: 0x0061c160)
+    PCDeviceTexture* ColorConvertTexture(
+        PCDeviceTexture* src,
+        uint8_t (*redLut)[256],
+        uint8_t (*greenLut)[256],
+        uint8_t (*blueLut)[256]);
+    // Retail: 0x00619880 (PDB: 0x0061c390)
+    PCDeviceTexture* Blur(PCDeviceTexture* src, float radius);
 
 private:
     PCBloomEffect* m_bloomEffect;          // 0x00

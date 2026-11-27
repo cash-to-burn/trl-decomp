@@ -11,10 +11,10 @@ public:
     explicit PCColorDOFEffect(PCEffectManager* manager); // PDB: 0x0061a1a0
     ~PCColorDOFEffect() override;                        // PDB: 0x0061a2f0
 
-    void EndFrame() override;                            // PDB: 0x0061a100
-    void BeginScene() override;                          // PDB: 0x0061a060
-    void EndScene() override;                            // PDB: 0x0061a380
-    void AddParameters(const void* params) override;     // PDB: 0x00619de0
+    void EndFrame();                                     // PDB: 0x0061a100
+    void BeginScene();                                   // PDB: 0x0061a060
+    void EndScene();                                     // PDB: 0x0061a380
+    void AddParameters(const void* params);              // PDB: 0x00619de0
     void PrepareDoFTexture();                            // PDB: 0x0061a690
 
 private:

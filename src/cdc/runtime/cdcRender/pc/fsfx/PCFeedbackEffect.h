@@ -11,10 +11,10 @@ public:
     explicit PCFeedbackEffect(PCEffectManager* manager); // PDB: 0x0061c510
     ~PCFeedbackEffect() override = default;
 
-    void EndFrame() override;                            // PDB: 0x0061c6a0
-    void BeginScene() override;                          // PDB: 0x0061c710
-    void EndScene() override;                            // PDB: 0x0061c770
-    void AddParameters(const void* params) override;     // PDB: 0x0061c560
+    void EndFrame();                                     // PDB: 0x0061c6a0
+    void BeginScene();                                   // PDB: 0x0061c710
+    void EndScene();                                     // PDB: 0x0061c770
+    void AddParameters(const void* params);              // PDB: 0x0061c560
 
     void OnCreateDevice() override;                      // PDB: 0x0061c550
     void OnDestroyDevice() override;                     // PDB: 0x0061c750
