@@ -49,6 +49,6 @@ MenuCommandFn LookupMenuCommandFn(int commandID)
     case 4:
         return MenuCommand_RevertOptions;
     default:
-        return LookupFrontEndMenuCommandFn(commandID);
+        return nullptr;
     }
 }
