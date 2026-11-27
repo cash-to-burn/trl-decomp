@@ -198,7 +198,7 @@ void UIMenu::Draw(float offX, float offY)
             item->textSelector->DrawTextA(nullptr);
         }
         if (item->dataList) {
-            item->dataList->Draw(ix, iy);
+            item->dataList->Draw(nullptr);
         }
     }
 }
@@ -257,7 +257,7 @@ int UIMenu::ProcessItems(menu_ctrl_t ctrl)
         }
     }
     if (sel->dataList) {
-        sel->dataList->Process(static_cast<int>(ctrl));
+        sel->dataList->Process(this, sel, static_cast<int>(ctrl));
     }
     if (sel->textSelector) {
         sel->textSelector->ProcessText(this, static_cast<int>(ctrl));
