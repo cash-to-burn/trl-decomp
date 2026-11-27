@@ -1713,8 +1713,8 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
   - **Batch 13 (`CinematicHandler` — `12,051 B` — COMPLETE)**:
     45. ~~`game/CinematicHandler.obj` (`12,051 B`, 49 procs)~~ `[DONE — Batch 13]`
 
-#### Priority 5: Rendering, FX & UI/HUD (`493,595 B` remaining — 26/139 genuine retail-verified DONE; 113/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
-- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`66,656 B` remaining — 26/46 DONE, 20/46 `[STUB / SCAFFOLDING]`)**:
+#### Priority 5: Rendering, FX & UI/HUD (`492,484 B` remaining — 27/139 genuine retail-verified DONE; 112/139 `[STUB / SCAFFOLDING]` + 3 pre-existing `[PARTIAL]`)
+- **Tier 1 — HUD, UI, Menus, Fonts & Debug Draw (`65,545 B` remaining — 27/46 DONE, 19/46 `[STUB / SCAFFOLDING]`)**:
   - **Batch 1 (2D Draw, HUD Meters, HUD Layer, Hints, Subtitles & Font — `9,474 B` — COMPLETE, retail-verified)**:
     1. ~~`game/Draw2D.obj` (`232 B`)~~ `[DONE — Batch 1]`
     2. ~~`game/HUDMeter.obj` (`299 B`)~~ `[DONE — Batch 1]`
@@ -1743,9 +1743,10 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     23. ~~`game/menu/UIText.obj` (`1,678 B`)~~ `[DONE]` (`src/game/menu/UIText.{h,cpp}` — all 3 functions retail-verified `0x004f8a30..0x004f90cf`: `SecondsToHoursMinsSecs`, `UIText::GetEndOfLine`, `UIText::Draw` with UTF-8 word wrap, widescreen scaling, alignment, `UIMouse::AddRegion`, global fade alpha)
     24. ~~`game/menu/UIAnimation.obj` (`2,462 B`)~~ `[DONE]` (`src/game/menu/UIAnimation.{h,cpp}` — all 16 functions retail-verified `0x004e7f90..0x004e899f`: exact PDB `UIAnimColor`/`Trans`/`Scale`/`Sound`/`Set`/`GroupSets`/`Run` inline keyframe arrays, cross-kind `MOD`/`ADD`/`ABS` blending, `UIAnimStack` push/pop, `DYNSFX_StartSfx`)
     25. ~~`game/menu/UIMouse.obj` (`4,034 B`)~~ `[DONE]` (`src/game/menu/UIMouse.{h,cpp}` — all 18 live retail functions `0x004f5fc0..0x004f6dd5` + 1 `/OPT:REF` `DrawRegions`: exact PDB `RegionType` `0..8` & `Region` `0x40`, full `ProcessHit` 8-way switch for menu items/meters/data lists/scrollbars/textlogs/arrows, `EndGetRegions` widescreen arrows)
-  - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `38,656 B` remaining — 1/15 DONE, 14/15 `[STUB / SCAFFOLDING]`)**:
+  - **Batch 4 (UI Widgets: `UIItem` Hierarchy & Data Lists — `37,545 B` remaining — 2/15 DONE, 13/15 `[STUB / SCAFFOLDING]`)**:
     26. ~~`game/menu/UIItemSlider.obj` (`808 B`)~~ `[DONE]` (`src/game/menu/UIItemSlider.{h,cpp}` — all 14 live retail functions `0x004f0de0..0x004f1163`: exact PDB `UIItemSlider` `0x2c`, `fnTable` `0x00f16b6c` thunks with self-loop & flag `0x4000`/`0x8000` guards, `DrawSlider` with `GetAnchor` & `UIDrawInfo` `0xe0`, `ProcessSlider` auto horizontal/vertical axis & sign detection)
-    27–40. `UIItem`, `UIItemInventory`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList` `[STUB / SCAFFOLDING]`
+    27. ~~`game/menu/UIItemInventory.obj` (`1,111 B`)~~ `[DONE]` (`src/game/menu/UIItemInventory.{h,cpp}` — all 18 live retail functions `0x004eced0..0x004ed350`: exact PDB `UIInventoryItemSelector` `0x08` & `UIItemInventorySelector` `0x0c`, `fnTable` `0x00f169dc`, `GetSelectedItem` pickup/equipped player inventory matching, `Process` DoBack/DoFront dispatch)
+    28–40. `UIItem`, `UIItemGroupSelector`, `UIConcreteDataList`, `UIItemTextSelector`, `UIItemRect`, `UIItemImage`, `UIItemTextLog`, `UIItemModel`, `UIItemRoundedRect`, `UIItemMeter`, `UIItemRRectOutline`, `UIItemText`, `UIDataList` `[STUB / SCAFFOLDING]`
   - **Batch 5 (Screens, Menus & Menu Command Dispatch — `28,056 B`, 6 modules — `[STUB / SCAFFOLDING]`)**:
     41–46. `menucommandfe`, `UIMenuHandler`, `mainmenu`, `UIScreen`, `UIMenu`, `menucommand` `[STUB / SCAFFOLDING]`
 - **Tier 2 — FX, Particles, Lights & Post-Processing (`121,793 B` remaining — 0/13 DONE, 13/13 `[STUB / SCAFFOLDING]`)**:
