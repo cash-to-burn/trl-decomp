@@ -57,7 +57,7 @@ void UIScreen::DoBack()
 void UIScreen::Draw()
 {
     if (backgroundItems) {
-        backgroundItems->Draw(0.0f, 0.0f);
+        backgroundItems->Draw(nullptr);
     }
     if (mainMenu) {
         mainMenu->Draw(0.0f, 0.0f);

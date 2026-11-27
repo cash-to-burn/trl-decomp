@@ -162,13 +162,13 @@ void UIMenu::Draw(float offX, float offY)
     }
     if (!runMenu->isOpen) {
         if (closedItems) {
-            closedItems->Draw(anchorX + offX, anchorY + offY);
+            closedItems->Draw(nullptr);
         }
         return;
     }
 
     if (backgroundItems) {
-        backgroundItems->Draw(anchorX + offX, anchorY + offY);
+        backgroundItems->Draw(nullptr);
     }
 
     UIMenuItem** items = GetMenuItems();
@@ -178,18 +178,19 @@ void UIMenu::Draw(float offX, float offY)
         if (!item) {
             continue;
         }
-        float ix = anchorX + offX + item->drawAnchorX;
-        float iy = anchorY + offY + item->drawAnchorY + static_cast<float>(i) * stepY;
+        (void)offX;
+        (void)offY;
+        (void)stepY;
         if (i == runMenu->selectedIndex) {
             if (selector) {
-                selector->Draw(ix, iy);
+                selector->Draw(nullptr);
             }
             if (item->selectedItems) {
-                item->selectedItems->Draw(ix, iy);
+                item->selectedItems->Draw(nullptr);
             }
         }
         if (item->drawItems) {
-            item->drawItems->Draw(ix, iy);
+            item->drawItems->Draw(nullptr);
         }
         if (item->textItem) {
             item->textItem->DrawTextA(nullptr);
