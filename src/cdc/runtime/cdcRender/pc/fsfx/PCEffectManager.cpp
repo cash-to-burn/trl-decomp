@@ -82,7 +82,7 @@ void PCEffectManager::AddDrawable(void* drawable)
         m_bloomEffect->AddDrawable(static_cast<PCDrawable*>(drawable));
     }
     if (m_waterEffect) {
-        m_waterEffect->AddDrawable(drawable);
+        m_waterEffect->AddDrawable(static_cast<PCDrawable*>(drawable));
     }
 }
 
@@ -96,8 +96,8 @@ void PCEffectManager::AddParameters(int effectType, const void* params)
 // PDB: 0x0061aba0
 void PCEffectManager::AddWaterParameters(const void* params)
 {
-    if (m_waterEffect) {
-        m_waterEffect->AddParameters(params);
+    if (m_waterEffect && params) {
+        m_waterEffect->AddParameters(*static_cast<const RenderFSEffect::WaterParams*>(params), 1.0f);
     }
 }
 
@@ -105,7 +105,7 @@ void PCEffectManager::AddWaterParameters(const void* params)
 void PCEffectManager::DrawWaterEffect()
 {
     if (m_waterEffect) {
-        m_waterEffect->EndScene();
+        m_waterEffect->EndScene(nullptr);
     }
 }
 
@@ -127,7 +127,7 @@ void PCEffectManager::EndScene()
         m_colorDofEffect->EndScene();
     }
     if (m_feedbackEffect) {
-        m_feedbackEffect->EndScene();
+        m_feedbackEffect->EndScene(nullptr);
     }
     if (m_bloomEffect) {
         m_bloomEffect->EndScene(nullptr);
