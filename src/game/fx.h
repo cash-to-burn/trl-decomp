@@ -811,6 +811,155 @@ struct _GenericBlastringParams {
 };
 static_assert(sizeof(_GenericBlastringParams) == 0x60, "_GenericBlastringParams size mismatch");
 
+// PDB TI: 0xbe60 / size: 0x0c (12 bytes)
+struct FXParticleGenColorSize {
+    unsigned int color;            // 0x00
+    int16_t size;                  // 0x04
+    int16_t sizeRand;              // 0x06
+    int16_t time;                  // 0x08
+    int8_t transparency;           // 0x0a
+    int8_t pad;                    // 0x0b
+};
+static_assert(sizeof(FXParticleGenColorSize) == 0x0c, "FXParticleGenColorSize size mismatch");
+
+// PDB TI: 0xbed2 / size: 0x20 (32 bytes)
+struct _GenericDynamicLightParams {
+    int8_t type;                   // 0x00
+    int8_t onlyAffectTerrainWhenNearPlayer; // 0x01
+    int16_t length;                // 0x02
+    int8_t startSegment;           // 0x04
+    int8_t endSegment;             // 0x05
+    int8_t Priority;               // 0x06
+    int8_t effectTerrainFlag;      // 0x07
+    uint8_t rMin;                  // 0x08
+    uint8_t gMin;                  // 0x09
+    uint8_t bMin;                  // 0x0a
+    int8_t terrainOnly;            // 0x0b
+    uint8_t rMax;                  // 0x0c
+    uint8_t gMax;                  // 0x0d
+    uint8_t bMax;                  // 0x0e
+    int8_t StartOnInit;            // 0x0f
+    int16_t minRadius;             // 0x10
+    int16_t maxRadius;             // 0x12
+    int16_t lifeTime;              // 0x14
+    int16_t fadein_time;           // 0x16
+    int16_t fadeout_time;          // 0x18
+    uint8_t group_id;              // 0x1a
+    int8_t castShadow;             // 0x1b
+    unsigned int lightResourceID;  // 0x1c
+};
+static_assert(sizeof(_GenericDynamicLightParams) == 0x20, "_GenericDynamicLightParams size mismatch");
+
+// PDB TI: 0xbee9 / size: 0xc8 (200 bytes)
+struct _GenericParticleParams {
+    int16_t size;                  // 0x00
+    uint8_t OTPFlags;              // 0x02
+    uint8_t type;                  // 0x03
+    int16_t birthRadius;           // 0x04
+    int8_t startSegment;           // 0x06
+    int8_t endSegment;             // 0x07
+    FXVector3f direction;          // 0x08
+    FXVector3f movementRand;       // 0x14
+    float accx;                    // 0x20
+    float accy;                    // 0x24
+    float accz;                    // 0x28
+    uint8_t startColor_red;        // 0x2c
+    uint8_t startColor_green;      // 0x2d
+    uint8_t startColor_blue;       // 0x2e
+    uint8_t startColor_alpha;      // 0x2f
+    uint8_t endColor_red;          // 0x30
+    uint8_t endColor_green;        // 0x31
+    uint8_t endColor_blue;         // 0x32
+    uint8_t endColor_alpha;        // 0x33
+    int8_t texture;                // 0x34
+    int8_t model;                  // 0x35
+    int8_t useInstanceModel;       // 0x36
+    int8_t use_child;              // 0x37
+    int16_t lifeTime;              // 0x38
+    int16_t primLifeTime;          // 0x3a
+    int8_t numberBirthParticles;   // 0x3c
+    int8_t z_undulation_mode;      // 0x3d
+    int16_t scaleSpeed;            // 0x3e
+    FXShortVec3 offset;            // 0x40
+    int16_t startScale;            // 0x46
+    int8_t subtype;                // 0x48
+    int8_t stay_linked_to_startinstance; // 0x49
+    int16_t absolute_direction;    // 0x4a
+    int8_t shape;                  // 0x4c
+    int8_t shape_model;            // 0x4d
+    int16_t birthradiusmin;        // 0x4e
+    uint8_t spatter_number;        // 0x50
+    uint8_t spatter_sizeRand;      // 0x51
+    uint8_t spatter_textureRand;   // 0x52
+    uint8_t group_id;              // 0x53
+    uint16_t deactivate_range;     // 0x54
+    uint8_t primLifeTimeRand;      // 0x56
+    int8_t sucked;                 // 0x57
+    int16_t endsize;               // 0x58
+    int16_t endsizeRand;           // 0x5a
+    int16_t sizerand;              // 0x5c
+    uint8_t bitfield5e;            // 0x5e (aniLoopType/cumulativeMovement/cumulativeSize/realSortpush/water_drawtype)
+    int8_t textureRand;            // 0x5f
+    int8_t attractor_seg;          // 0x60
+    int8_t absolute_seg;           // 0x61
+    uint8_t spatter_size;          // 0x62
+    uint8_t fadein_time;           // 0x63
+    float velocity_scale;          // 0x64
+    float acceleration_scale;      // 0x68
+    float gravity_distance;        // 0x6c
+    float elasticity;              // 0x70
+    int8_t local_seg;              // 0x74
+    uint8_t fadeout_time;          // 0x75
+    int8_t rotation_seg;           // 0x76
+    int8_t sortpush;               // 0x77
+    int8_t aniTextureCount;        // 0x78
+    int8_t aniTextureRate;         // 0x79
+    int8_t spatter_texture;        // 0x7a
+    uint8_t spatter_lifetime;      // 0x7b
+    int16_t suck_instanceID;       // 0x7c
+    int8_t predator_offset;        // 0x7e
+    uint8_t OTPFlags2;             // 0x7f
+    uint8_t midAColor_red;         // 0x80
+    uint8_t midAColor_green;       // 0x81
+    uint8_t midAColor_blue;        // 0x82
+    uint8_t midAColor_alpha;       // 0x83
+    int16_t midASize;              // 0x84
+    int16_t midASizeRand;          // 0x86
+    uint8_t midBColor_red;         // 0x88
+    uint8_t midBColor_green;       // 0x89
+    uint8_t midBColor_blue;        // 0x8a
+    uint8_t midBColor_alpha;       // 0x8b
+    int16_t midBSize;              // 0x8c
+    int16_t midBSizeRand;          // 0x8e
+    int16_t midAPercentage;        // 0x90
+    int16_t midBPercentage;        // 0x92
+    int16_t rotSpeedX;             // 0x94
+    int16_t rotSpeedY;             // 0x96
+    int16_t rotSpeedZ;             // 0x98
+    int8_t drawgroup;              // 0x9a
+    int8_t trailCount;             // 0x9b
+    int8_t primGroupID;            // 0x9c
+    int8_t slaveGenerator;         // 0x9d
+    int16_t startRotation;         // 0x9e
+    int16_t startRotationRand;     // 0xa0
+    int16_t rotationSpeedRand;     // 0xa2
+    float rotationAcc;             // 0xa4
+    float rotationOffset;          // 0xa8
+    int tpageid;                   // 0xac
+    int* tpageid_list;             // 0xb0
+    int* spatter_tpageid_list;     // 0xb4
+    uint8_t start_transparency_values; // 0xb8
+    uint8_t mida_transparency_values;  // 0xb9
+    uint8_t midb_transparency_values;  // 0xba
+    uint8_t end_transparency_values;   // 0xbb
+    float speedKill;               // 0xbc
+    float maxCumulativeSpeed;      // 0xc0
+    void* subEmitData;             // 0xc4
+};
+static_assert(sizeof(_GenericParticleParams) == 0xc8, "_GenericParticleParams size mismatch");
+static_assert(offsetof(_GenericParticleParams, velocity_scale) == 0x64, "_GenericParticleParams::velocity_scale offset mismatch");
+static_assert(offsetof(_GenericParticleParams, subEmitData) == 0xc4, "_GenericParticleParams::subEmitData offset mismatch");
+
 // Globals
 extern int FX_Frames;
 extern int FX_GeneralEffectsToDelete;
@@ -948,17 +1097,74 @@ _FXRibbon* FX_StartRibbon(BaseInstance* instance, int16_t startSegment, int16_t 
                           int8_t transType, int tpageid, int16_t maxSteps, int16_t predatorOffset,
                           uint8_t fadeinTime, uint8_t fadeoutTime);       // PDB: 0x0043ebc0
 
-// Part 2 declarations (placeholders in fx.cpp until Part 2)
+// Part 2 functions (Procs 104..147)
+void FX_DrawLightning(_FXLightning* lightning, cdc::Matrix* wcTransform); // PDB: 0x0043efc0
+void FX_DoGlow(BaseInstance* instance, cdc::Matrix* wcTransform, FXGlowEffect* glow); // PDB: 0x0043f380
+_FXRibbon* FX_StartGenericRibbon(BaseInstance* instance, Object* object, int effectIndex,
+                                 int startSegOverride, int endSegOverride, int lifeOverride,
+                                 int faceLifeOverride, int fromInit);      // PDB: 0x0043fb00
+_FXBlastringEffect* FX_StartGenericBlastring(BaseInstance* instance, Object* object,
+                                             int effectIndex, int segOverride,
+                                             int matSegOverride, int fromInit); // PDB: 0x0043fc60
+void FX_CastLight(BaseInstance* instance, int seg, int length, void* cinfo,
+                  const cdc::Vector3* dir, int terrainOnly);               // PDB: 0x0043ffc0
+void FX_MarkTerrain(const cdc::Vector3* pos, const cdc::Vector3* normal, float angle,
+                    int16_t tpageid, int size, int lifeTime, unsigned int startColor,
+                    unsigned int endColor, _FX_PRIM* srcPrim);             // PDB: 0x004400e0
+int FX_CollideAndSpatter(_FX_PRIM* fxPrim, const cdc::Vector3* oldPos);    // PDB: 0x00440420
+void FX_StandardFXPrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00440960
+void FX_AttachedParticlePrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00440f60
+void FX_FlamePrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00441010
+void FX_MonsterFlamePrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00441130
+void FX_DFacadeParticleSetup(_FX_PRIM* fxPrim, const cdc::Vector3* pos, int16_t size,
+                             int16_t sortPush, unsigned int color, const cdc::Vector3* vel,
+                             const cdc::Vector3* accl, _FXTracker* fxTracker, int16_t lifeTime); // PDB: 0x00441250
+void FX_ContinueRain(_FXTracker* fxTracker);                               // PDB: 0x00441360
+void FX_MakeParticleTexFX(_FX_PRIM* fxPrim, const cdc::Vector3* pos, Object* object,
+                          int model, int texture, const cdc::Vector3* vel,
+                          const cdc::Vector3* accl, unsigned int color, int size, int lifeTime); // PDB: 0x00443c40
+_FXFlashLight* FX_StartDynamicLight(BaseInstance* instance, Object* object,
+                                    int effectIndex, int segOverride, int fromInit); // PDB: 0x00444190
+void FX_LeaveFootprint(cdc::Vector3* pos, cdc::Vector3* normal, float speedZ,
+                       IndexedFace* face, int bone);                       // PDB: 0x00444390
+FXParticleGen* FX_GetParticleGen(BaseInstance* instance, int8_t startSeg); // PDB: 0x00444780
+void FX_ProcessList(_FXTracker* fxTracker);                                // PDB: 0x004448c0
 void FX_Process(_FXTracker* fxTracker);
-void FX_Relocate(const cdc::Vector3& offset);
-void FX_StartMonsterFlame(Instance* instance, int startSeg, int endSeg, int lifeTime);
-void FX_StartWaterCurrent(Instance* instance, const cdc::Vector3& pos, const cdc::Vector3& dir, float strength);
-void* FX_StartFXInstanceEffect(BaseInstance* instance, Object* object, ObjectEffectData* effectData, BaseInstance* host, int startFrame, short segment);
-void FX_StartFXInstanceEffect(Instance* instance, AnimFxHeader* header, Model* host, int a, int b, uint8_t c);
-void FX_StartInstanceEffect(Instance* instance, ObjectEffectData* effectData, void* unused, int one);
-void FX_LeaveFootprint(cdc::Vector3* pos, cdc::Vector3* normal, float speedZ, IndexedFace* face, int bone);
+void FX_ProcessWeather();                                                  // PDB: 0x00444b70
+void FX_DrawList(_FXTracker* fxTracker, cdc::Matrix* wcTransform);         // PDB: 0x00444c00
+void FX_WaterRingPrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00444c70
+void FX_WaterBubblePrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00444d60
+void FX_MakeWaterBubble(const cdc::Vector3* pos, const cdc::Vector3* vel,
+                        const cdc::Vector3* accl, int waterZ, const int16_t* params); // PDB: 0x00444f20
+void FX_WaterTrailPrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x004450e0
+void FX_MakeWaterTrail(BaseInstance* instance, int waterZ);                // PDB: 0x00445210
+void FX_FogPrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00445400
+void FX_SuckPrimProcess(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int frames); // PDB: 0x00445580
+_FX_PRIM* FX_Dot(const cdc::Vector3* pos, const cdc::Vector3* vel, const cdc::Vector3* accl,
+                 int size, int lifeTime, unsigned int color, int scaleSpeed); // PDB: 0x00445660
+void FX_StartMonsterFlame(Instance* instance, int startSeg, int endSeg, int lifeTime); // PDB: 0x00445770
+void FX_UpdateInstanceWaterSplit(BaseInstance* instance);                  // PDB: 0x004458d0
+FXParticleGen* FX_StartGenericParticleGen(BaseInstance* instance, Object* object,
+                                          int effectIndex, int startSeg, int endSeg,
+                                          int lifeOverride, BaseInstance* host, int fromInit); // PDB: 0x00445a40
+void* FX_StartFXInstanceEffect(BaseInstance* instance, Object* object, ObjectEffectData* effectData,
+                               BaseInstance* host, int startFrame, short segment); // PDB: 0x004468c0
+void FX_StartFXInstanceEffect(Instance* instance, AnimFxHeader* header, Model* host,
+                              int a, int b, uint8_t c);
+void FX_StartInstanceEffect(Instance* instance, ObjectEffectData* effectData, void* unused, int one); // PDB: 0x00447210
+void FX_StartInstanceEffectEvent(BaseInstance* instance, const ObjectEffectData16* effectData16,
+                                 BaseInstance* host, int fromInit);        // PDB: 0x00447240
+void FX_StartUnitEffectEvent(Object* object, const ObjectEffectData16* effectData16); // PDB: 0x00447280
+void FX_StartCinematicInstanceEffectEvent(BaseInstance* instance, const ObjectEffectData16* effectData16,
+                                          BaseInstance* host, int fromInit); // PDB: 0x004472c0
+void FX_StartInstanceEffectHostedEvent(BaseInstance* instance, Object* object,
+                                       const ObjectEffectData16* effectData16); // PDB: 0x00447310
+void FX_StartCinematicInstanceEffectHostedEvent(BaseInstance* instance, Object* object,
+                                                const ObjectEffectData16* effectData16); // PDB: 0x00447340
+void FX_Relocate(const cdc::Vector3& offset);                              // PDB: 0x00447390
+void FX_StartWaterCurrent(Instance* instance, const cdc::Vector3& pos,
+                          const cdc::Vector3& dir, float strength);        // PDB: 0x004702f0
 void FX_ProcessMessage(Instance* inst, uint32_t data);
 void FX_Increase_Dirty(int a, int b, int c);
-void FX_ProcessWeather();
 
 #endif // GAME_FX_H
