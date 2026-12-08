@@ -63,12 +63,29 @@ public:
         uint32_t color1,
         uint32_t blendMode,
         uint32_t combiner);
+    // Retail: 0x00618cc0 (PDB: 0x0061b7d0)
+    void DrawQuadNoSetup(
+        float x0,
+        float y0,
+        float x1,
+        float y1,
+        float u0,
+        float v0,
+        float u1,
+        float v1,
+        uint32_t color);
     // Retail: 0x00619650 (PDB: 0x0061c160)
     PCDeviceTexture* ColorConvertTexture(
         PCDeviceTexture* src,
         uint8_t (*redLut)[256],
         uint8_t (*greenLut)[256],
         uint8_t (*blueLut)[256]);
+    // Retail: 0x00619800 (PDB: 0x0061c310)
+    void ColorConvertBackBuffer(
+        uint8_t (*redLut)[256],
+        uint8_t (*greenLut)[256],
+        uint8_t (*blueLut)[256],
+        PCRenderContext* context);
     // Retail: 0x00619880 (PDB: 0x0061c390)
     PCDeviceTexture* Blur(PCDeviceTexture* src, float radius);
 

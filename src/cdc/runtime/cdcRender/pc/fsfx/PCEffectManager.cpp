@@ -113,7 +113,8 @@ void PCEffectManager::DrawWaterEffect()
 void PCEffectManager::PrepareDoFTexture()
 {
     if (m_colorDofEffect) {
-        m_colorDofEffect->PrepareDoFTexture();
+        PCColorDOFDrawableList emptyList{ nullptr, nullptr, nullptr, 0u };
+        m_colorDofEffect->PrepareDoFTexture(emptyList);
     }
 }
 
@@ -124,7 +125,7 @@ void PCEffectManager::EndScene()
         return;
     }
     if (m_colorDofEffect) {
-        m_colorDofEffect->EndScene();
+        m_colorDofEffect->EndScene(nullptr);
     }
     if (m_feedbackEffect) {
         m_feedbackEffect->EndScene(nullptr);
@@ -211,6 +212,28 @@ void PCEffectManager::DrawQuad(
     (void)combiner;
 }
 
+void PCEffectManager::DrawQuadNoSetup(
+    float x0,
+    float y0,
+    float x1,
+    float y1,
+    float u0,
+    float v0,
+    float u1,
+    float v1,
+    uint32_t color)
+{
+    (void)x0;
+    (void)y0;
+    (void)x1;
+    (void)y1;
+    (void)u0;
+    (void)v0;
+    (void)u1;
+    (void)v1;
+    (void)color;
+}
+
 PCDeviceTexture* PCEffectManager::ColorConvertTexture(
     PCDeviceTexture* src,
     uint8_t (*redLut)[256],
@@ -221,6 +244,18 @@ PCDeviceTexture* PCEffectManager::ColorConvertTexture(
     (void)greenLut;
     (void)blueLut;
     return src;
+}
+
+void PCEffectManager::ColorConvertBackBuffer(
+    uint8_t (*redLut)[256],
+    uint8_t (*greenLut)[256],
+    uint8_t (*blueLut)[256],
+    PCRenderContext* context)
+{
+    (void)redLut;
+    (void)greenLut;
+    (void)blueLut;
+    (void)context;
 }
 
 PCDeviceTexture* PCEffectManager::Blur(PCDeviceTexture* src, float radius)
