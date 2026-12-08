@@ -3,30 +3,60 @@
 
 #include "game/BGObjectDrawable.h"
 
-struct Instance;
+#include <cstddef>
+#include <cstdint>
 
-// PDB TI: 0x816f / size: 0x10 (16 bytes)
+struct BaseInstance;
+
+// PDB TI: 0x816f / size: 0x1c (28 bytes) / Retail vtable: 0x00f0663c
 class InstanceDrawable : public cdc::IDrawable {
 public:
-    explicit InstanceDrawable(Instance* instance); // PDB: 0x005c33e0
-    ~InstanceDrawable() override = default;
+    // Retail: 0x005c1470 | PDB: 0x005c33e0
+    explicit InstanceDrawable(BaseInstance* instance);
 
-    void Draw(const cdc::Matrix* viewMatrix, uint32_t flags) override; // PDB: 0x005c3900
-    bool GetBoundingSphere(cdc::Vector3* center, float* radius) const override; // PDB: 0x005c3360
-    bool GetBoundingBox(cdc::Vector3* minOut, cdc::Vector3* maxOut) const override; // PDB: 0x005c36d0
-    uint32_t GetLightMask() const override; // PDB: 0x005c33b0
-    int GetLightingMode() const override;   // PDB: 0x005c33d0
-    void DrawToProjector(void* projector) override;   // PDB: 0x0055d060
-    void DrawWithProjector(void* projector) override; // PDB: 0x0055d060
-    void OnEntityRelease() override;                  // PDB: 0x005c3100
-    void KillSCI();                                   // PDB: 0x005c3160
-    void DrawShadow();                                // PDB: 0x005c3d20
+    // Retail: 0x005c11b0 | PDB: 0x005c3680
+    ~InstanceDrawable() override;
+
+    // Retail: 0x005c0c20 | PDB: 0x005c3100
+    void OnEntityRelease() override;
+
+    // Retail: 0x005c0c30 | PDB: 0x005c3360
+    bool GetBoundingSphere(cdc::Vector* center, float* radius) const override;
+
+    // Retail: 0x005c1200 | PDB: 0x005c36d0
+    bool GetBoundingBox(cdc::Vector* minOut, cdc::Vector* maxOut) const override;
+
+    // Retail: 0x005c1860 | PDB: 0x005c33d0
+    uint32_t GetLightingMode() const override;
+
+    // Retail: 0x005c0c80 | PDB: 0x005c33b0
+    uint32_t GetLightMask() const override;
+
+    // Retail: 0x005c14c0 | PDB: 0x005c3900
+    void Draw(const cdc::Matrix& mat, bool flag) override;
+
+    // Retail: 0x005c1700 | PDB: 0x005c3d20
+    void DrawShadow(const cdc::Matrix& mat, const cdc::ISceneLight& light, bool b1, bool b2) override;
+
+    // Retail: 0x004693a0 | PDB: 0x0055d060
+    void DrawToProjector(const cdc::Matrix& mat, bool flag) override;
+
+    // Retail: 0x004693a0 | PDB: 0x0055d060
+    void DrawWithProjector(const cdc::Matrix& mat, bool flag) override;
+
+    // Retail: 0x005c0c00 | PDB: 0x005c3160
+    void KillSCI();
 
 private:
-    Instance* m_instance;  // 0x04
-    void* m_sceneEntity;   // 0x08
-    uint32_t m_flags;      // 0x0c
+    void ResizeSkeletonMatrices(uint32_t newCount, const cdc::Matrix& fillValue);
+
+    /* 0x04 */ BaseInstance* m_instance;
+    /* 0x08 */ void* m_modelInstance;       // cdc::RenderModelInstance*
+    /* 0x0c */ void* m_sci;                 // cdc::ShadowCasterInstance*
+    /* 0x10 */ uint32_t m_skeletonCount;    // cdc::Vector<cdc::Matrix>::m_size
+    /* 0x14 */ uint32_t m_skeletonCapacity; // cdc::Vector<cdc::Matrix>::m_capacity
+    /* 0x18 */ cdc::Matrix* m_skeletonData; // cdc::Vector<cdc::Matrix>::m_data
 };
-static_assert(sizeof(InstanceDrawable) == 0x10, "InstanceDrawable size mismatch");
+static_assert(sizeof(InstanceDrawable) == 0x1c, "InstanceDrawable size mismatch");
 
 #endif // GAME_INSTANCEDRAWABLE_H

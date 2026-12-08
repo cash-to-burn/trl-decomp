@@ -27,9 +27,11 @@ void GameScene_Update(GameTracker* gameTracker)
 void GameScene_Draw(GameTracker* gameTracker)
 {
     (void)gameTracker;
+    cdc::Matrix identity;
+    identity.Identity();
     for (int i = 0; i < s_sceneDrawableCount; ++i) {
         if (s_sceneDrawables[i]) {
-            s_sceneDrawables[i]->Draw(nullptr, 0);
+            s_sceneDrawables[i]->Draw(identity, false);
         }
     }
 }
