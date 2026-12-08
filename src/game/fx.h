@@ -11,11 +11,33 @@ struct BaseInstance;
 struct Instance;
 struct Object;
 struct Model;
-struct ObjectEffectData;
 struct AnimFxHeader;
 struct IndexedFace;
-struct _FX_PRIM_MIDVALUES;
+struct Level;
+struct Signal;
+struct _FX_PRIM;
+struct _FX_MATRIX;
+struct _FXTracker;
+struct _FXGeneralEffect;
+struct _FXRibbon;
+struct FXMiniParticle;
+struct FXMiniParticleSystem;
 struct FXMiniSystem;
+struct _FXLightning;
+struct FXParticleGen;
+struct _FXBlastringEffect;
+struct _FXCutplane;
+struct _FXBurn;
+struct _FXFlash;
+struct _FXFlashLight;
+struct FXGlowEffect;
+struct _GenericFXObject;
+struct _GenericFlashParams;
+struct _GenericGlowParams;
+struct _GenericLightningParams;
+struct _GenericBlastringParams;
+struct _GenericRibbonParams;
+struct _GenericFadeParams;
 
 struct FXVector3f {
     float x;
@@ -23,25 +45,152 @@ struct FXVector3f {
     float z;
 };
 
+struct FXShortVec3 {
+    int16_t x;
+    int16_t y;
+    int16_t z;
+};
+static_assert(sizeof(FXShortVec3) == 0x06, "FXShortVec3 size mismatch");
+
+struct ObjectEffectData;
+
+// PDB TI: 0x6f02 / size: 0x08 (8 bytes)
+struct ObjectEffectData16 {
+    uint16_t effectNumber;         // 0x00
+    uint16_t modifierList[3];      // 0x02
+};
+static_assert(sizeof(ObjectEffectData16) == 0x08, "ObjectEffectData16 size mismatch");
+
+// PDB TI: 0x6d7c / size: 0x20 (32 bytes)
+struct FXStream {
+    char name[32];                 // 0x00
+};
+static_assert(sizeof(FXStream) == 0x20, "FXStream size mismatch");
+
+// PDB TI: 0x6d82 / size: 0x04 (4 bytes header + flexible array)
+struct FXStreamList {
+    int numStreams;                // 0x00
+    FXStream streamNames[1];       // 0x04 (variable length in retail)
+};
+
+// PDB TI: 0x6efb / size: 0x34 (52 bytes)
+struct _GenericFXObject {
+    uint16_t ParticleFXCount;      // 0x00
+    uint16_t ParticleFXOffset;     // 0x02
+    uint16_t RibbonFXCount;        // 0x04
+    uint16_t RibbonFXOffset;       // 0x06
+    uint16_t GlowFXCount;          // 0x08
+    uint16_t GlowFXOffset;         // 0x0a
+    uint16_t LightningFXCount;     // 0x0c
+    uint16_t LightningFXOffset;    // 0x0e
+    uint16_t BlastFXCount;         // 0x10
+    uint16_t BlastFXOffset;        // 0x12
+    uint16_t FlashFXCount;         // 0x14
+    uint16_t FlashFXOffset;        // 0x16
+    uint16_t LightFXCount;         // 0x18
+    uint16_t LightFXOffset;        // 0x1a
+    uint16_t FadeFXCount;          // 0x1c
+    uint16_t FadeFXOffset;         // 0x1e
+    uint16_t CutplaneFXCount;      // 0x20
+    uint16_t CutplaneFXOffset;     // 0x22
+    uint16_t BurnFXCount;          // 0x24
+    uint16_t BurnFXOffset;         // 0x26
+    uint16_t TextureGroupFXCount;  // 0x28
+    uint16_t TextureGroupFXOffset; // 0x2a
+    FXStreamList* streamFXList;    // 0x2c
+    int streamFXCount;             // 0x30
+};
+static_assert(sizeof(_GenericFXObject) == 0x34, "_GenericFXObject size mismatch");
+
+// PDB TI: 0x9c6b / size: 0x18 (24 bytes)
+struct _FX_PRIM_MIDVALUES {
+    uint32_t colorList[2];         // 0x00
+    float scaleSpeedList[2];       // 0x08
+    int16_t colorFadeStepList[2];  // 0x10
+    int8_t transparencyList[2];    // 0x14
+    int8_t pad[2];                 // 0x16
+};
+static_assert(sizeof(_FX_PRIM_MIDVALUES) == 0x18, "_FX_PRIM_MIDVALUES size mismatch");
+
+// PDB TI: 0xbe74 / size: 0x14 (20 bytes)
+struct _WeatherPrim {
+    int16_t x;                     // 0x00
+    int16_t y;                     // 0x02
+    int16_t z;                     // 0x04
+    int16_t lifetime;              // 0x06
+    int16_t xvel;                  // 0x08
+    int16_t yvel;                  // 0x0a
+    int16_t zvel;                  // 0x0c
+    int16_t floorz;                // 0x0e
+    uint8_t xscale;                // 0x10
+    uint8_t yscale;                // 0x11
+    uint8_t configuration;         // 0x12
+    uint8_t pad;                   // 0x13
+};
+static_assert(sizeof(_WeatherPrim) == 0x14, "_WeatherPrim size mismatch");
+
 // PDB TI: 0x9c6d / size: 0xc0 (192 bytes)
 struct _FX_PRIM {
     NodeType node;                 // 0x00
     unsigned int flags;            // 0x08
-    uint16_t tpageid;              // 0x0c
-    uint16_t tpageid_next;         // 0x0e
+    int16_t tpageid;               // 0x0c
+    int16_t tpageid_next;          // 0x0e
     cdc::Vector3 position;         // 0x10
     FXVector3f v0;                 // 0x20
-    uint16_t timeToLive;           // 0x2c
-    unsigned short flags2;         // 0x2e
+    int16_t timeToLive;            // 0x2c
+    uint16_t flags2;               // 0x2e
     FXVector3f v1;                 // 0x30
     unsigned int color;            // 0x3c
     uint8_t subEmitterAnim;        // 0x40
     uint8_t subEmitterAnim2;       // 0x41
     uint16_t subEmitterBits;       // 0x42
-    signed char aniTextureTimerCurrent; // 0x44
-    uint8_t rest[0x7b];            // 0x45..0xbf
+    int8_t aniTextureTimerCurrent; // 0x44
+    int8_t segment;                // 0x45
+    uint8_t spatter_size;          // 0x46
+    uint8_t spatter_lifetime;      // 0x47
+    BaseInstance* attach_fxInstance; // 0x48
+    unsigned int startColor;       // 0x4c
+    FXVector3f v2;                 // 0x50
+    unsigned int endColor;         // 0x5c
+    FXVector3f Vel;                // 0x60
+    float scale_speed;             // 0x6c
+    FXVector3f Accl;               // 0x70
+    int16_t colorFadeValue;        // 0x7c
+    int16_t colorFadeStep;         // 0x7e
+    FXVector3f v3;                 // 0x80
+    union {
+        _FX_MATRIX* matrix;
+        void* raw;
+        Model* model;
+    } ptrs;                        // 0x8c
+    int16_t fadeValue[2];          // 0x90
+    int16_t secondColorFadeValue;  // 0x94
+    int8_t primGroupID;            // 0x96
+    int8_t drawgroup;              // 0x97
+    int16_t fadeStep;              // 0x98
+    int16_t bone_pos;              // 0x9a
+    int16_t spatter_tpageid;       // 0x9c
+    int16_t subEmitterStreamUnitID;// 0x9e
+    Object* subEmitterObject;      // 0xa0
+    union {
+        void* spline;
+        uint32_t raw[2];
+    } splyn;                       // 0xa4
+    BaseInstance* subEmitterLinkedInstance; // 0xac
+    int* aniTpageid;               // 0xb0
+    int8_t aniTextureCurrent;      // 0xb4
+    int8_t aniTextureCount;        // 0xb5
+    int8_t aniTextureRate;         // 0xb6
+    int8_t predator_offset;        // 0xb7
+    int16_t work0;                 // 0xb8
+    int16_t slavePrimNumber;       // 0xba
+    int16_t quad_sortpush;         // 0xbc
+    int16_t primNumber;            // 0xbe
 };
 static_assert(sizeof(_FX_PRIM) == 0xc0, "_FX_PRIM size mismatch");
+static_assert(offsetof(_FX_PRIM, attach_fxInstance) == 0x48, "_FX_PRIM::attach_fxInstance offset mismatch");
+static_assert(offsetof(_FX_PRIM, ptrs) == 0x8c, "_FX_PRIM::ptrs offset mismatch");
+static_assert(offsetof(_FX_PRIM, primNumber) == 0xbe, "_FX_PRIM::primNumber offset mismatch");
 
 // PDB TI: 0x9c71 / size: 0x50 (80 bytes)
 struct _FX_MATRIX {
@@ -76,31 +225,41 @@ struct _FXGeneralEffect {
     BaseInstance* fxInstance;      // 0x08
     uint8_t effectType;            // 0x0c
     uint8_t type;                  // 0x0d
-    uint16_t lifeTime;             // 0x0e
-    unsigned short group_id;       // 0x10
-    unsigned short pad_gen;        // 0x12
+    int16_t lifeTime;              // 0x0e
+    uint16_t group_id;             // 0x10
+    uint16_t diffTime;             // 0x12 (pad_gen / diffTime)
 };
 static_assert(sizeof(_FXGeneralEffect) == 0x14, "_FXGeneralEffect size mismatch");
 
 // PDB TI: 0xbed6 / size: 0x44 (68 bytes)
 struct _FXRibbon {
-    _FXGeneralEffect header;       // 0x00 (note: pad_gen reused as diffTime)
-    uint16_t numberVerts;          // 0x14
-    uint16_t endIndex;             // 0x16
+    _FXGeneralEffect header;       // 0x00
+    int16_t numberVerts;           // 0x14
+    int16_t endIndex;              // 0x16
     cdc::Vector3* vertexPool;      // 0x18
-    signed char startSegment;      // 0x1c
-    signed char endSegment;        // 0x1d
-    signed char pad;               // 0x1e
-    signed char transparencyType;  // 0x1f
+    int8_t startSegment;           // 0x1c
+    int8_t endSegment;             // 0x1d
+    int8_t pad;                    // 0x1e
+    int8_t transparencyType;       // 0x1f
     unsigned int startColor;       // 0x20
     unsigned int endColor;         // 0x24
-    uint16_t colorStepValue;       // 0x28
-    uint16_t faceLifeTime;         // 0x2a
-    uint16_t startFadeValue;       // 0x2c
-    uint16_t fadeStep;             // 0x2e
-    uint8_t rest[0x14];            // 0x30..0x43
+    int16_t colorStepValue;        // 0x28
+    int16_t faceLifeTime;          // 0x2a
+    int16_t startFadeValue;        // 0x2c
+    int16_t fadeStep;              // 0x2e
+    unsigned int tpageid;          // 0x30
+    _FX_PRIM* last_prim;           // 0x34
+    int16_t maxSteps;              // 0x38
+    int16_t count;                 // 0x3a
+    int16_t predator_offset;       // 0x3c
+    uint8_t fadein_time;           // 0x3e
+    uint8_t fadeout_time;          // 0x3f
+    int16_t lastStartFadeValue;    // 0x40
+    int16_t pad2;                  // 0x42
 };
 static_assert(sizeof(_FXRibbon) == 0x44, "_FXRibbon size mismatch");
+static_assert(offsetof(_FXRibbon, tpageid) == 0x30, "_FXRibbon::tpageid offset mismatch");
+static_assert(offsetof(_FXRibbon, lastStartFadeValue) == 0x40, "_FXRibbon::lastStartFadeValue offset mismatch");
 
 // PDB TI: 0x9c3e / size: 0x08 (8 bytes)
 struct FXMiniParticle {
@@ -131,16 +290,135 @@ struct FXMiniParticleSystem {
 static_assert(sizeof(FXMiniParticleSystem) == 0x30, "FXMiniParticleSystem size mismatch");
 static_assert(offsetof(FXMiniParticleSystem, particles) == 0x28, "FXMiniParticleSystem::particles offset mismatch");
 
+// PDB TI: 0x9c74 / size: 0x24 (36 bytes)
+struct FXMiniSystem {
+    _FXGeneralEffect header;       // 0x00
+    FXMiniParticleSystem* particleSystem1; // 0x14
+    int16_t unitID;                // 0x18
+    int16_t numEmitters;           // 0x1a
+    int16_t particle_limit;        // 0x1c
+    int16_t pad;                   // 0x1e
+    FXShortVec3* emitterList;      // 0x20
+};
+static_assert(sizeof(FXMiniSystem) == 0x24, "FXMiniSystem size mismatch");
+static_assert(offsetof(FXMiniSystem, emitterList) == 0x20, "FXMiniSystem::emitterList offset mismatch");
+
+// PDB TI: 0xbedb / size: 0x80 (128 bytes)
+struct FXGlowEffect {
+    _FXGeneralEffect header;       // 0x00
+    int diffTime;                  // 0x14
+    int current_angle;             // 0x18
+    int angle_inc;                 // 0x1c
+    cdc::Vector3 stay_in_place_position; // 0x20
+    cdc::Vector3 offset;           // 0x30
+    int current_width_scale;       // 0x40
+    int width_scale_inc;           // 0x44
+    int current_height_scale;      // 0x48
+    int height_scale_inc;          // 0x4c
+    unsigned int* colorArray;      // 0x50
+    unsigned int currentColor;     // 0x54
+    int16_t numColors;             // 0x58
+    int16_t colorBlendCycle;       // 0x5a
+    int16_t width;                 // 0x5c
+    int16_t height;                // 0x5e
+    int8_t numSegments;            // 0x60
+    int8_t SegmentInc;             // 0x61
+    int16_t segment;               // 0x62
+    int16_t fadein_time;           // 0x64
+    int16_t fadeout_time;          // 0x66
+    int tpageid;                   // 0x68
+    int16_t sortpush;              // 0x6c
+    uint8_t bright_water_bits;     // 0x6e (bit0: bright_when_facing, bits1..2: water_drawtype)
+    uint8_t flags;                 // 0x6f
+    float brightWhenFacingAngle;   // 0x70
+    int8_t facing_seg0;            // 0x74
+    int8_t facing_seg1;            // 0x75
+    int16_t startAngle;            // 0x76
+    int* aniTpageid;               // 0x78
+    int8_t aniTextureCurrent;      // 0x7c
+    int8_t aniTextureCount;        // 0x7d
+    uint8_t aniTextureRate;        // 0x7e
+    int8_t aniTextureTimerCurrent; // 0x7f
+};
+static_assert(sizeof(FXGlowEffect) == 0x80, "FXGlowEffect size mismatch");
+static_assert(offsetof(FXGlowEffect, colorArray) == 0x50, "FXGlowEffect::colorArray offset mismatch");
+static_assert(offsetof(FXGlowEffect, aniTpageid) == 0x78, "FXGlowEffect::aniTpageid offset mismatch");
+
+// PDB TI: 0xbed0 / size: 0x34 (52 bytes)
+struct _FXBurn {
+    _FXGeneralEffect header;       // 0x00
+    FXMiniParticleSystem* particleSystem1; // 0x14
+    FXMiniParticleSystem* particleSystem2; // 0x18
+    int16_t burn_speed;            // 0x1c
+    int16_t burn_threshold;        // 0x1e
+    int16_t particle_limit;        // 0x20
+    int8_t slowParticleGenFlag;    // 0x22
+    uint8_t toggle;                // 0x23
+    int16_t size1;                 // 0x24
+    int16_t size2;                 // 0x26
+    int16_t currentFace;           // 0x28
+    int16_t facesPerFrame;         // 0x2a
+    int16_t particleEmitPoint;     // 0x2c
+    int16_t updated;               // 0x2e
+    uint8_t drawgroup1;            // 0x30
+    uint8_t drawgroup2;            // 0x31
+    uint8_t drawgroup3;            // 0x32
+    uint8_t drawgroup4;            // 0x33
+};
+static_assert(sizeof(_FXBurn) == 0x34, "_FXBurn size mismatch");
+static_assert(offsetof(_FXBurn, currentFace) == 0x28, "_FXBurn::currentFace offset mismatch");
+
+// PDB TI: 0xbeca / size: 0x38 (56 bytes)
+struct _FXFlash {
+    _FXGeneralEffect header;       // 0x00
+    int timeToColor;               // 0x14
+    int timeAtColor;               // 0x18
+    int timeFromColor;             // 0x1c
+    int currentTime;               // 0x20
+    unsigned int color;            // 0x24
+    int fullscreenFXID;            // 0x28
+    int maxFullscreenAlpha;        // 0x2c
+    float falloffRadius;           // 0x30
+    float falloffT;                // 0x34
+};
+static_assert(sizeof(_FXFlash) == 0x38, "_FXFlash size mismatch");
+static_assert(offsetof(_FXFlash, fullscreenFXID) == 0x28, "_FXFlash::fullscreenFXID offset mismatch");
+
+// PDB TI: 0xbee4 / size: 0xb0 (176 bytes)
+struct _FXFlashLight {
+    _FXGeneralEffect header;       // 0x00
+    float length;                  // 0x14
+    int16_t startSegment;          // 0x18
+    int16_t endSegment;            // 0x1a
+    uint8_t rMin;                  // 0x1c
+    uint8_t gMin;                  // 0x1d
+    uint8_t bMin;                  // 0x1e
+    uint8_t pad1;                  // 0x1f
+    uint8_t rMax;                  // 0x20
+    uint8_t gMax;                  // 0x21
+    uint8_t bMax;                  // 0x22
+    uint8_t pad2;                  // 0x23
+    float minRadius;               // 0x24
+    float maxRadius;               // 0x28
+    int16_t terrainOnlyFlag;       // 0x2c
+    int16_t Priority;              // 0x2e
+    cdc::Vector3 v1;               // 0x30
+    uint8_t CInfo[0x60];           // 0x40
+    int lightID;                   // 0xa0
+    uint32_t padA4[3];             // 0xa4..0xaf
+};
+static_assert(sizeof(_FXFlashLight) == 0xb0, "_FXFlashLight size mismatch");
+
 // PDB TI: 0xbe65 / size: 0xc0 (192 bytes)
 struct _FXLightning {
     _FXGeneralEffect header;       // 0x00
     int diffTime;                  // 0x14
     uint16_t deg;                  // 0x18
     uint16_t deg_inc;              // 0x1a
-    signed char has_start_offset;  // 0x1c
-    signed char startSeg;          // 0x1d
-    signed char has_end_offset;    // 0x1e
-    signed char endSeg;            // 0x1f
+    int8_t has_start_offset;       // 0x1c
+    int8_t startSeg;               // 0x1d
+    int8_t has_end_offset;         // 0x1e
+    int8_t endSeg;                 // 0x1f
     cdc::Vector3 start_offset;     // 0x20
     cdc::Vector3 end_offset;       // 0x30
     cdc::Vector3 start_save;       // 0x40
@@ -190,7 +468,7 @@ static_assert(offsetof(_FXLightning, main_glow_texturelist) == 0xb8, "_FXLightni
 
 // PDB TI: 0xbe72 / size: 0x130 (304 bytes)
 struct FXParticleGen {
-    _FXGeneralEffect header;       // 0x00 (note: pad_gen is diffTime)
+    _FXGeneralEffect header;       // 0x00
     FXParticleGen* slave;          // 0x14
     BaseInstance* generate_fxInstance; // 0x18
     int tpageid;                   // 0x1c
@@ -253,7 +531,7 @@ struct FXParticleGen {
     uint8_t numColors;             // 0xe7
     BaseInstance* suck_fxInstance; // 0xe8
     void* subEmitData;             // 0xec
-    uint8_t rotationData[8];       // 0xf0 (spriteRotation / threeDRotation)
+    uint8_t rotationData[8];       // 0xf0
     float rotationAcc;             // 0xf8
     float rotationOffset;          // 0xfc
     uint8_t colorSizeList[0x30];   // 0x100..0x12f
@@ -278,8 +556,8 @@ struct _FXBlastringEffect {
     int size2;                     // 0xbc
     uint16_t size1_speed;          // 0xc0
     uint16_t size2_speed;          // 0xc2
-    signed char pos_segment;       // 0xc4
-    signed char matrix_segment;    // 0xc5
+    int8_t pos_segment;            // 0xc4
+    int8_t matrix_segment;         // 0xc5
     int8_t flags;                  // 0xc6
     int8_t transparencyType;       // 0xc7
     int8_t predator_direction;     // 0xc8
@@ -340,6 +618,200 @@ static_assert(sizeof(_FXCutplane) == 0x48, "_FXCutplane size mismatch");
 static_assert(offsetof(_FXCutplane, ringPlane) == 0x18, "_FXCutplane::ringPlane offset mismatch");
 static_assert(offsetof(_FXCutplane, currentColor) == 0x24, "_FXCutplane::currentColor offset mismatch");
 
+// PDB TI: 0xbece / size: 0x18 (24 bytes)
+struct _GenericFlashParams {
+    int8_t type;                   // 0x00
+    int8_t StartOnInit;            // 0x01
+    int16_t timeToColor;           // 0x02
+    unsigned int color;            // 0x04
+    uint8_t pad;                   // 0x08
+    uint8_t group_id;              // 0x09
+    int16_t timeFromColor;         // 0x0a
+    int16_t timeAtColor;           // 0x0c
+    int16_t maxFullscreenAlpha;    // 0x0e
+    int16_t falloffRadius;         // 0x10
+    int16_t falloffT;              // 0x12
+    int fullscreenFXID;            // 0x14
+};
+static_assert(sizeof(_GenericFlashParams) == 0x18, "_GenericFlashParams size mismatch");
+
+// PDB TI: 0xbedd / size: 0x0c (12 bytes)
+struct _GenericFadeParams {
+    int16_t startFade;             // 0x00
+    int16_t endFade;               // 0x02
+    int16_t time;                  // 0x04
+    int16_t drawgroup;             // 0x06
+    int8_t r;                      // 0x08
+    int8_t g;                      // 0x09
+    int8_t b;                      // 0x0a
+    uint8_t type;                  // 0x0b
+};
+static_assert(sizeof(_GenericFadeParams) == 0x0c, "_GenericFadeParams size mismatch");
+
+// PDB TI: 0xbecc / size: 0x20 (32 bytes)
+struct _GenericRibbonParams {
+    uint8_t group_id;              // 0x00
+    uint8_t OTPFlags;              // 0x01
+    int8_t startSegment;           // 0x02
+    int8_t endSegment;             // 0x03
+    int8_t type;                   // 0x04
+    int8_t use_child;              // 0x05
+    int16_t ribbonLifeTime;        // 0x06
+    int16_t faceLifeTime;          // 0x08
+    int16_t startFadeValue;        // 0x0a
+    unsigned int startColor;       // 0x0c
+    unsigned int endColor;         // 0x10
+    int8_t texture;                // 0x14
+    int8_t model;                  // 0x15
+    int8_t useInstanceModel;       // 0x16
+    int8_t maxSteps;               // 0x17
+    int tpageid;                   // 0x18
+    int8_t predator_offset;        // 0x1c
+    uint8_t fadein_time;           // 0x1d
+    uint8_t fadeout_time;          // 0x1e
+    int8_t pad;                    // 0x1f
+};
+static_assert(sizeof(_GenericRibbonParams) == 0x20, "_GenericRibbonParams size mismatch");
+
+// PDB TI: 0xbee6 / size: 0x3c (60 bytes)
+struct _GenericGlowParams {
+    uint8_t OTPFlags;              // 0x00
+    int8_t segment;                // 0x01
+    int8_t segmentEnd;             // 0x02
+    int8_t numSegments;            // 0x03
+    unsigned int* color_ptr;       // 0x04
+    uint8_t group_id;              // 0x08
+    int8_t use_child;              // 0x09
+    int8_t textureRand;            // 0x0a
+    uint8_t ColorCycleRateRand;    // 0x0b
+    int16_t ColorCycleRate;        // 0x0c
+    int16_t BrightWhenFacingMaxAngle; // 0x0e
+    int16_t width;                 // 0x10
+    int16_t height;                // 0x12
+    int16_t endwidth;              // 0x14
+    int16_t endheight;             // 0x16
+    int lifetime;                  // 0x18
+    int16_t fadein_time;           // 0x1c
+    int16_t fadeout_time;          // 0x1e
+    int16_t sortpush;              // 0x20
+    int8_t bright_when_facing;     // 0x22
+    int8_t facing_seg0;            // 0x23
+    int8_t facing_seg1;            // 0x24
+    int8_t texture;                // 0x25
+    int8_t model;                  // 0x26
+    int8_t useInstanceModel;       // 0x27
+    int16_t rotation_speed;        // 0x28
+    int8_t aniTextureRate;         // 0x2a
+    uint8_t water_drawtype_bits;   // 0x2b
+    int tpageid;                   // 0x2c
+    int* tpageid_list;             // 0x30
+    FXShortVec3 offset;            // 0x34
+    uint16_t pad3;                 // 0x3a
+};
+static_assert(sizeof(_GenericGlowParams) == 0x3c, "_GenericGlowParams size mismatch");
+
+// PDB TI: 0xbec8 / size: 0x70 (112 bytes)
+struct _GenericLightningParams {
+    int8_t type;                   // 0x00
+    int8_t use_child;              // 0x01
+    int16_t lifeTime;              // 0x02
+    int16_t deg;                   // 0x04
+    int16_t deg_inc;               // 0x06
+    FXShortVec3 start_offset;      // 0x08
+    int8_t startSeg;               // 0x0e
+    int8_t endSeg;                 // 0x0f
+    FXShortVec3 end_offset;        // 0x10
+    int8_t matrixSeg;              // 0x16
+    uint8_t segs;                  // 0x17
+    int16_t width;                 // 0x18
+    int16_t small_width;           // 0x1a
+    int16_t sine_size;             // 0x1c
+    int16_t variation;             // 0x1e
+    unsigned int color;            // 0x20
+    unsigned int endcolor;         // 0x24
+    unsigned int glow_color;       // 0x28
+    unsigned int glow_endcolor;    // 0x2c
+    uint8_t OTPFlags;              // 0x30
+    int8_t model;                  // 0x31
+    int8_t texture;                // 0x32
+    int8_t glow_texture;           // 0x33
+    int8_t useInstanceModel;       // 0x34
+    uint8_t group_id;              // 0x35
+    int8_t matrixEndSeg;           // 0x36
+    int8_t textureTile;            // 0x37
+    int16_t end_width;             // 0x38
+    int16_t end_small_width;       // 0x3a
+    int16_t fadein_time;           // 0x3c
+    int16_t fadeout_time;          // 0x3e
+    int16_t end_InstanceID;        // 0x40
+    int8_t end_inst_override;      // 0x42
+    int8_t predator_offset;        // 0x43
+    int16_t sortpush;              // 0x44
+    int8_t fade_edges;             // 0x46
+    uint8_t water_drawtype_bits;   // 0x47
+    int tpageid;                   // 0x48
+    int glow_tpageid;              // 0x4c
+    int16_t start_radius;          // 0x50
+    int16_t end_radius;            // 0x52
+    int* begin_core_texturelist;   // 0x54
+    int* end_core_texturelist;     // 0x58
+    int* main_core_texturelist;    // 0x5c
+    int* begin_glow_texturelist;   // 0x60
+    int* end_glow_texturelist;     // 0x64
+    int* main_glow_texturelist;    // 0x68
+    int16_t tracer_length;         // 0x6c
+    int16_t tracer_speed;          // 0x6e
+};
+static_assert(sizeof(_GenericLightningParams) == 0x70, "_GenericLightningParams size mismatch");
+
+// PDB TI: 0xbeec / size: 0x60 (96 bytes)
+struct _GenericBlastringParams {
+    int8_t type;                   // 0x00
+    int8_t use_child;              // 0x01
+    int16_t lifeTime;              // 0x02
+    FXShortVec3 offset;            // 0x04
+    int8_t matrixSeg;              // 0x0a
+    int8_t useInstanceModel;       // 0x0b
+    int8_t segment;                // 0x0c
+    int8_t sortInWorld;            // 0x0d
+    int16_t radius;                // 0x0e
+    int16_t size1;                 // 0x10
+    int16_t size2;                 // 0x12
+    int16_t endRadius;             // 0x14
+    int16_t colorchange_radius;    // 0x16
+    int16_t midcolorchange_radius; // 0x18
+    int8_t transparencyType;       // 0x1a
+    uint8_t water_drawtype_bits;   // 0x1b
+    int16_t vel;                   // 0x1c
+    int8_t model;                  // 0x1e
+    int8_t texture;                // 0x1f
+    int accl;                      // 0x20
+    int16_t height1;               // 0x24
+    int16_t height2;               // 0x26
+    int16_t height3;               // 0x28
+    int8_t predator_offset;        // 0x2a
+    int8_t stay_in_place;          // 0x2b
+    unsigned int startColor;       // 0x2c
+    unsigned int midColor;         // 0x30
+    unsigned int endColor;         // 0x34
+    int8_t StartOnInit;            // 0x38
+    int8_t dfacade_flag;           // 0x39
+    uint8_t group_id;              // 0x3a
+    int8_t predator_direction;     // 0x3b
+    float uvScale;                 // 0x3c
+    float xScale;                  // 0x40
+    float yScale;                  // 0x44
+    int tpageid;                   // 0x48
+    FXShortVec3 offset_speed;      // 0x4c
+    int16_t size1_speed;           // 0x52
+    FXShortVec3 rotation_speed;    // 0x54
+    int16_t size2_speed;           // 0x5a
+    uint16_t deactivate_range;     // 0x5c
+    uint16_t pad2;                 // 0x5e
+};
+static_assert(sizeof(_GenericBlastringParams) == 0x60, "_GenericBlastringParams size mismatch");
+
+// Globals
 extern int FX_Frames;
 extern int FX_GeneralEffectsToDelete;
 extern int16_t FX_Sun_Angle;
@@ -353,36 +825,140 @@ extern int16_t FX_Sun_Rotation;
 extern _FXTracker* gFXT;
 extern _FXGeneralEffect* FX_GeneralEffectTracker;
 
-void FX_Init(_FXTracker* fxTracker);
-void FX_Process(_FXTracker* fxTracker);
-void FX_Relocate(const cdc::Vector3& offset);
-_FX_PRIM* FX_GetPrim(_FXTracker* fxTracker);
+// Core FX Tracker & Pool Management (Part 1)
+void FX_ClearWeatherPrims();                                              // PDB: 0x00436b50
+void FX_Init(_FXTracker* fxTracker);                                      // PDB: 0x00436bd0
+void FX_DeInit(_FXTracker* fxTracker);                                    // PDB: 0x00439f00
+_WeatherPrim* FX_GetWeatherPrim();                                        // PDB: 0x00436da0
+void FX_ReleaseSlavePrims(_FX_PRIM* fxPrim, _FXTracker* fxTracker);       // PDB: 0x00436e40
+void FX_Launch_SubEmitter(_FX_PRIM* fxPrim, int subIndex);                // PDB: 0x00436ea0
+void FX_Die(_FX_PRIM* fxPrim, _FXTracker* fxTracker);                     // PDB: 0x00437040
+void FX_DieProcessSubemitter(_FX_PRIM* fxPrim, _FXTracker* fxTracker);    // PDB: 0x004370a0
+_FX_PRIM* FX_GetPrim(_FXTracker* fxTracker);                              // PDB: 0x00437100
 _FX_MATRIX* FX_GetMatrix(_FXTracker* fxTracker);
 void FX_DeletePrim(_FX_PRIM* prim, _FXTracker* fxTracker);
 void FX_DeleteMatrix(_FX_MATRIX* mat, _FXTracker* fxTracker);
+void FX_CheckDumpedTexturePointers(int* texList);                         // PDB: 0x00437190
+void FX_CheckDumpedModels(Model* model);                                  // PDB: 0x00437280
+void FX_DumpedTpageid(int tpageid);                                       // PDB: 0x00437330
+void FX_CheckDumpedTpageids(Object* object);                              // PDB: 0x004373d0
+void FX_KillAttachedThreeDParticles(BaseInstance* instance);              // PDB: 0x004374e0
+void FX_KillAttachedParticles(BaseInstance* instance);                    // PDB: 0x00437560
+void FX_KillAttachedParticlesInstanceCleanup();                           // PDB: 0x00437680
+void FX_KillCinematicParticles();                                         // PDB: 0x00437850
+void FX_KillParticlesByPrimGroupID(int primGroupID);                      // PDB: 0x00437940
+void FX_KillAllParticles();                                               // PDB: 0x004379d0
+void FX_DrawWeather();                                                    // PDB: 0x00437ac0
+void FX_DrawModelParticleList();                                          // PDB: 0x00437af0
+void FX_Sprite_Insert(NodeType* list, _FX_PRIM* fxPrim);                  // PDB: 0x00437b10
+int* FX_GetAnimatedTexturePtr(Object* object, int model, int texture);    // PDB: 0x00437b40
+int FX_GetAnimatedTextureID(Object* object, int model, int texture);      // PDB: 0x00437bc0
+void FX_SLERP2(cdc::Vector3* v0, cdc::Vector3* v1, cdc::Vector3* out, float t); // PDB: 0x00437d20
+_FX_PRIM* FX_MakeRibbonPrim(_FXRibbon* ribbon, _FXTracker* fxTracker,
+                            cdc::Vector3* p0, cdc::Vector3* p1,
+                            cdc::Vector3* p2, cdc::Vector3* p3);          // PDB: 0x00437e90
+void FX_SwitchToNextMidValue(_FX_PRIM* fxPrim, _FXTracker* fxTracker, int nextIdx); // PDB: 0x004380a0
+void FX_UpdateWind();                                                     // PDB: 0x004382f0
+void FX_ContinueWeatherLightning(_FXGeneralEffect* fx, _FXTracker* fxTracker); // PDB: 0x00438450
+void FX_RainPrimProcess(_WeatherPrim* prim);                              // PDB: 0x00438580
+void FX_CreateSoundStream(FXStreamList* list, int minTime, int randTime); // PDB: 0x00438690
+void FX_PlaySoundStream(int soundID);                                     // PDB: 0x00438720
+void FX_ContinueRandomSoundstreams();                                     // PDB: 0x00438730
+void FX_StartRandomSoundstreams(FXStreamList* list, int minTime, int randTime); // PDB: 0x00438890
+void FX_SetPrimSpatter(_FX_PRIM* prim, int flags);                        // PDB: 0x00438940
+void FX_GetCameraPointingMatrix(cdc::Matrix* outMat, const cdc::Vector3* pos); // PDB: 0x00438ac0
+void FX_InsertGeneralEffect(_FXGeneralEffect* effect);                    // PDB: 0x00438b80
+void FX_ReleaseParticleRibbonPrims(FXParticleGen* gen);                   // PDB: 0x00438bd0
+void FX_DeleteGeneralEffect(_FXGeneralEffect* effect);                    // PDB: 0x00438c60
+void FX_ReallyDeleteGeneralEffect(_FXGeneralEffect* effect);              // PDB: 0x00438cc0
+void FX_GarbageCollect();                                                 // PDB: 0x00438e40
+void FX_ContinueFlash(_FXGeneralEffect* fx, _FXTracker* fxTracker);       // PDB: 0x00438e70
+void FX_InitGFXO(_GenericFXObject* gfxo, Object* object);                 // PDB: 0x004390f0
+_FXFlash* FX_StartGenericFlash(BaseInstance* instance, Object* object,
+                               int effectIndex, int groupOverride);       // PDB: 0x004391b0
+void FX_Start_Snow(int rate);                                             // PDB: 0x004392d0
+void FX_Start_Rain(int rate);                                             // PDB: 0x00439360
+void FX_Start_Wind(int rate);                                             // PDB: 0x004393f0
+void FX_ConvertObjectEffectData16ToObjectEffectData(const ObjectEffectData16* src,
+                                                    ObjectEffectData* dst);// PDB: 0x00439480
+void FX_EndFXInstanceEffectsInstanceCleanup();                            // PDB: 0x00439500
+void FX_EndFXInstanceEffects(BaseInstance* instance, int waitFrames);     // PDB: 0x00439570
+void FX_EndFXInstanceEffectsGracefully(BaseInstance* instance, int groupId); // PDB: 0x00439630
+void FX_StopAllGlowEffects(BaseInstance* instance, int fadeOutTime, int groupId); // PDB: 0x00439790
+void FX_MotionBlur(int enable);                                           // PDB: 0x00439810
+void FX_FootprintRecharge();                                              // PDB: 0x00439830
+void FX_InstanceFade(BaseInstance* instance, int startFade, int endFade, int time); // PDB: 0x00439890
+void FX_AdvancedInstanceFade(BaseInstance* instance, _GenericFadeParams* params);   // PDB: 0x00439950
+BaseInstance* FX_SpawnInstance(BaseInstance* parent, Object* object, int animIdx, int segment); // PDB: 0x00439ae0
+FXMiniParticleSystem* FX_AllocateMiniParticleSystem(int numParticles, int tpageid,
+                                                    int8_t transType, unsigned int color); // PDB: 0x00439b80
+void FX_InsertMiniParticle(FXMiniParticleSystem* sys, FXShortVec3* pos, int size); // PDB: 0x00439c30
+void FX_UnBurn(BaseInstance* instance);                                   // PDB: 0x00439c90
+void FX_TranslateObjectTPageIDs(Object* object);                          // PDB: 0x00439d70
+void FX_UpdatePos(BaseInstance* instance, int segment, const cdc::Vector3* offset, cdc::Vector3* outPos); // PDB: 0x00439f70
+void FX_SnowPrimProcess(_WeatherPrim* prim);                              // PDB: 0x0043a610
+void FX_ContinueSnow(int rate);                                           // PDB: 0x0043a940
+void FX_EndMonsterFlame(Instance* instance);                              // PDB: 0x0043b240
+void FX_EndWaterCurrent(Instance* instance);                              // PDB: 0x0043b260
+void FX_Pick_Polypoint(BaseInstance* instance, Object* object, cdc::Vector3* outPos,
+                       cdc::Vector3* outNorm, float minScale, float maxScale,
+                       int flags, int modelIdx);                          // PDB: 0x0043b280
+void FX_DecrementParticleGen(FXParticleGen* gen);                         // PDB: 0x0043b800
+void FX_ContinueLightning(_FXGeneralEffect* fx, _FXTracker* fxTracker);   // PDB: 0x0043b860
+FXGlowEffect* FX_DoFXInstanceOneSegmentGlow(BaseInstance* instance, int segment,
+                                            int width, int height,
+                                            unsigned int* colorArray, int numColors,
+                                            int colorBlendCycle, int tpageid,
+                                            int lifetime, int sortpush);  // PDB: 0x0043b990
+FXGlowEffect* FX_DoFXInstanceTwoSegmentGlow(BaseInstance* instance, int seg0, int seg1,
+                                            int width, int height,
+                                            unsigned int* colorArray, int numColors,
+                                            int colorBlendCycle, int tpageid,
+                                            int lifetime, int sortpush);  // PDB: 0x0043bae0
+FXGlowEffect* FX_DoFXInstanceManySegmentGlow(BaseInstance* instance, int seg0, int seg1,
+                                             int numSegs, int width, int height,
+                                             unsigned int* colorArray, int numColors,
+                                             int colorBlendCycle, int tpageid,
+                                             int lifetime, int sortpush); // PDB: 0x0043bb40
+void FX_ContinueBlastRing(_FXGeneralEffect* fx, _FXTracker* fxTracker);   // PDB: 0x0043bb70
+_FXBlastringEffect* FX_DoBlastRing(BaseInstance* instance, cdc::Vector3* pos,
+                                   cdc::Matrix* mat, int segment, int radius,
+                                   int endRadius, int colorChangeRadius,
+                                   int size1, int size2, int vel, int accl,
+                                   int height1, int height2, int height3,
+                                   unsigned int startColor, unsigned int endColor,
+                                   int predatorOffset, int lifeTime, int sortInWorld); // PDB: 0x0043be60
+FXGlowEffect* FX_StartGenericGlow(BaseInstance* instance, Object* object,
+                                  int effectIndex, int groupOverride);    // PDB: 0x0043c360
+_FXLightning* FX_StartGenericLightning(BaseInstance* instance, Object* object,
+                                       int effectIndex, int groupOverride,
+                                       BaseInstance* endInstanceOverride);// PDB: 0x0043c820
+float FX_Facing(const cdc::Vector3* pos, const cdc::Vector3* dir);        // PDB: 0x0043cf40
+float FX_FacingCam(const cdc::Vector3* pos);                              // PDB: 0x0043d140
+float FX_Facing2(const cdc::Vector3* p0, const cdc::Vector3* p1);         // PDB: 0x0043d230
+int FX_PickBurnStartFromMarker(BaseInstance* instance, const cdc::Vector3* markerPos); // PDB: 0x0043e2d0
+_FXBurn* FX_StartInstanceBurn(BaseInstance* instance, int startVert, int burnSpeed,
+                              int particleLimit, int size1, int size2);   // PDB: 0x0043e490
+void FX_AdditionalBurnStart(BaseInstance* instance, const cdc::Vector3* markerPos); // PDB: 0x0043e850
+void FX_AddToMiniSystem(int sysIndex, int unitID, const cdc::Vector3* pos,
+                        int tpageid, unsigned int color);                 // PDB: 0x0043e950
+_FXRibbon* FX_StartRibbon(BaseInstance* instance, int16_t startSegment, int16_t endSegment,
+                          int16_t numberVerts, int16_t ribbonLifeTime, int16_t faceLifeTime,
+                          int16_t startFadeValue, unsigned int startColor, unsigned int endColor,
+                          int8_t transType, int tpageid, int16_t maxSteps, int16_t predatorOffset,
+                          uint8_t fadeinTime, uint8_t fadeoutTime);       // PDB: 0x0043ebc0
 
-void FX_EndFXInstanceEffects(BaseInstance* instance, int waitFrames);
-void FX_EndFXInstanceEffectsInstanceCleanup();
-void FX_KillAttachedParticles(BaseInstance* instance);
-void FX_KillAttachedParticlesInstanceCleanup();
-void FX_KillCinematicParticles();
+// Part 2 declarations (placeholders in fx.cpp until Part 2)
+void FX_Process(_FXTracker* fxTracker);
+void FX_Relocate(const cdc::Vector3& offset);
 void FX_StartMonsterFlame(Instance* instance, int startSeg, int endSeg, int lifeTime);
-void FX_EndMonsterFlame(Instance* instance);
 void FX_StartWaterCurrent(Instance* instance, const cdc::Vector3& pos, const cdc::Vector3& dir, float strength);
-void FX_EndWaterCurrent(Instance* instance);
 void* FX_StartFXInstanceEffect(BaseInstance* instance, Object* object, ObjectEffectData* effectData, BaseInstance* host, int startFrame, short segment);
 void FX_StartFXInstanceEffect(Instance* instance, AnimFxHeader* header, Model* host, int a, int b, uint8_t c);
 void FX_StartInstanceEffect(Instance* instance, ObjectEffectData* effectData, void* unused, int one);
-void FX_StopAllGlowEffects(BaseInstance* instance, int a, int b);
 void FX_LeaveFootprint(cdc::Vector3* pos, cdc::Vector3* normal, float speedZ, IndexedFace* face, int bone);
 void FX_ProcessMessage(Instance* inst, uint32_t data);
 void FX_Increase_Dirty(int a, int b, int c);
-
-void FX_ClearWeatherPrims();                         // PDB: 0x00436b50
-_FX_PRIM* FX_GetWeatherPrim();                       // PDB: 0x00436da0
-void FX_ContinueWeatherLightning(_FXGeneralEffect* fx, _FXTracker* fxTracker); // PDB: 0x00438450
-void FX_ProcessWeather();                            // PDB: 0x00444b70
-void FX_SetPrimSpatter(_FX_PRIM* prim, int flags);   // PDB: 0x00438940
-void FX_PlaySoundStream(int soundID);                // PDB: 0x00438720
+void FX_ProcessWeather();
 
 #endif // GAME_FX_H
