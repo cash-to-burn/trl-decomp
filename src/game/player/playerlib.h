@@ -9,7 +9,11 @@
 #include <cstddef>
 #include <cstdint>
 
-struct AnimTarget;
+struct AnimBlend;
+struct AnimProcessor;
+struct BaseInstance;
+struct MarkUpInfo;
+struct Model;
 struct Object;
 struct SSenseUnitDataBlock;
 
@@ -133,7 +137,8 @@ struct alignas(16) TranslateAdjustor {
     // 0x005a5210 (PDB: 0x005a7ae0 / ?Set@TranslateAdjustor@@QAEXABVVector3@cdc@@M@Z)
     void Set(const cdc::Vector3& offset, float duration);
 
-    // TODO(playerlib Part 2): Update (PDB: 0x005ac780)
+    // 0x005a9e80 (PDB: 0x005ac780 / ?Update@TranslateAdjustor@@QAEXPAUPlayerData@@PAVVector3@cdc@@@Z)
+    void Update(PlayerData* pd, cdc::Vector3* targetPos);
 };
 static_assert(sizeof(TranslateAdjustor) == 0x30, "TranslateAdjustor size mismatch");
 static_assert(offsetof(TranslateAdjustor, mOffset) == 0x10, "TranslateAdjustor::mOffset offset mismatch");
@@ -143,6 +148,9 @@ static_assert(offsetof(TranslateAdjustor, mApplied) == 0x20, "TranslateAdjustor:
 struct GeneralAlphaTable {
     int32_t size;     // 0x00
     float data[6];    // 0x04
+
+    // 0x005a9f20 (PDB: 0x005ac820 / ?GetValue@GeneralAlphaTable@@QAEMM@Z)
+    float GetValue(float alpha);
 };
 static_assert(sizeof(GeneralAlphaTable) == 0x1c, "GeneralAlphaTable size mismatch");
 
@@ -191,6 +199,56 @@ struct Idle {
     int16_t outfitMask;       // 0x22
 };
 static_assert(sizeof(Idle) == 0x24, "Idle size mismatch");
+
+// PDB TI: 0x87d6 / size: 0x10 (16 bytes)
+struct AnimTarget {
+    virtual ~AnimTarget() = default;
+    virtual void PickSequence(AnimProcessor* proc) = 0;
+
+    uint32_t mSeqPad04;       // 0x04 (vector/list allocator/sentinel)
+    uint32_t mSeqPad08;       // 0x08
+    void** mSequences;        // 0x0c (mSequences.begin() -> AnimSequence*)
+};
+static_assert(sizeof(AnimTarget) == 0x10, "AnimTarget size mismatch");
+
+// PDB TI: 0x897d / size: 0x60 (96 bytes)
+struct alignas(16) PrimAirAttachAnimTarget : public AnimTarget {
+    cdc::Vector3 primNormal;       // 0x10
+    cdc::Vector3 destTNodePos;     // 0x20
+    cdc::Vector3 destTNodeFacing;  // 0x30
+    cdc::Vector3 playerVel;        // 0x40
+    float maxUpwardVel;            // 0x50
+    float maxDownwardVel;          // 0x54
+    float maxSideVel;              // 0x58
+    float zeroVelBlend;            // 0x5c
+
+    // 0x005aca30 (PDB: 0x005af330 / ?PickSequence@PrimAirAttachAnimTarget@@UAEXPAVAnimProcessor@@@Z)
+    void PickSequence(AnimProcessor* proc) override;
+
+    // 0x005aa150 (PDB: 0x005aca50 / ?UpdateUserTransform@PrimAirAttachAnimTarget@@QAEXPAVAnimProcessor@@ABVVector3@cdc@@1@Z)
+    void UpdateUserTransform(AnimProcessor* proc, const cdc::Vector3& targetPos, const cdc::Vector3& targetFacing);
+};
+static_assert(sizeof(PrimAirAttachAnimTarget) == 0x60, "PrimAirAttachAnimTarget size mismatch");
+
+// PDB TI: 0x88ed / size: 0xa0 (160 bytes)
+struct alignas(16) HPoleAirAttachAnimTarget : public AnimTarget {
+    cdc::Vector3 primNormal;       // 0x10
+    cdc::Vector3 destTNodePos;     // 0x20
+    cdc::Vector3 destTNodeFacing;  // 0x30
+    cdc::Vector3 playerVel;        // 0x40
+    float maxUpwardVel;            // 0x50
+    float maxDownwardVel;          // 0x54
+    float maxSideVel;              // 0x58
+    float zeroVelBlend;            // 0x5c
+    cdc::Matrix hPoleMat;          // 0x60
+
+    // 0x005acbd0 (PDB: 0x005af4d0 / ?PickSequence@HPoleAirAttachAnimTarget@@UAEXPAVAnimProcessor@@@Z)
+    void PickSequence(AnimProcessor* proc) override;
+
+    // 0x005aa150 (PDB: 0x005aca50 / ?UpdateUserTransform@HPoleAirAttachAnimTarget@@QAEXPAVAnimProcessor@@ABVVector3@cdc@@1@Z)
+    void UpdateUserTransform(AnimProcessor* proc, const cdc::Vector3& targetPos, const cdc::Vector3& targetFacing);
+};
+static_assert(sizeof(HPoleAirAttachAnimTarget) == 0xa0, "HPoleAirAttachAnimTarget size mismatch");
 
 // ---------------------------------------------------------------------------
 // playerlib.obj — Part 1 (Procs 1..114, retail 0x005a1470..0x005a6b4b)
@@ -314,7 +372,67 @@ void razAlignToAxis(cdc::Matrix* mat, cdc::Vector3* axis, Instance* instA, Insta
 void SetUserTransformFromEngagementProp(const EngagementProp& prop, Instance* instA, Instance* instB, float extraAngle);
 
 // ---------------------------------------------------------------------------
-// TODO(playerlib Part 2): Procs 115..176 (PDB 0x005a9430..0x005af94f)
+// playerlib.obj — Part 2 (Procs 115..176, retail 0x005a6b60..0x005ad047)
+// ---------------------------------------------------------------------------
+
+void playerInvSelectWeapon(signed char slot);
+void playerInvReset();
+void playerInvGiveItem(PlayerData* pd, Instance* item);
+bool playerInvTestAutopickup(Instance* item);
+Instance* razGetHeldWeapon(bool leftHand);
+void playerUpdateAnimProcInterp();
+void playerSetCombatProcStatus(bool enable);
+void razSwitchVAnim(Instance* instance, AnimBlend* animBlend, int startFrame, int interpFrames, int sectionMode, int loopMode, signed char section, bool mirror);
+void razSwitchVAnim(Instance* instance, AnimBlend* animBlend, Instance* hostInstance, signed char section, bool mirror);
+void razInitCollision(Instance* instance);
+void playerUpdateTargetPos(bool resetYaw);
+void RAZIEL_DebugHurtRaziel();
+void razInitIdle(Idle* idle);
+void razDefaultIdle();
+void razProcessIdle();
+float PLAYER_TestVerticalSpace(const cdc::Vector3& pos, float testDist, float zOffset);
+bool playerOkToStand(Instance* instance);
+void playerInvProcessAimBlend(Instance* instance, bool ignoreCamera);
+void playerInvGetThrowData(Instance* instance, cdc::Vector3& outTargetPos, float& outThrowSpeed, SenseTarget* target);
+SenseTarget* playerGetTarget();
+Instance* playerGetVictim();
+bool playerInvUseItem();
+void turnTowards(Instance* instance, float targetYaw, float maxDelta);
+void playerFindTargetPosition(cdc::Vector3* outScreenPos, bool* outInFront, bool* outOnScreen, const cdc::Vector3& worldPos);
+void playerDrawSpriteWorld(unsigned int spriteType, SenseTarget* target);
+void playerDrawCombatReticle(const cdc::Vector3& worldPos, bool locked, bool inRange, float lockAlpha, float reticleScale);
+void playerInvEnterLockMode();
+void playerInvStartLockCameraControl();
+void playerInvEndLockCameraControl();
+void playerTurnToSlideTackle();
+void playerLookAtProcess(Instance* instance);
+void PLAYER_GetAttachedToVelocity(cdc::Vector3* outVel, const BaseInstance* inst);
+void playerInitiateAerialAssault(unsigned short frames);
+void playerKillAerialAssault();
+void PLAYER_ProcessRunLag(PlayerData* pd, const float delaySec, const float lagAdd);
+cdc::Vector3 GetBindPosePos(Model* model, int segIdx);
+cdc::Vector3 ComputeLinearVelocity(int segA, int segB);
+cdc::Vector3 ComputeAngularVelocity(int segA, int segB);
+void PLAYER_SetWorldUserTransform(const cdc::Quat& worldRot, const cdc::Vector3& worldPos);
+void PLAYER_SetWorldUserTransformAfterAnimTransform(const cdc::Quat& animRot, const cdc::Vector3& animPos, const cdc::Quat& userRot, const cdc::Vector3& userPos);
+void PLAYER_CalcPushPullAttachment(cdc::Vector3* outPos, cdc::Quat* outRot);
+void PLAYER_CalcPhysicsRollAttachment(cdc::Vector3* outPos, cdc::Quat* outRot);
+float PLAYER_CalcJoyAngle(const cdc::Vector3& forward, const cdc::Vector3& right, const cdc::Vector3& joyDir);
+float razAlignYMoveRot(Instance* instance, float dist, cdc::Vector3* outPos, cdc::Euler* outRot, float extraYaw);
+void razRequestVAnimCharacterSwitch(Instance* instance, int animIndex, int startFrame, int interpFrames, int loopMode, signed char section, bool mirror);
+void razRequestVAnimCharacterSwitch(Instance* instance, int animIndex, Instance* hostInstance, signed char section, int overrideInterp, bool mirror);
+bool PLAYER_ShouldTrySafeGrab(Instance* instance);
+bool PLAYER_FindSafeGrabLedge(Instance* instance, MarkUpInfo& outLedge);
+void playerInvSetState(unsigned int newState);
+void playerDrawCombatLock();
+void playerInvEnterIndicatorMode();
+void playerInvEndCombatMode();
+void playerProcessCombatLock();
+cdc::Vector3 PLAYER_WorldToLocal(const cdc::Vector3& worldVec);
+cdc::Vector3 PLAYER_LocalToWorld(const cdc::Vector3& localVec);
+void playerInvGrappleBlingProcess();
+
+// ---------------------------------------------------------------------------
 // TODO(playerlib Part 3): Procs 177..198 (PDB 0x005af950..0x005b56a8)
 // ---------------------------------------------------------------------------
 

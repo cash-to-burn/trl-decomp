@@ -2908,6 +2908,4129 @@ void SetUserTransformFromEngagementProp(
 }
 
 // ---------------------------------------------------------------------------
-// TODO(playerlib Part 2): Procs 115..176 (PDB 0x005a9430..0x005af94f)
+// External retail engine helpers called by playerlib.obj Part 2
+// ---------------------------------------------------------------------------
+namespace {
+
+#ifdef TRL_USE_RETAIL_GLOBALS
+inline void*& PlayerStateMachinePtr() { return *reinterpret_cast<void**>(0x01117494u); }
+inline float& CameraYawGlobal() { return *reinterpret_cast<float*>(0x010fc818u); }
+inline float& CameraAspectGlobal() { return *reinterpret_cast<float*>(0x010fc854u); }
+inline cdc::Vector3& CameraPosGlobal() { return *reinterpret_cast<cdc::Vector3*>(0x010fc5a0u); }
+inline cdc::Vector3& CameraAimStartGlobal() { return *reinterpret_cast<cdc::Vector3*>(0x010fcb60u); }
+inline cdc::Vector3& CameraAimEndGlobal() { return *reinterpret_cast<cdc::Vector3*>(0x010fcb80u); }
+inline cdc::Matrix& CameraViewMatGlobal() { return *reinterpret_cast<cdc::Matrix*>(0x010fc6c0u); }
+inline uint32_t& GlobalDebugFlags() { return *reinterpret_cast<uint32_t*>(0x01075ac8u); }
+inline float& FrameDeltaTime() { return *reinterpret_cast<float*>(0x010e53d8u); }
+inline uint32_t& GameTimeMs() { return *reinterpret_cast<uint32_t*>(0x010e53a8u); }
+inline uint8_t& InputDeviceReadyFlag() { return *reinterpret_cast<uint8_t*>(0x00f159f4u); }
+inline void*& InputDevicePtr() { return *reinterpret_cast<void**>(0x011015c0u); }
+inline Object*& GrappleBlingObject() { return *reinterpret_cast<Object**>(0x00f1547cu); }
+inline void*& CameraCtrlGlobalPtr() { return *reinterpret_cast<void**>(0x00f1658cu); }
+inline uint8_t& ProxyAllocInitFlag() { return *reinterpret_cast<uint8_t*>(0x01159cf4u); }
+inline void*& ProxyAllocatorPtr() { return *reinterpret_cast<void**>(0x01159cfcu); }
+inline float& ReticleOffscreenTimer() { return *reinterpret_cast<float*>(0x011186ecu); }
+#else
+static void* g_playerStateMachineStorage = nullptr;
+static float g_cameraYawStorage = 0.0f;
+static float g_cameraAspectStorage = 1.0f;
+static cdc::Vector3 g_cameraPosStorage{};
+static cdc::Vector3 g_cameraAimStartStorage{};
+static cdc::Vector3 g_cameraAimEndStorage{};
+static cdc::Matrix g_cameraViewMatStorage{};
+static uint32_t g_globalDebugFlagsStorage = 0;
+static float g_frameDeltaTimeStorage = 1.0f / 60.0f;
+static uint32_t g_gameTimeMsStorage = 0;
+static uint8_t g_inputDeviceReadyStorage = 0;
+static void* g_inputDevicePtrStorage = nullptr;
+static Object* g_grappleBlingObjStorage = nullptr;
+static void* g_cameraCtrlPtrStorage = nullptr;
+static uint8_t g_proxyAllocInitStorage = 1;
+static void* g_proxyAllocatorStorage = nullptr;
+static float g_reticleOffscreenTimerStorage = 0.0f;
+
+inline void*& PlayerStateMachinePtr() { return g_playerStateMachineStorage; }
+inline float& CameraYawGlobal() { return g_cameraYawStorage; }
+inline float& CameraAspectGlobal() { return g_cameraAspectStorage; }
+inline cdc::Vector3& CameraPosGlobal() { return g_cameraPosStorage; }
+inline cdc::Vector3& CameraAimStartGlobal() { return g_cameraAimStartStorage; }
+inline cdc::Vector3& CameraAimEndGlobal() { return g_cameraAimEndStorage; }
+inline cdc::Matrix& CameraViewMatGlobal() { return g_cameraViewMatStorage; }
+inline uint32_t& GlobalDebugFlags() { return g_globalDebugFlagsStorage; }
+inline float& FrameDeltaTime() { return g_frameDeltaTimeStorage; }
+inline uint32_t& GameTimeMs() { return g_gameTimeMsStorage; }
+inline uint8_t& InputDeviceReadyFlag() { return g_inputDeviceReadyStorage; }
+inline void*& InputDevicePtr() { return g_inputDevicePtrStorage; }
+inline Object*& GrappleBlingObject() { return g_grappleBlingObjStorage; }
+inline void*& CameraCtrlGlobalPtr() { return g_cameraCtrlPtrStorage; }
+inline uint8_t& ProxyAllocInitFlag() { return g_proxyAllocInitStorage; }
+inline void*& ProxyAllocatorPtr() { return g_proxyAllocatorStorage; }
+inline float& ReticleOffscreenTimer() { return g_reticleOffscreenTimerStorage; }
+#endif
+
+constexpr float kRadToDeg = 57.295780181884766f;
+constexpr float kAnimSpeedScale = 0.000244140625f; // 1.0f / 4096.0f
+
+inline float WrapAnglePi(float a)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(float);
+    return reinterpret_cast<Fn>(0x0042b890u)(a);
+#else
+    while (a > kPi) a -= kTwoPi;
+    while (a < -kPi) a += kTwoPi;
+    return a;
+#endif
+}
+
+inline float ClampFloat(float v, float lo, float hi)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(float, float, float);
+    return reinterpret_cast<Fn>(0x00486420u)(v, lo, hi);
+#else
+    if (v < lo) return lo;
+    if (v > hi) return hi;
+    return v;
+#endif
+}
+
+inline float Vec3Length2D(const cdc::Vector3& v)
+{
+    return std::sqrt(v.x * v.x + v.y * v.y);
+}
+
+inline float Vec3LengthSq(const cdc::Vector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
+inline float Vec3Length(const cdc::Vector3& v)
+{
+    return std::sqrt(Vec3LengthSq(v));
+}
+
+inline void Vec3Normalize3(cdc::Vector3& v)
+{
+    const float len = Vec3Length(v);
+    if (len > 1e-6f) {
+        const float inv = 1.0f / len;
+        v.x *= inv;
+        v.y *= inv;
+        v.z *= inv;
+    }
+}
+
+inline void Vec3Normalize2(cdc::Vector3& v)
+{
+    const float len = Vec3Length2D(v);
+    if (len > 1e-6f) {
+        const float inv = 1.0f / len;
+        v.x *= inv;
+        v.y *= inv;
+    }
+}
+
+inline cdc::Vector3 Vec3Cross(const cdc::Vector3& a, const cdc::Vector3& b)
+{
+    return MakeVec3(
+        a.y * b.z - a.z * b.y,
+        a.z * b.x - a.x * b.z,
+        a.x * b.y - a.y * b.x,
+        0.0f);
+}
+
+inline float Vec3Dot(const cdc::Vector3& a, const cdc::Vector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+inline cdc::Quat QuatConjugate(const cdc::Quat& q)
+{
+    cdc::Quat out;
+    out.x = -q.x;
+    out.y = -q.y;
+    out.z = -q.z;
+    out.w = q.w;
+    return out;
+}
+
+inline cdc::Vector3 QuatRotateVec(const cdc::Quat& q, const cdc::Vector3& v)
+{
+    const cdc::Vector3 qv = MakeVec3(q.x, q.y, q.z, 0.0f);
+    const cdc::Vector3 t = Vec3Cross(qv, v);
+    const cdc::Vector3 t2 = MakeVec3(t.x * 2.0f, t.y * 2.0f, t.z * 2.0f, 0.0f);
+    const cdc::Vector3 c = Vec3Cross(qv, t2);
+    return MakeVec3(
+        v.x + q.w * t2.x + c.x,
+        v.y + q.w * t2.y + c.y,
+        v.z + q.w * t2.z + c.z,
+        0.0f);
+}
+
+inline cdc::Quat QuatFromAxisAngle(const cdc::Vector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = std::sin(half);
+    cdc::Quat q;
+    q.x = axis.x * s;
+    q.y = axis.y * s;
+    q.z = axis.z * s;
+    q.w = std::cos(half);
+    return q;
+}
+
+inline cdc::Quat QuatFromMatrix(const cdc::Matrix& m)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    cdc::Quat q{};
+    using Fn = void(__thiscall*)(cdc::Quat*, const cdc::Matrix*);
+    reinterpret_cast<Fn>(0x005ded10u)(&q, &m);
+    return q;
+#else
+    cdc::Quat q{};
+    const float trace = m.col0.x + m.col1.y + m.col2.z;
+    if (trace > 0.0f) {
+        const float s = std::sqrt(trace + 1.0f) * 2.0f;
+        q.w = 0.25f * s;
+        q.x = (m.col1.z - m.col2.y) / s;
+        q.y = (m.col2.x - m.col0.z) / s;
+        q.z = (m.col0.y - m.col1.x) / s;
+    } else if (m.col0.x > m.col1.y && m.col0.x > m.col2.z) {
+        const float s = std::sqrt(1.0f + m.col0.x - m.col1.y - m.col2.z) * 2.0f;
+        q.w = (m.col1.z - m.col2.y) / s;
+        q.x = 0.25f * s;
+        q.y = (m.col1.x + m.col0.y) / s;
+        q.z = (m.col2.x + m.col0.z) / s;
+    } else if (m.col1.y > m.col2.z) {
+        const float s = std::sqrt(1.0f + m.col1.y - m.col0.x - m.col2.z) * 2.0f;
+        q.w = (m.col2.x - m.col0.z) / s;
+        q.x = (m.col1.x + m.col0.y) / s;
+        q.y = 0.25f * s;
+        q.z = (m.col2.y + m.col1.z) / s;
+    } else {
+        const float s = std::sqrt(1.0f + m.col2.z - m.col0.x - m.col1.y) * 2.0f;
+        q.w = (m.col0.y - m.col1.x) / s;
+        q.x = (m.col2.x + m.col0.z) / s;
+        q.y = (m.col2.y + m.col1.z) / s;
+        q.z = 0.25f * s;
+    }
+    return q;
+#endif
+}
+
+inline cdc::Matrix MatrixFromEuler(const cdc::Euler& e)
+{
+    cdc::Matrix m{};
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(cdc::Matrix*, const cdc::Euler*);
+    reinterpret_cast<Fn>(0x005decb0u)(&m, &e);
+#else
+    const float cx = std::cos(e.x), sx = std::sin(e.x);
+    const float cy = std::cos(e.y), sy = std::sin(e.y);
+    const float cz = std::cos(e.z), sz = std::sin(e.z);
+    m.col0 = MakeVec3(cy * cz, cy * sz, -sy, 0.0f);
+    m.col1 = MakeVec3(sx * sy * cz - cx * sz, sx * sy * sz + cx * cz, sx * cy, 0.0f);
+    m.col2 = MakeVec3(cx * sy * cz + sx * sz, cx * sy * sz - sx * cz, cx * cy, 0.0f);
+    m.col3 = MakeVec3(0.0f, 0.0f, 0.0f, 1.0f);
+#endif
+    return m;
+}
+
+inline cdc::Vector3 MatrixMulVec3x4(const cdc::Matrix& m, const cdc::Vector3& v)
+{
+    return MakeVec3(
+        m.col0.x * v.x + m.col1.x * v.y + m.col2.x * v.z + m.col3.x,
+        m.col0.y * v.x + m.col1.y * v.y + m.col2.y * v.z + m.col3.y,
+        m.col0.z * v.x + m.col1.z * v.y + m.col2.z * v.z + m.col3.z,
+        0.0f);
+}
+
+inline cdc::Vector3 MatrixMulVec3x3(const cdc::Matrix& m, const cdc::Vector3& v)
+{
+    return MakeVec3(
+        m.col0.x * v.x + m.col1.x * v.y + m.col2.x * v.z,
+        m.col0.y * v.x + m.col1.y * v.y + m.col2.y * v.z,
+        m.col0.z * v.x + m.col1.z * v.y + m.col2.z * v.z,
+        0.0f);
+}
+
+inline cdc::Matrix MatrixTranspose3x3(const cdc::Matrix& m)
+{
+    cdc::Matrix out;
+    out.col0 = MakeVec3(m.col0.x, m.col1.x, m.col2.x, 0.0f);
+    out.col1 = MakeVec3(m.col0.y, m.col1.y, m.col2.y, 0.0f);
+    out.col2 = MakeVec3(m.col0.z, m.col1.z, m.col2.z, 0.0f);
+    out.col3 = MakeVec3(0.0f, 0.0f, 0.0f, 1.0f);
+    return out;
+}
+
+inline float Retail_YawFromDir(const cdc::Vector3& dir)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(const cdc::Vector3*);
+    return reinterpret_cast<Fn>(0x0045f800u)(&dir);
+#else
+    return std::atan2(-dir.x, dir.y);
+#endif
+}
+
+inline void Retail_CombatReticleSetParams(void* reticle, float p1, float p2)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float, float);
+    reinterpret_cast<Fn>(0x005640a0u)(reticle, p1, p2);
+#else
+    (void)reticle; (void)p1; (void)p2;
+#endif
+}
+
+inline void Retail_CombatReticleOnFire(void* reticle, float recoil)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float);
+    reinterpret_cast<Fn>(0x005640f0u)(reticle, recoil);
+#else
+    (void)reticle; (void)recoil;
+#endif
+}
+
+inline bool Retail_CombatReticleIsActive(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00564190u)(reticle);
+#else
+    (void)reticle;
+    return false;
+#endif
+}
+
+inline float Retail_CombatReticleGetSpread(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x005641a0u)(reticle);
+#else
+    (void)reticle;
+    return 0.0f;
+#endif
+}
+
+inline void Retail_CombatReticleGetSpreadOffset(void* reticle, float* outX, float* outY, uint8_t* outFlag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float*, float*, uint8_t*);
+    reinterpret_cast<Fn>(0x00564300u)(reticle, outX, outY, outFlag);
+#else
+    (void)reticle;
+    if (outX) *outX = 0.0f;
+    if (outY) *outY = 0.0f;
+    if (outFlag) *outFlag = 0;
+#endif
+}
+
+inline void Retail_CombatReticleResetBurst(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00564430u)(reticle);
+#else
+    (void)reticle;
+#endif
+}
+
+inline float Retail_CombatReticleGetScale(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x005645c0u)(reticle);
+#else
+    (void)reticle;
+    return 1.0f;
+#endif
+}
+
+inline float Retail_CombatReticleGetLockAlpha(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00564620u)(reticle);
+#else
+    (void)reticle;
+    return 0.0f;
+#endif
+}
+
+inline void Retail_CombatReticleLockStatusChange(void* reticle, bool locked)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, bool);
+    reinterpret_cast<Fn>(0x00579190u)(reticle, locked);
+#else
+    (void)reticle; (void)locked;
+#endif
+}
+
+inline void Retail_ClearFadeReticles()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x00579280u)();
+#endif
+}
+
+inline SenseTarget* Retail_SenseGetBestTarget(void* senseMgr, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = SenseTarget*(__thiscall*)(void*, uint32_t);
+    return reinterpret_cast<Fn>(0x0059d570u)(senseMgr, senseType);
+#else
+    (void)senseMgr; (void)senseType;
+    return nullptr;
+#endif
+}
+
+inline void Retail_SenseSetLockDelay(void* senseMgr, uint32_t senseType, float delay)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t, float);
+    reinterpret_cast<Fn>(0x0059c560u)(senseMgr, senseType, delay);
+#else
+    (void)senseMgr; (void)senseType; (void)delay;
+#endif
+}
+
+inline void Retail_SenseUnlockType(void* senseMgr, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t);
+    reinterpret_cast<Fn>(0x0059c5a0u)(senseMgr, senseType);
+#else
+    (void)senseMgr; (void)senseType;
+#endif
+}
+
+inline void Retail_SenseSetLockTarget(void* senseMgr, uint32_t senseType, SenseTarget* target)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t, SenseTarget*);
+    reinterpret_cast<Fn>(0x0059c5e0u)(senseMgr, senseType, target);
+#else
+    (void)senseMgr; (void)senseType; (void)target;
+#endif
+}
+
+inline bool Retail_SenseSwitchTargetInDir(void* senseMgr, uint32_t senseType, const cdc::Vector3* dir, void* ruleBlock)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*, uint32_t, const cdc::Vector3*, void*);
+    return reinterpret_cast<Fn>(0x0059c600u)(senseMgr, senseType, dir, ruleBlock);
+#else
+    (void)senseMgr; (void)senseType; (void)dir; (void)ruleBlock;
+    return false;
+#endif
+}
+
+inline void Retail_SenseSetBaseRuleSet(void* senseMgr, uint32_t senseType, void* ruleSet)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t, void*);
+    reinterpret_cast<Fn>(0x005936d0u)(senseMgr, senseType, ruleSet);
+#else
+    (void)senseMgr; (void)senseType; (void)ruleSet;
+#endif
+}
+
+inline void Retail_SenseSetRuleSetWithTarget(void* senseMgr, uint32_t senseType, void* ruleSet, SenseTarget* target)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t, void*, SenseTarget*);
+    reinterpret_cast<Fn>(0x005936f0u)(senseMgr, senseType, ruleSet, target);
+#else
+    (void)senseMgr; (void)senseType; (void)ruleSet; (void)target;
+#endif
+}
+
+inline void Retail_SenseResetReticle(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00593ae0u)(reticle);
+#else
+    (void)reticle;
+#endif
+}
+
+inline bool Retail_SenseCheckInstanceType(void* senseMgr, Instance* inst, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*, Instance*, uint32_t);
+    return reinterpret_cast<Fn>(0x00562fc0u)(senseMgr, inst, senseType);
+#else
+    (void)senseMgr; (void)inst; (void)senseType;
+    return false;
+#endif
+}
+
+inline void Retail_SenseClearType(void* senseMgr, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t);
+    reinterpret_cast<Fn>(0x00563010u)(senseMgr, senseType);
+#else
+    (void)senseMgr; (void)senseType;
+#endif
+}
+
+inline bool Retail_SenseIsTargetInRange(void* senseMgr, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*, uint32_t);
+    return reinterpret_cast<Fn>(0x00563080u)(senseMgr, senseType);
+#else
+    (void)senseMgr; (void)senseType;
+    return false;
+#endif
+}
+
+inline bool Retail_SenseIsTargetObstructed(void* senseMgr, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*, uint32_t);
+    return reinterpret_cast<Fn>(0x005630a0u)(senseMgr, senseType);
+#else
+    (void)senseMgr; (void)senseType;
+    return false;
+#endif
+}
+
+inline void Retail_SenseGetTargetWorldPos(void* senseMgr, uint32_t senseType, cdc::Vector3* outPos)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t, cdc::Vector3*);
+    reinterpret_cast<Fn>(0x005630e0u)(senseMgr, senseType, outPos);
+#else
+    (void)senseMgr; (void)senseType;
+    if (outPos) *outPos = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline bool Retail_SenseTargetIsValid(const SenseTarget* target)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(const SenseTarget*);
+    return reinterpret_cast<Fn>(0x00562c20u)(target);
+#else
+    return target != nullptr;
+#endif
+}
+
+inline void Retail_SenseTargetGetPos(cdc::Vector3* outPos, const SenseTarget* target)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(cdc::Vector3*, const SenseTarget*);
+    reinterpret_cast<Fn>(0x00588be0u)(outPos, target);
+#else
+    (void)target;
+    if (outPos) *outPos = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline Instance* Retail_ResolveInstanceRef(void* instRef)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = Instance*(__cdecl*)(void*);
+    return reinterpret_cast<Fn>(0x00455430u)(instRef);
+#else
+    (void)instRef;
+    return nullptr;
+#endif
+}
+
+inline void Retail_SetInstanceRef(void* instRef, uintptr_t instVal)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(void*, uintptr_t);
+    reinterpret_cast<Fn>(0x00455450u)(instRef, instVal);
+#else
+    (void)instRef; (void)instVal;
+#endif
+}
+
+inline Instance* Retail_FindInstanceById(uint32_t id)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = Instance*(__cdecl*)(uint32_t);
+    return reinterpret_cast<Fn>(0x004553f0u)(id);
+#else
+    (void)id;
+    return nullptr;
+#endif
+}
+
+inline void Retail_UIPlayHint(int hintId)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(int);
+    reinterpret_cast<Fn>(0x004eae60u)(hintId);
+#else
+    (void)hintId;
+#endif
+}
+
+inline uintptr_t Retail_PackAttachData(int a, int b, int c, Instance* parent, int seg)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = uintptr_t(__cdecl*)(int, int, int, Instance*, int);
+    return reinterpret_cast<Fn>(0x00469680u)(a, b, c, parent, seg);
+#else
+    (void)a; (void)b; (void)c; (void)parent; (void)seg;
+    return 0;
+#endif
+}
+
+inline void Retail_HUDNotifyInvSlot(uint32_t slot)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, uint32_t);
+    reinterpret_cast<Fn>(0x00453ce0u)(reinterpret_cast<void*>(0x00f150e0u), slot);
+#else
+    (void)slot;
+#endif
+}
+
+inline void Retail_HUDNotifyCombatLock()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00453dd0u)(reinterpret_cast<void*>(0x00f150e0u));
+#endif
+}
+
+inline void Retail_AnimProcSwitchBlend(void* proc, AnimBlend* blend, int startFrame, int interpFrames, int loopMode, int sectionMode, int a7, void* boneWeights, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, AnimBlend*, int, int, int, int, int, void*, int);
+    reinterpret_cast<Fn>(0x004770a0u)(proc, blend, startFrame, interpFrames, loopMode, sectionMode, a7, boneWeights, flag);
+#else
+    (void)proc; (void)blend; (void)startFrame; (void)interpFrames; (void)loopMode; (void)sectionMode; (void)a7; (void)boneWeights; (void)flag;
+#endif
+}
+
+inline void Retail_AnimProcSetSpeed(void* proc, float speed)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float);
+    reinterpret_cast<Fn>(0x004709d0u)(proc, speed);
+#else
+    (void)proc; (void)speed;
+#endif
+}
+
+inline void Retail_AnimProcSetAnimId(void* proc, int animId)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, int);
+    reinterpret_cast<Fn>(0x00470800u)(proc, animId);
+#else
+    (void)proc; (void)animId;
+#endif
+}
+
+inline void Retail_AnimProcSetUserTransform(void* proc, const cdc::Quat* rot, const cdc::Vector3* pos)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, const cdc::Quat*, const cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00470b20u)(proc, rot, pos);
+#else
+    (void)proc; (void)rot; (void)pos;
+#endif
+}
+
+inline void Retail_AnimProcPlaySequence(void* proc, void* seq)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, void*);
+    reinterpret_cast<Fn>(0x00477970u)(proc, seq);
+#else
+    (void)proc; (void)seq;
+#endif
+}
+
+inline void Retail_AnimGraphPlayBlend(void* animGraph, AnimBlend* blend, int section, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, AnimBlend*, int, int);
+    reinterpret_cast<Fn>(0x0041a8b0u)(animGraph, blend, section, flag);
+#else
+    (void)animGraph; (void)blend; (void)section; (void)flag;
+#endif
+}
+
+inline void Retail_AnimGraphPlayHostedBlend(void* animGraph, Object* hostObj, AnimBlend* blend, int section, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, Object*, AnimBlend*, int, int);
+    reinterpret_cast<Fn>(0x0041a8e0u)(animGraph, hostObj, blend, section, flag);
+#else
+    (void)animGraph; (void)hostObj; (void)blend; (void)section; (void)flag;
+#endif
+}
+
+inline void Retail_AnimSeqGetAnimData(void* seq, void* outAnimData, int index)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, void*, int);
+    reinterpret_cast<Fn>(0x0041a860u)(seq, outAnimData, index);
+#else
+    (void)seq; (void)outAnimData; (void)index;
+#endif
+}
+
+inline void Retail_AnimCalcNodeTransform(AnimProcessor* proc, void* animData, cdc::Matrix* outMat, cdc::Vector3* outPos, int segIdx, int a6, int a7)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(AnimProcessor*, void*, cdc::Matrix*, cdc::Vector3*, int, int, int);
+    reinterpret_cast<Fn>(0x0041b780u)(proc, animData, outMat, outPos, segIdx, a6, a7);
+#else
+    (void)proc; (void)animData; (void)outMat; (void)segIdx; (void)a6; (void)a7;
+    if (outPos) *outPos = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline void Retail_PhysicsCollideSphereRay(uint32_t mask, const cdc::Vector3* start, const cdc::Vector3* end, void* resultBuf, Instance* ignoreInst)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(uint32_t, const cdc::Vector3*, const cdc::Vector3*, void*, Instance*);
+    reinterpret_cast<Fn>(0x00555dd0u)(mask, start, end, resultBuf, ignoreInst);
+#else
+    (void)mask; (void)start; (void)end; (void)resultBuf; (void)ignoreInst;
+#endif
+}
+
+inline void Retail_PhysicsLineTrace(float radius, void* traceData, Instance* ignoreInst)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(float, void*, Instance*);
+    reinterpret_cast<Fn>(0x00556060u)(radius, traceData, ignoreInst);
+#else
+    (void)radius; (void)traceData; (void)ignoreInst;
+#endif
+}
+
+inline void Retail_TransSetViewMatrix(const cdc::Matrix* mat)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(const cdc::Matrix*);
+    reinterpret_cast<Fn>(0x00402700u)(mat);
+#else
+    (void)mat;
+#endif
+}
+
+inline void Retail_TransProjectWorldToScreen(const cdc::Vector3* worldPos, cdc::Vector3* outScreenPos)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(const cdc::Vector3*, cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00402710u)(worldPos, outScreenPos);
+#else
+    (void)worldPos;
+    if (outScreenPos) *outScreenPos = MakeVec3(256.0f, 224.0f, 0.0f);
+#endif
+}
+
+inline void Retail_PlayerDamage(float amount, int a2, int a3)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(float, int, int);
+    reinterpret_cast<Fn>(0x00576b70u)(amount, a2, a3);
+#else
+    (void)amount; (void)a2; (void)a3;
+#endif
+}
+
+inline void Retail_SetIdleDurationTimer(float duration)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(float);
+    reinterpret_cast<Fn>(0x005656c0u)(duration);
+#else
+    (void)duration;
+#endif
+}
+
+inline void Retail_InterpoBlendReset(void* interpo, bool flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, bool);
+    reinterpret_cast<Fn>(0x005619b0u)(interpo, flag);
+#else
+    (void)interpo; (void)flag;
+#endif
+}
+
+inline bool Retail_InterpoBlendIsActive(void* interpo)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00561cb0u)(interpo);
+#else
+    (void)interpo;
+    return false;
+#endif
+}
+
+inline void Retail_InterpoBlendSetZone(void* interpo, int zone)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, int);
+    reinterpret_cast<Fn>(0x00562270u)(interpo, zone);
+#else
+    (void)interpo; (void)zone;
+#endif
+}
+
+inline void Retail_StateMachineSwitch(void* sm, void* stateData, int stateId, int param)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, void*, int, int);
+    reinterpret_cast<Fn>(0x0046aae0u)(sm, stateData, stateId, param);
+#else
+    (void)sm; (void)stateData; (void)stateId; (void)param;
+#endif
+}
+
+inline void Retail_StateMachinePostState(void* sm, int stateId, int param)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, int, int);
+    reinterpret_cast<Fn>(0x00559470u)(sm, stateId, param);
+#else
+    (void)sm; (void)stateId; (void)param;
+#endif
+}
+
+inline Instance* Retail_GetGrappleInstance(void* playerData)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = Instance*(__cdecl*)(void*);
+    return reinterpret_cast<Fn>(0x0055a1f0u)(playerData);
+#else
+    (void)playerData;
+    return nullptr;
+#endif
+}
+
+inline void Retail_PlaySfx(void* sfxChoice)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(void*);
+    reinterpret_cast<Fn>(0x005c5530u)(sfxChoice);
+#else
+    (void)sfxChoice;
+#endif
+}
+
+inline bool Retail_CheckCombatLockOverride()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using CallFn = bool(__cdecl*)(int);
+    using GetFn = CallFn(__cdecl*)(int);
+    CallFn fn = reinterpret_cast<GetFn>(0x004e5d00u)(0xe);
+    return fn ? fn(0) : false;
+#else
+    return false;
+#endif
+}
+
+inline float Retail_CameraGetDistToPoint(const cdc::Vector3* pt)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(const cdc::Vector3*);
+    return reinterpret_cast<Fn>(0x00486780u)(pt);
+#else
+    (void)pt;
+    return 0.0f;
+#endif
+}
+
+inline bool Retail_SenseCheckLineOfSight(Instance* inst, const cdc::Vector3* fromPos, SenseTarget* target, int flags)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(Instance*, const cdc::Vector3*, SenseTarget*, int);
+    return reinterpret_cast<Fn>(0x00592fc0u)(inst, fromPos, target, flags);
+#else
+    (void)inst; (void)fromPos; (void)target; (void)flags;
+    return false;
+#endif
+}
+
+inline bool Retail_SenseTargetMatchesHandle(SenseTarget* target, void* handlePtr)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(SenseTarget*, void*);
+    return reinterpret_cast<Fn>(0x0057bcc0u)(target, handlePtr);
+#else
+    (void)target; (void)handlePtr;
+    return false;
+#endif
+}
+
+inline float Retail_InputGetAxis(void* inputDev, int axis)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__thiscall*)(void*, int);
+    return reinterpret_cast<Fn>(0x004e3c50u)(inputDev, axis);
+#else
+    (void)inputDev; (void)axis;
+    return 0.0f;
+#endif
+}
+
+inline void Retail_UpdateReticleFade()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x00589f10u)();
+#endif
+}
+
+inline void Retail_CameraClearFirstPerson()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x00486450u)();
+#endif
+}
+
+inline void Retail_BinocularsExit(void* interpo)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00585c70u)(interpo);
+#else
+    (void)interpo;
+#endif
+}
+
+inline void Retail_CalcExcaliburArcTarget(cdc::Vector3* outPos, Instance* playerInst, SenseTarget* target, uint32_t param, int mode)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(cdc::Vector3*, Instance*, SenseTarget*, uint32_t, int);
+    reinterpret_cast<Fn>(0x005762e0u)(outPos, playerInst, target, param, mode);
+#else
+    (void)playerInst; (void)target; (void)param; (void)mode;
+    if (outPos) *outPos = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline void Retail_GetInstanceSubNodePos(Instance* inst, int negIdx, cdc::Matrix* outMat, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(Instance*, int, cdc::Matrix*, int);
+    reinterpret_cast<Fn>(0x00425720u)(inst, negIdx, outMat, flag);
+#else
+    (void)inst; (void)negIdx; (void)outMat; (void)flag;
+#endif
+}
+
+inline Instance* Retail_SpawnEffectInstance(Instance* owner, Object* obj, int a3, int a4)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = Instance*(__cdecl*)(Instance*, Object*, int, int);
+    return reinterpret_cast<Fn>(0x00458750u)(owner, obj, a3, a4);
+#else
+    (void)owner; (void)obj; (void)a3; (void)a4;
+    return nullptr;
+#endif
+}
+
+inline void Retail_MatrixSetTranslation(cdc::Matrix* mat, const cdc::Vector3* pos)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(cdc::Matrix*, const cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00407d00u)(mat, pos);
+#else
+    if (mat && pos) {
+        mat->col3.x = pos->x;
+        mat->col3.y = pos->y;
+        mat->col3.z = pos->z;
+    }
+#endif
+}
+
+inline uint32_t Retail_RNGNext()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = uint32_t(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x005dbab0u)(reinterpret_cast<void*>(0x00f18348u));
+#else
+    return Retail_RandomU32();
+#endif
+}
+
+inline void Retail_BodyGetVelocityAtPoint(void* body, cdc::Vector3* outVel, const cdc::Vector3* worldPt)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, cdc::Vector3*, const cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00503cb0u)(body, outVel, worldPt);
+#else
+    (void)body; (void)worldPt;
+    if (outVel) *outVel = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline void Retail_BodyLocalToWorldPoint(void* body, cdc::Vector3* outWorld, const cdc::Vector3* localPt)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, cdc::Vector3*, const cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00503be0u)(body, outWorld, localPt);
+#else
+    (void)body; (void)localPt;
+    if (outWorld) *outWorld = MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline void Retail_BodyLocalToWorldDir(void* body, cdc::Vector3* outWorld, const cdc::Vector3* localDir)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, cdc::Vector3*, const cdc::Vector3*);
+    reinterpret_cast<Fn>(0x00503c20u)(body, outWorld, localDir);
+#else
+    (void)body; (void)localDir;
+    if (outWorld) *outWorld = MakeVec3(0.0f, 1.0f, 0.0f);
+#endif
+}
+
+inline void* Retail_StateGetRollBody(void* stateObj)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void*(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x0056bdb0u)(stateObj);
+#else
+    (void)stateObj;
+    return nullptr;
+#endif
+}
+
+inline cdc::Vector3 Retail_BodyGetPosition(void* body)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using GetXformFn = void*(__thiscall*)(void*);
+    void* xform = reinterpret_cast<GetXformFn>(0x00503a10u)(body);
+    cdc::Vector3 pos{};
+    using GetPosFn = void(__thiscall*)(void*, cdc::Vector3*);
+    reinterpret_cast<GetPosFn>(0x005e2710u)(xform, &pos);
+    return pos;
+#else
+    (void)body;
+    return MakeVec3(0.0f, 0.0f, 0.0f);
+#endif
+}
+
+inline cdc::Quat Retail_BodyGetOrientation(void* body)
+{
+    cdc::Quat q{};
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = cdc::Quat*(__thiscall*)(void*, cdc::Quat*);
+    reinterpret_cast<Fn>(0x00503ad0u)(body, &q);
+#else
+    (void)body;
+    q.w = 1.0f;
+#endif
+    return q;
+}
+
+inline float Retail_AngleBetweenVec3(const cdc::Vector3& a, const cdc::Vector3& b)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(const cdc::Vector3*, const cdc::Vector3*);
+    return reinterpret_cast<Fn>(0x0045fe20u)(&a, &b);
+#else
+    const float denom = Vec3Length(a) * Vec3Length(b);
+    if (denom <= 1e-6f) return 0.0f;
+    const float c = ClampFloat(Vec3Dot(a, b) / denom, -1.0f, 1.0f);
+    return std::acos(c);
+#endif
+}
+
+inline uint32_t GetCurrentPlayerStateId()
+{
+    void* sm = PlayerStateMachinePtr();
+    if (!sm) return 0;
+    void* cur = FieldAt<void*>(sm, 0x04);
+    if (!cur) return 0;
+    void* node = FieldAt<void*>(cur, 0x00);
+    if (!node) return 0;
+    void* state = FieldAt<void*>(node, 0x10);
+    if (!state) return 0;
+    return FieldAt<uint32_t>(state, 0x04);
+}
+
+inline uint32_t GetCurrentPlayerTopStateId()
+{
+    void* sm = PlayerStateMachinePtr();
+    if (!sm) return 0;
+    void* cur = FieldAt<void*>(sm, 0x04);
+    if (!cur) return 0;
+    void* node = FieldAt<void*>(cur, 0x00);
+    if (!node) return 0;
+    return FieldAt<uint32_t>(node, 0x04);
+}
+
+} // namespace
+
+// ===========================================================================
+// playerlib.obj — Part 2 (Procs 115..176, retail 0x005a6b60..0x005ad047)
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// Proc 115: 0x005a6b60 (PDB: 0x005a9430 / ?playerInvSelectWeapon@@YAXC@Z)
+// ---------------------------------------------------------------------------
+void playerInvSelectWeapon(signed char slot)
+{
+    signed char sel = slot;
+    if (sel < -1 || sel >= 11) {
+        sel = -1;
+    }
+
+    Player* p = gPlayer;
+    signed char checkSlot = sel;
+    if (sel == -1) {
+        checkSlot = static_cast<signed char>(p->iCurItem);
+        if (checkSlot == -1) {
+            p->iCurWeapon = -1;
+            goto finish_select;
+        }
+    }
+
+    {
+        Instance* weap = InvItems(p)[checkSlot].pInst;
+        if (weap && Retail_InstanceQuery(weap, 0x30u) != 0) {
+            p->iCurWeapon = sel;
+        } else {
+            p->iCurWeapon = -1;
+        }
+    }
+
+finish_select:
+    p = gPlayer;
+    FieldAt<signed char>(p, 0x3e5) = static_cast<signed char>(p->iCurWeapon);
+    FieldAt<uint32_t>(p, 0x3dc) = (static_cast<signed char>(p->iCurWeapon) == 1) ? 1u : 0u;
+
+    if (FieldAt<uint8_t>(p, 0x3e6) == 3 &&
+        (p->uCombatFlags & 0x03000000u) == 0 &&
+        static_cast<signed char>(p->iCurWeapon) != -1) {
+        Instance* weap = InvItems(p)[static_cast<signed char>(p->iCurWeapon)].pInst;
+        if (weap) {
+            void* weapData = reinterpret_cast<void*>(Retail_InstanceQuery(weap, 0x30u));
+            if (weapData) {
+                const float p1 = FieldAt<float>(weapData, 0x1c);
+                const float p2 = FieldAt<float>(weapData, 0x20);
+                Retail_CombatReticleSetParams(FieldAt<void*>(p, 0x538), p2, p1);
+            }
+        }
+    }
+
+    playerInvUpdateUIWeaponAmmo();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 116: 0x005a6c50 (PDB: 0x005a9520 / ?playerInvReset@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvReset()
+{
+    Player* p = gPlayer;
+    if (!p) {
+        return;
+    }
+
+    playerInvSetState(0);
+    p->iCurItem = -1;
+    p->iCurWeapon = -1;
+    FieldAt<signed char>(p, 0x3e2) = -1;
+    FieldAt<signed char>(p, 0x3e3) = -1;
+    FieldAt<signed char>(p, 0x3e4) = -1;
+    FieldAt<signed char>(p, 0x3e5) = -1;
+    FieldAt<uint32_t>(p, 0x3dc) = 0;
+
+    SInvItem* items = InvItems(p);
+    for (int i = 0; i < 11; ++i) {
+        items[i].pInst = nullptr;
+        items[i].pInstLH = nullptr;
+    }
+    std::memset(RawBytes(p) + 0x444, 0, sizeof(uint16_t) * 16);
+
+    p->uCombatFlags &= ~0x03000000u;
+    playerInvUpdateUIWeaponAmmo();
+    playerInvUpdateUIGearAmmo();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 117: 0x005a70e0 (PDB: 0x005a99b0 / ?playerInvGiveItem@@YAXPAUPlayerData@@PAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+void playerInvGiveItem(PlayerData* pd, Instance* item)
+{
+    if (!item || !playerCanHaveItem(item, false)) {
+        return;
+    }
+
+    void* itemProp = reinterpret_cast<void*>(Retail_InstanceQuery(item, 0x2fu));
+    if (!itemProp) {
+        if (Retail_ObjCheckType(item, 0x26) != 0) {
+            Player* p = gPlayer;
+            FieldAt<int32_t>(p, 0x548) += static_cast<int32_t>(Retail_InstanceQuery(item, 0x4au));
+            const uint32_t healthAdd = static_cast<uint32_t>(Retail_InstanceQuery(item, 0x4bu));
+            FieldAt<float>(p, 0x54c) += static_cast<float>(healthAdd);
+            const uintptr_t attach = Retail_PackAttachData(0, 0, 0, s_playerInstance, 7);
+            Retail_InstancePost(item, 0x00800002u, attach);
+        }
+        return;
+    }
+
+    const signed char slot = FieldAt<signed char>(itemProp, 0x45);
+    if (slot == 0) {
+        return;
+    }
+
+    if (slot == 3) {
+        FieldAt<uint32_t>(gPlayer, 0xb2c) |= 0x400u;
+    } else if (slot == 6) {
+        FieldAt<uint32_t>(gPlayer, 0xb2c) |= 0x200u;
+    } else if (slot == 1) {
+        FieldAt<uint32_t>(gPlayer, 0xb2c) |= 0x100u;
+    }
+
+    SInvItem* pdItems = reinterpret_cast<SInvItem*>(RawBytes(pd) + 0x458);
+    Instance* existing = pdItems[slot].pInst;
+    if (existing) {
+        if (FieldAt<Object*>(existing, 0x94) == FieldAt<Object*>(item, 0x94)) {
+            if (playerInvGiveAmmo(pd, item)) {
+                Retail_InstancePost(item, 0x02000001u, 0);
+                if (slot == 3) {
+                    Retail_UIPlayHint(0x0a);
+                } else if (slot == 6) {
+                    Retail_UIPlayHint(0x09);
+                } else if (slot == 1) {
+                    Retail_UIPlayHint(0x0b);
+                }
+            }
+            return;
+        }
+        Retail_InstancePost(existing, 0x00800008u, 0);
+    } else {
+        const uint32_t msg = (FieldAt<uint8_t>(itemProp, 0x14) == 3) ? 0x00800022u : 0x00800021u;
+        Retail_InstancePost(item, msg, 0);
+    }
+
+    pdItems[slot].pInst = item;
+    const int attachSeg = static_cast<int>(FieldAt<signed char>(itemProp, 0x11));
+    const uintptr_t attachData = Retail_PackAttachData(0, 0, 0, s_playerInstance, attachSeg);
+    Retail_InstancePost(item, 0x00800002u, attachData);
+
+    void* playerObjData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    if (playerObjData && FieldAt<uint16_t>(playerObjData, 0xd0) != 0) {
+        Retail_InstancePost(item, 0x00800022u, 0);
+    }
+
+    if (playerInvIsWeapon(slot)) {
+        if (slot == 1) {
+            void* weapData = reinterpret_cast<void*>(Retail_InstanceQuery(item, 0x30u));
+            if (weapData) {
+                const signed char heavyType = FieldAt<signed char>(weapData, 0x14);
+                FieldAt<signed char>(gPlayer, 0x3e4) = heavyType;
+                Retail_SetGameValue(0x2b, static_cast<float>(heavyType), 1);
+            }
+        }
+        if (FieldAt<signed char>(pd, 0x451) == slot) {
+            playerInvSelectWeapon(slot);
+        } else {
+            playerInvUpdateUIWeaponAmmo();
+            Retail_HUDNotifyInvSlot(static_cast<uint8_t>(slot));
+        }
+    } else {
+        if (FieldAt<signed char>(pd, 0x452) == slot) {
+            playerInvSelectGear(slot);
+        } else {
+            Retail_HUDNotifyInvSlot(static_cast<uint8_t>(slot));
+            playerInvUpdateUIGearAmmo();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 118: 0x005a7390 (PDB: 0x005a9c60 / ?playerInvTestAutopickup@@YA_NPAUInstance@@@Z)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+bool playerInvTestAutopickup(Instance* item)
+{
+    if (!item) {
+        return false;
+    }
+    if (!playerCanHaveItem(item, false)) {
+        return false;
+    }
+    void* itemProp = reinterpret_cast<void*>(Retail_InstanceQuery(item, 0x2fu));
+    if (!itemProp) {
+        return Retail_ObjCheckType(item, 0x26) != 0;
+    }
+    const signed char slot = FieldAt<signed char>(itemProp, 0x45);
+    if (slot <= 0 || slot >= 11) {
+        return false;
+    }
+    return InvItems(gPlayer)[slot].pInst != nullptr;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 119: 0x005a7450 (PDB: 0x005a9d20 / ?razGetHeldWeapon@@YAPAUInstance@@_N@Z)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+Instance* razGetHeldWeapon(bool leftHand)
+{
+    Player* p = gPlayer;
+    const signed char slot = static_cast<signed char>(p->iCurItem);
+    if (slot == -1 || !playerInvIsWeapon(slot)) {
+        return nullptr;
+    }
+    const uint32_t state = FieldAt<uint32_t>(p, 0x38);
+    if (state == 0 || state == 0x0b) {
+        return nullptr;
+    }
+    SInvItem& entry = InvItems(p)[slot];
+    return leftHand ? entry.pInstLH : entry.pInst;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 120: 0x005a74c0 (PDB: 0x005a9d90 / ?playerUpdateAnimProcInterp@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerUpdateAnimProcInterp()
+{
+    Player* p = gPlayer;
+    float alpha = FieldAt<float>(p, 0x724) / FieldAt<float>(p, 0x728);
+    Instance* inst = s_playerInstance;
+    if (FieldAt<uint8_t>(p, 0x72c) != 0 && playerQueryCombatBlendIndex(inst) > -1) {
+        alpha = 1.0f - alpha;
+    }
+    void* animGraph = FieldAt<void*>(FieldAt<void*>(inst, 0xf4), 0x04);
+    FieldAt<float>(animGraph, 0x730) = alpha;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 121: 0x005a7510 (PDB: 0x005a9de0 / ?playerSetCombatProcStatus@@YAX_N@Z)
+// ---------------------------------------------------------------------------
+void playerSetCombatProcStatus(bool enable)
+{
+    Player* p = gPlayer;
+    if (FieldAt<uint8_t>(p, 0x72c) == static_cast<uint8_t>(enable ? 1 : 0)) {
+        return;
+    }
+    FieldAt<uint8_t>(p, 0x72c) = static_cast<uint8_t>(enable ? 1 : 0);
+
+    if (enable) {
+        Instance* inst = s_playerInstance;
+        if (playerQueryCombatBlendIndex(inst) > -1 && FieldAt<uint8_t>(gPlayer, 0x72c) != 0) {
+            void* animGraph = FieldAt<void*>(FieldAt<void*>(inst, 0xf4), 0x04);
+            const float rem = 1.0f - FieldAt<float>(animGraph, 0x730);
+            if (rem > 0.0f) {
+                FieldAt<float>(gPlayer, 0x724) = rem * 4.0f;
+                FieldAt<float>(gPlayer, 0x728) = 4.0f;
+            } else {
+                FieldAt<float>(gPlayer, 0x724) = 0.0f;
+            }
+        }
+    } else {
+        void* animGraph = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+        const float cur = FieldAt<float>(animGraph, 0x730);
+        if (cur > 0.0f) {
+            FieldAt<float>(gPlayer, 0x724) = cur * 4.0f;
+            FieldAt<float>(gPlayer, 0x728) = 4.0f;
+        } else {
+            FieldAt<float>(gPlayer, 0x724) = 0.0f;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 122: 0x005a7600 (PDB: 0x005a9ed0 / ?razSwitchVAnim@@YAXPAUInstance@@PAUAnimBlend@@HHHHCP_N@Z)
+// ---------------------------------------------------------------------------
+void razSwitchVAnim(Instance* instance, AnimBlend* animBlend, int startFrame, int interpFrames, int sectionMode, int loopMode, signed char section, bool mirror)
+{
+    void* playerData = FieldAt<void*>(instance, 0x23c);
+    if (startFrame == -1) {
+        startFrame = static_cast<int>(FieldAt<uint8_t>(animBlend, 0x18));
+    }
+    if (interpFrames == -1) {
+        void* curBlend = FieldAt<void*>(playerData, 0x2c);
+        if (curBlend && FieldAt<uint8_t>(curBlend, 0x19) != 0) {
+            interpFrames = static_cast<int>(FieldAt<uint8_t>(curBlend, 0x19));
+        } else {
+            interpFrames = static_cast<int>(FieldAt<uint8_t>(animBlend, 0x17));
+        }
+    }
+    if (sectionMode == -1) {
+        sectionMode = static_cast<int>(FieldAt<uint8_t>(animBlend, 0x1a));
+    }
+    if (loopMode == -1) {
+        loopMode = static_cast<int>(FieldAt<uint8_t>(animBlend, 0x14));
+    }
+
+    if (section == 0) {
+        FieldAt<AnimBlend*>(playerData, 0x2c) = animBlend;
+    }
+
+    const signed char boneSetIdx = FieldAt<signed char>(animBlend, 0x1d);
+    void* boneWeights = nullptr;
+    if (boneSetIdx != -1) {
+        boneWeights = RawBytes(BonesetWeightsFull()) - 0x20 + (static_cast<int>(boneSetIdx) << 5);
+    }
+
+    void* animBase = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+    void* proc = RawBytes(animBase) + static_cast<int>(section) * 0x5f0;
+
+    const uint8_t blendMirror = (FieldAt<uint8_t>(animBlend, 0x1e) >> 7) ^ static_cast<uint8_t>(mirror ? 1 : 0);
+    if (blendMirror != 0) {
+        FieldAt<uint8_t>(proc, 0x14e) |= 0x20u;
+    } else {
+        FieldAt<uint8_t>(proc, 0x14e) &= static_cast<uint8_t>(~0x20u);
+    }
+
+    const int blendFlags = static_cast<int>(FieldAt<uint8_t>(animBlend, 0x15));
+    Retail_AnimProcSwitchBlend(proc, animBlend, startFrame, interpFrames, loopMode, blendFlags, sectionMode, boneWeights, 1);
+
+    const float speed = static_cast<float>(FieldAt<uint16_t>(animBlend, 0x12)) * kAnimSpeedScale;
+    Retail_AnimProcSetSpeed(proc, speed);
+
+    if (section == 1) {
+        playerInvBoneSetAnimChange(instance);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 123: 0x005a7700 (PDB: 0x005a9fd0 / ?razSwitchVAnim@@YAXPAUInstance@@PAUAnimBlend@@0C_N@Z)
+// ---------------------------------------------------------------------------
+void razSwitchVAnim(Instance* instance, AnimBlend* animBlend, Instance* hostInstance, signed char section, bool mirror)
+{
+    void* animGraph = FieldAt<void*>(instance, 0xf4);
+    void* animBase = FieldAt<void*>(animGraph, 0x04);
+    void* proc = RawBytes(animBase) + static_cast<int>(section) * 0x5f0;
+
+    if (section == 0) {
+        void* playerData = FieldAt<void*>(instance, 0x23c);
+        FieldAt<AnimBlend*>(playerData, 0x2c) = animBlend;
+    }
+
+    const uint8_t blendMirror = (FieldAt<uint8_t>(animBlend, 0x1e) >> 7) ^ static_cast<uint8_t>(mirror ? 1 : 0);
+    if (blendMirror != 0) {
+        FieldAt<uint8_t>(proc, 0x14e) |= 0x20u;
+    } else {
+        FieldAt<uint8_t>(proc, 0x14e) &= static_cast<uint8_t>(~0x20u);
+    }
+
+    if (hostInstance && hostInstance != instance) {
+        Object* hostObj = FieldAt<Object*>(hostInstance, 0x94);
+        Retail_AnimGraphPlayHostedBlend(animGraph, hostObj, animBlend, static_cast<int>(section), 1);
+    } else {
+        Retail_AnimGraphPlayBlend(animGraph, animBlend, static_cast<int>(section), 1);
+    }
+
+    const float speed = static_cast<float>(FieldAt<uint16_t>(animBlend, 0x12)) * kAnimSpeedScale;
+    Retail_AnimProcSetSpeed(proc, speed);
+
+    if (section == 1) {
+        playerInvBoneSetAnimChange(instance);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 124: 0x005a77c0 (PDB: 0x005aa090 / ?razInitCollision@@YAXPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+void razInitCollision(Instance* instance)
+{
+    const int modelIdx = static_cast<int>(FieldAt<signed char>(instance, 0xb1));
+    uint8_t* hModelTable = FieldAt<uint8_t*>(instance, 0x9c);
+    uint8_t* hModelEntry = hModelTable + (modelIdx << 4);
+    uint8_t* hPrim = FieldAt<uint8_t*>(hModelEntry, 0x00);
+    const uint32_t primCount = FieldAt<uint32_t>(hModelEntry, 0x04);
+
+    for (uint32_t i = 0; i < primCount; ++i, hPrim += 8) {
+        if (hPrim[2] == 1) {
+            uint8_t* primData = FieldAt<uint8_t*>(hPrim, 0x04);
+            const uint8_t primType = primData[2];
+            if (primType == 9 || primType == 7) {
+                hPrim[0] &= static_cast<uint8_t>(~0x01u);
+                hPrim[1] |= 0x34u;
+            } else {
+#ifdef TRL_USE_RETAIL_GLOBALS
+                using Fn = void(__cdecl*)(Instance*, void*);
+                reinterpret_cast<Fn>(0x00555050u)(instance, hPrim);
+#endif
+            }
+        }
+    }
+
+    void* objData = FieldAt<void*>(instance, 0x1c0);
+    const float capsuleLen = FieldAt<float>(objData, 0x08) - 200.0f - 64.0f;
+
+#ifdef TRL_USE_RETAIL_GLOBALS
+    if (!ProxyAllocInitFlag()) {
+        using InitAllocFn = void(__cdecl*)();
+        reinterpret_cast<InitAllocFn>(0x005d9a00u)();
+    }
+    void* alloc = ProxyAllocatorPtr();
+    void* vtbl = FieldAt<void*>(alloc, 0x00);
+    using AllocFn = void*(__thiscall*)(void*, uint32_t, uint32_t);
+    void* mem = FieldAt<AllocFn>(vtbl, 0x34)(alloc, 0x710u, 0u);
+    void* proxy = nullptr;
+    if (mem) {
+        using CtorFn = void*(__thiscall*)(void*);
+        proxy = reinterpret_cast<CtorFn>(0x0054ff00u)(mem);
+    }
+    FieldAt<void*>(instance, 0xf8) = proxy;
+    using InitProxyFn = void(__thiscall*)(void*, Instance*, float, float, float, float, float, float, uint8_t, uint32_t);
+    reinterpret_cast<InitProxyFn>(0x005514b0u)(
+        proxy, instance, 100.0f, capsuleLen, 28.82383f, 5.72443f, 3.4028235e38f, 3.4028235e38f, 8u, 1u);
+
+    cdc::Vector3 zeroOff = MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    using SetOffFn = void(__thiscall*)(void*, const cdc::Vector3*);
+    reinterpret_cast<SetOffFn>(0x00550270u)(proxy, &zeroOff);
+
+    cdc::Vector3 initPos = FieldAt<cdc::Vector3>(FieldAt<void*>(instance, 0x80), 0x70);
+    using SetPosFn = void(__thiscall*)(void*, const cdc::Vector3*);
+    reinterpret_cast<SetPosFn>(0x005502b0u)(proxy, &initPos);
+
+    using TeleportFn = void(__thiscall*)(void*);
+    reinterpret_cast<TeleportFn>(0x00551920u)(proxy);
+#else
+    (void)capsuleLen;
+#endif
+}
+
+// ---------------------------------------------------------------------------
+// Proc 125: 0x005a7920 (PDB: 0x005aa1f0 / ?playerUpdateTargetPos@@YAX_N@Z)
+// ---------------------------------------------------------------------------
+void playerUpdateTargetPos(bool resetYaw)
+{
+    const uint32_t curState = GetCurrentPlayerStateId();
+    if (curState == 0x30) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    Instance* inst = s_playerInstance;
+    SenseTarget* target = nullptr;
+    const uint32_t flags = p->uCombatFlags;
+
+    if ((flags & 0x8000u) != 0) {
+        target = Retail_SenseGetBestTarget(CombatSenseManager(), 6);
+    } else if ((flags & 0x01000000u) != 0) {
+        target = nullptr;
+    } else if (playerInvItemThrown(-1) && playerInvInUse() && (flags & 0x02000000u) == 0) {
+        target = nullptr;
+    } else if (curState == 0x20 || (flags & 0x10000u) != 0) {
+        target = nullptr;
+    } else if (p->iCurItem == 2) {
+        const uint32_t senseType = (flags & 0x800u) ? 3u : 2u;
+        target = Retail_SenseGetBestTarget(CombatSenseManager(), senseType);
+    } else {
+        const uint8_t lockMode = FieldAt<uint8_t>(p, 0x3e6);
+        if (lockMode == 0) {
+            if (FieldAt<uint8_t>(p, 0x490) != 0) {
+                target = reinterpret_cast<SenseTarget*>(RawBytes(p) + 0x480);
+            }
+            if (!target) {
+                target = Retail_SenseGetBestTarget(CombatSenseManager(), 1);
+                if (!target) {
+                    target = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+                }
+            }
+        } else {
+            if (FieldAt<float>(p, 0x6fc) >= 0.0f) {
+                target = reinterpret_cast<SenseTarget*>(RawBytes(p) + 0x480);
+            } else if ((flags & 0x20u) != 0) {
+                target = Retail_SenseGetBestTarget(CombatSenseManager(), 1);
+            } else if ((flags & 0x40000u) != 0) {
+                SenseTarget** lockPtr = FieldAt<SenseTarget**>(p, 0x4c0);
+                target = lockPtr ? *lockPtr : nullptr;
+            } else if ((flags & 0x02000000u) != 0 || (lockMode == 3 && (flags & 0x03000000u) == 0)) {
+                target = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+            }
+        }
+    }
+
+    p = gPlayer;
+    if ((p->uCombatFlags & 0x01000000u) != 0) {
+        FieldAt<float>(p, 0x784) = CameraYawGlobal() + kPi;
+    } else if (resetYaw) {
+        FieldAt<float>(p, 0x784) = FieldAt<float>(inst, 0x38);
+    }
+
+    p = gPlayer;
+    cdc::Vector3 targetPos = FieldAt<cdc::Vector3>(p, 0x760);
+
+    if (GetCurrentPlayerStateId() == 0x20 ||
+        (FieldAt<uint8_t>(p, 0x3e6) == 0 && (p->uCombatFlags & 0x01000000u) != 0)) {
+        cdc::Vector3 rayDir = MakeVec3(
+            CameraAimEndGlobal().x - CameraAimStartGlobal().x,
+            CameraAimEndGlobal().y - CameraAimStartGlobal().y,
+            CameraAimEndGlobal().z - CameraAimStartGlobal().z);
+        Vec3Normalize3(rayDir);
+
+        const float maxDist = FieldAt<float>(playerData, 0x814);
+        const cdc::Vector3 aimStart = CameraAimStartGlobal();
+        const cdc::Vector3 scaledDir = MakeVec3(rayDir.x * maxDist, rayDir.y * maxDist, rayDir.z * maxDist);
+        const cdc::Vector3 aimEnd = MakeVec3(aimStart.x + scaledDir.x, aimStart.y + scaledDir.y, aimStart.z + scaledDir.z);
+
+        alignas(16) uint8_t traceBuf[0x60]{};
+        FieldAt<cdc::Vector3>(traceBuf, 0x30) = aimStart;
+        FieldAt<cdc::Vector3>(traceBuf, 0x40) = aimEnd;
+        FieldAt<uint32_t>(traceBuf, 0x50) = 0x0fu;
+        FieldAt<Instance*>(traceBuf, 0x54) = inst;
+
+        Retail_PhysicsLineTrace(5507.189f, traceBuf, inst);
+        FieldAt<Instance*>(gPlayer, 0x4c4) = nullptr;
+
+        Instance* hitInst = FieldAt<Instance*>(traceBuf, 0x1c);
+        if (hitInst) {
+            const cdc::Vector3 hitPos = FieldAt<cdc::Vector3>(traceBuf, 0x40);
+            cdc::Vector3 delta = MakeVec3(hitPos.x - aimStart.x, hitPos.y - aimStart.y, hitPos.z - aimStart.z);
+            const float minDist = FieldAt<float>(playerData, 0x810);
+            if (Vec3LengthSq(delta) < minDist * minDist) {
+                Vec3Normalize3(delta);
+                delta.x *= minDist;
+                delta.y *= minDist;
+                delta.z *= minDist;
+                targetPos = MakeVec3(aimStart.x + delta.x, aimStart.y + delta.y, aimStart.z + delta.z);
+            } else {
+                targetPos = hitPos;
+            }
+            FieldAt<float>(gPlayer, 0x4c8) = Vec3Length(delta);
+            const uint32_t hitType = FieldAt<uint32_t>(traceBuf, 0x10);
+            if (hitType == 1 || hitType == 5 || hitType == 10) {
+                FieldAt<Instance*>(gPlayer, 0x4c4) = hitInst;
+            }
+        } else {
+            targetPos = aimEnd;
+            FieldAt<float>(gPlayer, 0x4c8) = FieldAt<float>(playerData, 0x814);
+        }
+    } else if (target) {
+        if (Retail_SenseTargetIsValid(target)) {
+            Retail_SenseTargetGetPos(&targetPos, target);
+        } else {
+            targetPos = FieldAt<cdc::Vector3>(gPlayer, 0x760);
+        }
+        if (FieldAt<uint8_t>(gPlayer, 0x781) != 0) {
+            const cdc::Vector3* instPos = reinterpret_cast<const cdc::Vector3*>(RawBytes(inst) + 0x10);
+            FieldAt<float>(gPlayer, 0x784) = Retail_CalcAngleToPoint(instPos, &targetPos);
+        }
+    } else {
+        if ((p->uCombatFlags & 0x10000u) != 0) {
+            return;
+        }
+        if ((p->uCombatFlags & 0x800u) != 0) {
+            const float dist = std::sqrt(0.5f) * 10000.0f;
+            cdc::Vector3 dir{};
+            Retail_DirectionFromZRot(&dir, FieldAt<float>(inst, 0x38));
+            dir.x *= dist;
+            dir.y *= dist;
+            dir.z = dir.z * dist + dist;
+            const cdc::Vector3 instPos = FieldAt<cdc::Vector3>(inst, 0x10);
+            targetPos = MakeVec3(instPos.x + dir.x, instPos.y + dir.y, instPos.z + dir.z + GetHeightBias());
+        } else {
+            const float yaw = ((p->uCombatFlags & 0x01000000u) != 0 || FieldAt<uint8_t>(p, 0x781) != 0)
+                ? FieldAt<float>(p, 0x784)
+                : FieldAt<float>(inst, 0x38);
+            cdc::Vector3 dir{};
+            Retail_DirectionFromZRot(&dir, yaw);
+            dir.x *= 10000.0f;
+            dir.y *= 10000.0f;
+            dir.z *= 10000.0f;
+            const cdc::Vector3 instPos = FieldAt<cdc::Vector3>(inst, 0x10);
+            targetPos = MakeVec3(instPos.x + dir.x, instPos.y + dir.y, instPos.z + dir.z + GetHeightBias());
+        }
+    }
+
+    FieldAt<cdc::Vector3>(gPlayer, 0x760) = targetPos;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 126: 0x005a7ee0 (PDB: 0x005aa7b0 / ?RAZIEL_DebugHurtRaziel@@YAXXZ)
+// ---------------------------------------------------------------------------
+void RAZIEL_DebugHurtRaziel()
+{
+    Instance* inst = s_playerInstance;
+    void* objData = FieldAt<void*>(inst, 0x1c0);
+    const int dmg = static_cast<int>(FieldAt<float>(objData, 0xa4) * 0.25f);
+    Retail_PlayerDamage(static_cast<float>(dmg), 0, 0);
+
+    inst = s_playerInstance;
+    objData = FieldAt<void*>(inst, 0x1c0);
+    const short hitAnim = FieldAt<short>(objData, 0x8aa);
+    const cdc::Vector3& pos = FieldAt<cdc::Vector3>(inst, 0x10);
+    PLAYER_PlayHitReaction(inst, pos, hitAnim);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 127: 0x005a7f40 (PDB: 0x005aa810 / ?razInitIdle@@YAXPAUIdle@@@Z)
+// ---------------------------------------------------------------------------
+void razInitIdle(Idle* idle)
+{
+    Player* p = gPlayer;
+    Idle* prevIdle = FieldAt<Idle*>(p, 0x5d8);
+    int interpFrames = prevIdle ? static_cast<int>(FieldAt<int16_t>(prevIdle, 0x20)) : -1;
+
+    Instance* inst = s_playerInstance;
+    AnimBlend* blend = FieldAt<AnimBlend*>(idle, 0x00);
+    razSwitchVAnim(inst, blend, -1, interpFrames, -1, -1, 0, false);
+
+    void* animBase = FieldAt<void*>(FieldAt<void*>(inst, 0xf4), 0x04);
+    Retail_AnimProcSetAnimId(animBase, -1);
+
+    PLAYER_SetProxyShape(FieldAt<ProxyShape*>(idle, 0x04));
+
+    if (FieldAt<uint8_t>(blend, 0x14) == 2) {
+        Retail_SetIdleDurationTimer(FieldAt<float>(idle, 0x18));
+    }
+
+    p = gPlayer;
+    FieldAt<Idle*>(p, 0x5d8) = idle;
+    FieldAt<Idle*>(p, 0x5d4) = idle;
+    FieldAt<float>(p, 0x5dc) = FieldAt<float>(p, 0x5d0);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 128: 0x005a8080 (PDB: 0x005aa950 / ?razDefaultIdle@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void razDefaultIdle()
+{
+    void* tune = playerData;
+    if (!tune) {
+        return;
+    }
+    Idle* idleList = FieldAt<Idle*>(tune, 0x64);
+    if (idleList && FieldAt<Idle*>(gPlayer, 0x5d4) != idleList) {
+        razInitIdle(idleList);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 129: 0x005a80b0 (PDB: 0x005aa980 / ?razProcessIdle@@YAXXZ)
+// ---------------------------------------------------------------------------
+void razProcessIdle()
+{
+    if ((GlobalDebugFlags() & 0x8000u) != 0) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    Instance* inst = s_playerInstance;
+    void* objData = FieldAt<void*>(inst, 0x1c0);
+
+    if ((FieldAt<uint8_t>(p, 0xf0) & 0x08u) != 0) {
+        Idle* overrideIdle = FieldAt<Idle*>(objData, 0xbd4);
+        if (overrideIdle && FieldAt<Idle*>(p, 0x5d4) != overrideIdle) {
+            razInitIdle(overrideIdle);
+        }
+        return;
+    }
+
+    const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(inst, 0x10);
+    const cdc::Vector3& camPos = CameraPosGlobal();
+    const cdc::Vector3 diff = MakeVec3(camPos.x - instPos.x, camPos.y - instPos.y, camPos.z - instPos.z);
+    const float maxCamDist = FieldAt<float>(objData, 0xbd8);
+    if (Vec3LengthSq(diff) < maxCamDist * maxCamDist) {
+        razDefaultIdle();
+        return;
+    }
+
+    Idle* curIdle = FieldAt<Idle*>(p, 0x5d4);
+    if (curIdle) {
+        FieldAt<float>(p, 0x5d0) += FrameDeltaTime();
+        if (FieldAt<float>(gPlayer, 0x5d0) - FieldAt<float>(gPlayer, 0x5dc) <= FieldAt<float>(curIdle, 0x18)) {
+            return;
+        }
+    }
+
+    Idle* idleTable = FieldAt<Idle*>(playerData, 0x64);
+    const uint32_t idleCount = FieldAt<uint32_t>(playerData, 0x68);
+    if (idleCount == 0 || !idleTable) {
+        return;
+    }
+
+    uint32_t idx = Retail_RNGNext() % idleCount;
+    for (uint32_t tried = 0; tried < idleCount; ++tried) {
+        Idle* cand = &idleTable[idx];
+        if (razIsIdleValid(cand)) {
+            razInitIdle(cand);
+            return;
+        }
+        idx = (idx + 1) % idleCount;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 130: 0x005a8210 (PDB: 0x005aab10 / ?PLAYER_TestVerticalSpace@@YAMABVVector3@cdc@@MM@Z)
+// ---------------------------------------------------------------------------
+float PLAYER_TestVerticalSpace(const cdc::Vector3& pos, float testDist, float zOffset)
+{
+    cdc::Vector3 start = pos;
+    cdc::Vector3 end = pos;
+    start.z += zOffset;
+    end.z += testDist;
+
+    alignas(16) uint8_t resultBuf[0x40]{};
+    FieldAt<uint32_t>(resultBuf, 0x00) = 0x3fu;
+    Retail_PhysicsCollideSphereRay(0x002c19e7u, &start, &end, resultBuf, s_playerInstance);
+
+    if (FieldAt<int32_t>(resultBuf, 0x10) > 0) {
+        return FieldAt<float>(resultBuf, 0x14) - pos.z;
+    }
+    return testDist;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 131: 0x005a82c0 (PDB: 0x005aabc0 / ?playerOkToStand@@YA_NPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+bool playerOkToStand(Instance* instance)
+{
+    const float standHeight = FieldAt<float>(playerData, 0x08);
+    const float space = PLAYER_TestVerticalSpace(FieldAt<cdc::Vector3>(instance, 0x10), standHeight, standHeight * 0.1f);
+    return space == FieldAt<float>(playerData, 0x08);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 132: 0x005a8310 (PDB: 0x005aac10 / ?playerInvProcessAimBlend@@YAXPAUInstance@@_N@Z)
+// ---------------------------------------------------------------------------
+void playerInvProcessAimBlend(Instance* instance, bool ignoreCamera)
+{
+    void* animBase = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+    uint8_t* proc1 = RawBytes(animBase) + 0x5f0;
+    if (!proc1) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    const signed char slot = static_cast<signed char>(p->iCurItem);
+    if (slot == -1) {
+        return;
+    }
+    const uint32_t invState = FieldAt<uint32_t>(p, 0x38);
+    if (invState == 0 || invState == 0x0b) {
+        return;
+    }
+    Instance* itemInst = InvItems(p)[slot].pInst;
+    if (!itemInst) {
+        return;
+    }
+
+    void* itemProp = reinterpret_cast<void*>(Retail_InstanceQuery(itemInst, 0x2fu));
+    const uint8_t blendType = FieldAt<uint8_t>(proc1, 0x153);
+    if (blendType == 0) {
+        return;
+    }
+
+    cdc::Vector3 origin = FieldAt<cdc::Vector3>(instance, 0x10);
+    origin.z += GetHeightBias();
+
+    const cdc::Vector3& targetPos = FieldAt<cdc::Vector3>(gPlayer, 0x760);
+    cdc::Vector3 toTarget = MakeVec3(targetPos.x - origin.x, targetPos.y - origin.y, targetPos.z - origin.z);
+
+    float paramU = 0.5f;
+    float paramV = 0.5f;
+
+    cdc::Euler camEuler{};
+    if (!ignoreCamera && CameraCtrlGlobalPtr()) {
+        camEuler = FieldAt<cdc::Euler>(CameraCtrlGlobalPtr(), 0x40);
+    }
+    camEuler.z = 0.0f;
+
+    cdc::Matrix camMat = MatrixFromEuler(camEuler);
+    const cdc::Euler& instEuler = FieldAt<cdc::Euler>(instance, 0x30);
+    cdc::Matrix instMat = MatrixFromEuler(instEuler);
+
+    cdc::Quat qInst = QuatFromMatrix(instMat);
+    cdc::Quat qCam = QuatFromMatrix(camMat);
+    cdc::Quat qCombined = QuatMul(qInst, qCam);
+    cdc::Quat qInv = QuatConjugate(qCombined);
+
+    cdc::Vector3 localDir = QuatRotateVec(qInv, toTarget);
+
+    const float rawYaw = WrapAnglePi(std::atan2(-localDir.x, -localDir.y) - kHalfPi);
+    float yawLimit = 0.0f;
+    float clampedYaw = 0.0f;
+    if (rawYaw > 0.0f) {
+        const float propMax = FieldAt<float>(itemProp, 0x28);
+        yawLimit = ((propMax > 0.0f) ? propMax : FieldAt<float>(playerData, 0x350)) * kDegToRad;
+        clampedYaw = ClampFloat(rawYaw, 0.0f, yawLimit);
+    } else {
+        const float propMin = FieldAt<float>(itemProp, 0x2c);
+        yawLimit = ((propMin > 0.0f) ? propMin : FieldAt<float>(playerData, 0x354)) * kDegToRad;
+        clampedYaw = ClampFloat(rawYaw, -yawLimit, 0.0f);
+    }
+
+    const float horizLen = Vec3Length2D(localDir);
+    const float rawPitch = -std::atan2(localDir.z, horizLen);
+    const float propPitch = FieldAt<float>(itemProp, 0x30);
+    const float pitchLimit = ((propPitch > 0.0f) ? propPitch : FieldAt<float>(playerData, 0x358)) * kDegToRad;
+    const float clampedPitch = ClampFloat(rawPitch, -pitchLimit, pitchLimit);
+
+    if (blendType == 6) {
+        if (GetCurrentPlayerTopStateId() == 0x2c) {
+            paramU = clampedPitch / pitchLimit;
+        } else {
+            paramU = -(clampedYaw / yawLimit);
+        }
+    } else if (blendType == 5 || blendType == 8 || blendType == 0x0b) {
+        paramU = -(clampedYaw / yawLimit);
+        paramV = (clampedPitch + pitchLimit) / (pitchLimit * 2.0f);
+    }
+
+    FieldAt<float>(proc1, 0x130) = paramU;
+    FieldAt<float>(proc1, 0x134) = paramV;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 133: 0x005a8640 (PDB: 0x005aaf40 / ?playerInvGetThrowData@@YAXPAUInstance@@AAVVector3@cdc@@AAMPAUSenseTarget@@@Z)
+// ---------------------------------------------------------------------------
+void playerInvGetThrowData(Instance* instance, cdc::Vector3& outTargetPos, float& outThrowSpeed, SenseTarget* target)
+{
+    float frac = 0.0f;
+    void* tune = playerData;
+
+    if (target) {
+        cdc::Vector3 targetWorld{};
+        Retail_SenseTargetGetPos(&targetWorld, target);
+        const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(instance, 0x10);
+        const cdc::Vector3 delta = MakeVec3(targetWorld.x - instPos.x, targetWorld.y - instPos.y, targetWorld.z - instPos.z);
+        const float dist2D = Vec3Length2D(delta);
+        const float minDist = FieldAt<float>(tune, 0x7a0);
+        const float maxDist = FieldAt<float>(tune, 0x7a4);
+
+        if (dist2D <= minDist) {
+            frac = 0.0f;
+            const float scale = minDist / dist2D;
+            outTargetPos = MakeVec3(instPos.x + delta.x * scale, instPos.y + delta.y * scale, instPos.z + delta.z * scale);
+        } else if (dist2D > maxDist) {
+            frac = 1.0f;
+            const float scale = maxDist / dist2D;
+            outTargetPos = MakeVec3(instPos.x + delta.x * scale, instPos.y + delta.y * scale, instPos.z + delta.z * scale);
+        } else {
+            frac = (dist2D - minDist) / (maxDist - minDist);
+            outTargetPos = targetWorld;
+        }
+    } else {
+        Player* p = gPlayer;
+        const float maxCharge = (p->iCurItem == 8) ? FieldAt<float>(tune, 0x79c) : FieldAt<float>(tune, 0x798);
+        frac = 1.0f + (FieldAt<float>(p, 0x708) + 1.0f) / maxCharge;
+        if (frac > 1.0f) {
+            frac = 1.0f;
+        } else if (frac < 0.0f) {
+            frac = 0.0f;
+        }
+
+        const cdc::Vector3& aimPos = FieldAt<cdc::Vector3>(p, 0x760);
+        const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(instance, 0x10);
+        cdc::Vector3 dir = MakeVec3(aimPos.x - instPos.x, aimPos.y - instPos.y, 0.0f);
+        Vec3Normalize3(dir);
+
+        const float minDist = FieldAt<float>(tune, 0x7a0);
+        const float maxDist = FieldAt<float>(tune, 0x7a4);
+        const float throwDist = minDist + (maxDist - minDist) * frac;
+        outTargetPos = MakeVec3(instPos.x + dir.x * throwDist, instPos.y + dir.y * throwDist, instPos.z + dir.z * throwDist);
+    }
+
+    const float minSpeed = FieldAt<float>(playerData, 0x7a8);
+    const float maxSpeed = FieldAt<float>(playerData, 0x7ac);
+    outThrowSpeed = minSpeed + (maxSpeed - minSpeed) * frac;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 134: 0x005a8840 (PDB: 0x005ab140 / ?playerGetTarget@@YAPAUSenseTarget@@XZ)
+// ---------------------------------------------------------------------------
+SenseTarget* playerGetTarget()
+{
+    void* pd = FieldAt<void*>(s_playerInstance, 0x23c);
+    void* smNode = FieldAt<void*>(pd, 0x04);
+    if (FieldAt<uint32_t>(smNode, 0x04) == 0x30) {
+        return nullptr;
+    }
+    void* subState = FieldAt<void*>(smNode, 0x10);
+    if (FieldAt<uint32_t>(subState, 0x04) == 0x20) {
+        return nullptr;
+    }
+
+    Player* p = gPlayer;
+    const uint32_t flags = p->uCombatFlags;
+    if ((flags & 0x10000u) != 0) {
+        return nullptr;
+    }
+
+    const signed char slot = static_cast<signed char>(p->iCurItem);
+    if (slot == 2) {
+        return Retail_SenseGetBestTarget(CombatSenseManager(), (flags & 0x800u) ? 3u : 2u);
+    }
+
+    if (slot != -1) {
+        Instance* item = InvItems(p)[slot].pInst;
+        if (item && Retail_InstanceQuery(item, 0x30u) == 0) {
+            if (!playerInvItemThrown(-1)) {
+                return nullptr;
+            }
+        }
+    }
+
+    p = gPlayer;
+    const uint32_t curFlags = p->uCombatFlags;
+    if ((curFlags & 0x8000u) != 0) {
+        return Retail_SenseGetBestTarget(CombatSenseManager(), 6);
+    }
+
+    const uint8_t lockMode = FieldAt<uint8_t>(p, 0x3e6);
+    if (lockMode == 0) {
+        if (FieldAt<uint8_t>(p, 0x490) != 0) {
+            return reinterpret_cast<SenseTarget*>(RawBytes(p) + 0x480);
+        }
+        SenseTarget* t = Retail_SenseGetBestTarget(CombatSenseManager(), 1);
+        if (t) {
+            return t;
+        }
+        return Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+    }
+
+    if ((curFlags & 0x20u) != 0) {
+        return Retail_SenseGetBestTarget(CombatSenseManager(), 1);
+    }
+    if ((curFlags & 0x40000u) != 0) {
+        SenseTarget** lockPtr = FieldAt<SenseTarget**>(p, 0x4c0);
+        return lockPtr ? *lockPtr : nullptr;
+    }
+    if (FieldAt<float>(p, 0x6fc) >= 0.0f) {
+        return reinterpret_cast<SenseTarget*>(RawBytes(p) + 0x480);
+    }
+    return Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 135: 0x005a8990 (PDB: 0x005ab290 / ?playerGetVictim@@YAPAUInstance@@XZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+Instance* playerGetVictim()
+{
+    SenseTarget* target = playerGetTarget();
+    if (!target) {
+        return nullptr;
+    }
+    return Retail_ResolveInstanceRef(RawBytes(target) + 0x04);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 136: 0x005a89b0 (PDB: 0x005ab2b0 / ?playerInvUseItem@@YA_NXZ)
+// ---------------------------------------------------------------------------
+bool playerInvUseItem()
+{
+    Player* p = gPlayer;
+    const uint32_t flags = p->uCombatFlags;
+    if ((flags & 0x40u) != 0) {
+        return false;
+    }
+    const signed char slot = static_cast<signed char>(p->iCurItem);
+    if (slot == -1) {
+        return false;
+    }
+
+    Instance* playerInst = s_playerInstance;
+    SInvItem& invSlot = InvItems(p)[slot];
+    Instance* itemInst = ((flags & 0x80u) != 0) ? invSlot.pInstLH : invSlot.pInst;
+    if (!itemInst) {
+        return false;
+    }
+
+    void* itemProp = reinterpret_cast<void*>(Retail_InstanceQuery(itemInst, 0x2fu));
+    void* weapProp = reinterpret_cast<void*>(Retail_InstanceQuery(itemInst, 0x30u));
+    if (!itemProp) {
+        return false;
+    }
+
+    SenseTarget* target = playerGetTarget();
+    Instance* targetInst = nullptr;
+    if (target) {
+        targetInst = Retail_ResolveInstanceRef(RawBytes(target) + 0x04);
+        if (targetInst && (FieldAt<uint32_t>(targetInst, 0xa4) & 0x00400000u) == 0) {
+            Retail_InstancePost(targetInst, 0x01000060u, 0);
+        }
+    }
+
+    cdc::Vector3 aimPos{};
+    float throwSpeed = 0.0f;
+
+    if (playerInvItemThrown(-1)) {
+        SenseTarget* throwTarget = ((gPlayer->uCombatFlags & 0x00200000u) != 0) ? target : nullptr;
+        playerInvGetThrowData(playerInst, aimPos, throwSpeed, throwTarget);
+        FieldAt<float>(gPlayer, 0x708) = 0.0f;
+    } else if (target) {
+        if (gPlayer->iCurItem == 1 && FieldAt<uint8_t>(gPlayer, 0x3e4) == 2) {
+            uint16_t arcParam = 0;
+            const signed char wSlot = static_cast<signed char>(gPlayer->iCurWeapon);
+            if (wSlot != -1) {
+                Instance* wInst = InvItems(gPlayer)[wSlot].pInst;
+                void* wObjData = FieldAt<void*>(wInst, 0x1c0);
+                if (wObjData) {
+                    arcParam = FieldAt<uint16_t>(wObjData, 0x26);
+                }
+            }
+            Retail_CalcExcaliburArcTarget(&aimPos, s_playerInstance, target, arcParam, 6);
+        } else {
+            void* reticle = FieldAt<void*>(gPlayer, 0x538);
+            if ((FieldAt<uint8_t>(reticle, 0x24) & 0x20u) != 0) {
+                const int nodeIdx = static_cast<int>(Retail_InstanceQuery(targetInst, 0x14bu));
+                if (nodeIdx > -1) {
+                    uint8_t* matrices = FieldAt<uint8_t*>(targetInst, 0x80);
+                    aimPos = FieldAt<cdc::Vector3>(matrices + (nodeIdx << 6), 0x30);
+                } else {
+                    cdc::Matrix nodeMat{};
+                    Retail_GetInstanceSubNodePos(targetInst, -nodeIdx, &nodeMat, 0);
+                    aimPos = MakeVec3(nodeMat.col3.x, nodeMat.col3.y, nodeMat.col3.z, nodeMat.col3.w);
+                }
+            } else {
+                Retail_SenseTargetGetPos(&aimPos, target);
+            }
+        }
+    } else {
+        aimPos = FieldAt<cdc::Vector3>(gPlayer, 0x760);
+    }
+
+    // Build evWeaponFireData packet on stack (0x40 bytes)
+    alignas(16) uint8_t fireMsg[0x40]{};
+    fireMsg[0x00] = 1;
+    fireMsg[0x01] = 0;
+    fireMsg[0x02] = 0;
+    FieldAt<cdc::Vector3>(fireMsg, 0x10) = aimPos;
+    FieldAt<float>(fireMsg, 0x24) = throwSpeed;
+    FieldAt<int16_t>(fireMsg, 0x3a) = -1;
+    FieldAt<int16_t>(fireMsg, 0x3c) = -1;
+
+    if (weapProp) {
+        void* reticle = FieldAt<void*>(gPlayer, 0x538);
+        FieldAt<float>(fireMsg, 0x20) = Retail_CombatReticleGetSpread(reticle);
+        Retail_CombatReticleGetSpreadOffset(
+            reticle,
+            reinterpret_cast<float*>(fireMsg + 0x28),
+            reinterpret_cast<float*>(fireMsg + 0x2c),
+            fireMsg + 0x02);
+        Retail_CombatReticleOnFire(reticle, FieldAt<float>(weapProp, 0x6c));
+        if ((FieldAt<uint8_t>(reticle, 0x24) & 0x20u) != 0) {
+            fireMsg[0x01] = 1;
+        }
+    } else {
+        FieldAt<float>(fireMsg, 0x20) = 0.0f;
+        FieldAt<float>(fireMsg, 0x28) = 0.0f;
+        FieldAt<float>(fireMsg, 0x2c) = 0.0f;
+    }
+
+    FieldAt<float>(fireMsg, 0x30) = -1.0f;
+    if (FieldAt<uint8_t>(itemProp, 0x45) == 2 && targetInst && FieldAt<void*>(gPlayer, 0x530) == nullptr) {
+        FieldAt<Instance*>(fireMsg, 0x34) = targetInst;
+        FieldAt<int16_t>(fireMsg, 0x38) = FieldAt<int16_t>(target, 0x0c);
+    } else {
+        FieldAt<Instance*>(fireMsg, 0x34) = nullptr;
+        FieldAt<int16_t>(fireMsg, 0x38) = -1;
+    }
+
+    if ((gPlayer->uCombatFlags & 0x20000000u) != 0) {
+        if (Retail_InstanceQuery(itemInst, 0x4au) == 0 && weapProp) {
+            const signed char ammoType = FieldAt<signed char>(weapProp, 0x18);
+            if (ammoType > -1) {
+                uint16_t* ammoBank = reinterpret_cast<uint16_t*>(RawBytes(gPlayer) + 0x444);
+                if (ammoBank[ammoType] > 0) {
+                    --ammoBank[ammoType];
+                }
+            }
+        }
+    }
+
+    FieldAt<uint32_t>(gPlayer, 0xb2c) |= 0x20000000u;
+    Retail_InstancePost(itemInst, 0x00800120u, reinterpret_cast<uintptr_t>(fireMsg));
+
+    if (weapProp) {
+        playerInvUpdateUIWeaponAmmo();
+    } else if (gPlayer->iCurItem == 2) {
+        const uintptr_t grappleObj = Retail_InstanceQuery(itemInst, 0x32u);
+        Retail_SetInstanceRef(RawBytes(gPlayer) + 0x7c0, grappleObj);
+    }
+
+    gPlayer->uCombatFlags |= 0x40u;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 137: 0x005a8d80 (PDB: 0x005ab680 / ?turnTowards@@YAXPAUInstance@@MM@Z)
+// ---------------------------------------------------------------------------
+void turnTowards(Instance* instance, float targetYaw, float maxDelta)
+{
+    float diff = Retail_AngleDiff(FieldAt<float>(instance, 0x38), targetYaw);
+    if (std::fabs(diff) > maxDelta) {
+        diff = (diff < 0.0f) ? -maxDelta : maxDelta;
+    }
+    float newYaw = FieldAt<float>(instance, 0x38) + diff;
+    const float turns = newYaw * kInvTwoPi;
+    newYaw = (turns - std::floor(turns)) * kTwoPi;
+    FieldAt<float>(instance, 0x38) = newYaw;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 138: 0x005a8e00 (PDB: 0x005ab700 / ?playerFindTargetPosition@@YAXPAVVector3@cdc@@PA_N1ABV12@@Z)
+// ---------------------------------------------------------------------------
+void playerFindTargetPosition(cdc::Vector3* outScreenPos, bool* outInFront, bool* outOnScreen, const cdc::Vector3& worldPos)
+{
+    void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    void* reticleTune = FieldAt<void*>(objData, 0x98);
+
+    *outInFront = true;
+    *outOnScreen = true;
+
+    const cdc::Vector3 viewPos = MatrixMulVec3x4(CameraViewMatGlobal(), worldPos);
+    if (viewPos.z > 16.0f) {
+        Retail_TransSetViewMatrix(&CameraViewMatGlobal());
+        Retail_TransProjectWorldToScreen(&worldPos, outScreenPos);
+        outScreenPos->x -= 256.0f;
+        outScreenPos->y -= 224.0f;
+
+        const float maxX = static_cast<float>(256 - FieldAt<int16_t>(reticleTune, 0x02));
+        const float maxY = static_cast<float>(224 - FieldAt<int16_t>(reticleTune, 0x04));
+
+        if (std::fabs(outScreenPos->x) <= maxX && std::fabs(outScreenPos->y) <= maxY) {
+            return;
+        }
+
+        *outOnScreen = false;
+        const float absX = std::fabs(outScreenPos->x);
+        const float absY = std::fabs(outScreenPos->y);
+        float clampedX = 0.0f;
+        float clampedY = 0.0f;
+        if (absY * maxX >= absX * maxY) {
+            clampedX = (absX / absY) * maxY;
+            clampedY = maxY;
+        } else {
+            clampedX = maxX;
+            clampedY = (absY / absX) * maxX;
+        }
+        outScreenPos->x = (outScreenPos->x < 0.0f) ? -clampedX : clampedX;
+        outScreenPos->y = (outScreenPos->y < 0.0f) ? -clampedY : clampedY;
+        outScreenPos->z = static_cast<float>(1000 - FieldAt<int16_t>(reticleTune, 0x00)) * 0.01f * CameraAspectGlobal();
+        return;
+    }
+
+    *outInFront = false;
+    *outOnScreen = false;
+    const float borderX = static_cast<float>(FieldAt<int16_t>(reticleTune, 0x02));
+    outScreenPos->x = (viewPos.x > 0.0f) ? (256.0f - borderX) : (borderX - 256.0f);
+
+    const float angleNorm = std::atan2(viewPos.y, std::fabs(viewPos.x)) * kInvTwoPi;
+    const float maxY = static_cast<float>(224 - FieldAt<int16_t>(reticleTune, 0x04));
+    outScreenPos->y = angleNorm * maxY * 4.0f;
+    outScreenPos->z = static_cast<float>(1000 - FieldAt<int16_t>(reticleTune, 0x00)) * 0.01f * CameraAspectGlobal();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 139: 0x005a90e0 (PDB: 0x005ab9e0 / ?playerDrawSpriteWorld@@YAXIPAUSenseTarget@@@Z)
+// ---------------------------------------------------------------------------
+void playerDrawSpriteWorld(unsigned int spriteType, SenseTarget* target)
+{
+    void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    void* reticleTune = FieldAt<void*>(objData, 0x98);
+
+    cdc::Vector3 worldPos{};
+    if (target) {
+        Retail_SenseTargetGetPos(&worldPos, target);
+    } else {
+        worldPos = FieldAt<cdc::Vector3>(gPlayer, 0x760);
+    }
+
+    cdc::Vector3 screenPos{};
+    bool inFront = false;
+    bool onScreen = false;
+    playerFindTargetPosition(&screenPos, &inFront, &onScreen, worldPos);
+
+    uint32_t iconIdx = 0x24;
+    switch (spriteType) {
+    case 1: {
+        if (!onScreen) {
+            return;
+        }
+        Player* p = gPlayer;
+        const int isAlt = (FieldAt<int32_t>(p, 0xd04) != 0) ? 1 : 0;
+        iconIdx = static_cast<uint32_t>(0x10 + isAlt * 2);
+
+        const signed char wSlot = static_cast<signed char>(p->iCurWeapon);
+        Instance* weap = InvItems(p)[wSlot].pInst;
+        void* weapObjData = FieldAt<void*>(weap, 0x1c0);
+        const float range = FieldAt<float>(weapObjData, 0xc4);
+        if (range > 0.0f) {
+            const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(s_playerInstance, 0x10);
+            const cdc::Vector3 diff = MakeVec3(worldPos.x - instPos.x, worldPos.y - instPos.y, worldPos.z - instPos.z);
+            if (Vec3LengthSq(diff) <= range * range) {
+                iconIdx = static_cast<uint32_t>(0x11 + isAlt * 2);
+            }
+        }
+        if (isAlt == 0) {
+            const uint32_t pFlags = FieldAt<uint32_t>(p, 0x200);
+            if ((pFlags & 0x00c00000u) != 0) {
+                iconIdx = 0x11;
+            } else if ((pFlags & 0x20u) != 0) {
+                void* pData = FieldAt<void*>(p, 0x1fc);
+                Instance* interactInst = FieldAt<Instance*>(pData, 0x210);
+                if (playerCanHaveItem(interactInst, false)) {
+                    iconIdx = 0x11;
+                }
+            }
+        }
+        break;
+    }
+    case 2:
+        return;
+    case 3: {
+        if (onScreen) {
+            if (ReticleOffscreenTimer() <= 0.0f) {
+                return;
+            }
+            iconIdx = 0x14;
+        } else {
+            if (inFront && std::fabs(screenPos.x) * 224.0f < std::fabs(screenPos.y) * 256.0f) {
+                iconIdx = (screenPos.y >= 0.0f) ? 0x17u : 0x18u;
+            } else {
+                iconIdx = (screenPos.x >= 0.0f) ? 0x15u : 0x16u;
+            }
+            ReticleOffscreenTimer() = static_cast<float>(FieldAt<uint16_t>(reticleTune, 0x0c));
+        }
+        break;
+    }
+    case 4: {
+        Instance* aimInst = FieldAt<Instance*>(gPlayer, 0x4c4);
+        iconIdx = 0x19;
+        if (aimInst) {
+            void* sm = CombatSenseManager();
+            if (Retail_SenseCheckInstanceType(sm, aimInst, 0) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 1) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 6) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 7)) {
+                iconIdx = 0x1a;
+                if (static_cast<signed char>(gPlayer->iCurWeapon) != -1 &&
+                    GetWeaponLongRangeDist() >= FieldAt<float>(gPlayer, 0x4c8)) {
+                    iconIdx = 0x1b;
+                }
+            } else if (Retail_SenseCheckInstanceType(sm, aimInst, 2) ||
+                       Retail_SenseCheckInstanceType(sm, aimInst, 3)) {
+                iconIdx = 0x1c;
+            }
+        }
+        break;
+    }
+    case 5: {
+        iconIdx = 0x1d;
+        void* pData = FieldAt<void*>(gPlayer, 0x1fc);
+        Instance* grappleInst = FieldAt<Instance*>(pData, 0x8d0);
+        if (grappleInst) {
+            void* gObjData = FieldAt<void*>(grappleInst, 0x1c0);
+            if (FieldAt<uint8_t>(gObjData, 0x125) == 2) {
+                iconIdx = (Retail_SenseGetBestTarget(CombatSenseManager(), 5) != nullptr) ? 0x1fu : 0x1eu;
+            }
+        }
+        break;
+    }
+    default:
+        return;
+    }
+
+    if (iconIdx < 0x24) {
+        playerDrawSpriteScreen(screenPos, iconIdx, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 140: 0x005a94a0 (PDB: 0x005abda0 / ?playerDrawCombatReticle@@YAXABVVector3@cdc@@_N1MM@Z)
+// ---------------------------------------------------------------------------
+void playerDrawCombatReticle(const cdc::Vector3& worldPos, bool locked, bool inRange, float lockAlpha, float reticleScale)
+{
+    void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    void* reticleTune = FieldAt<void*>(objData, 0x98);
+
+    cdc::Vector3 screenPos{};
+    bool inFront = false;
+    bool onScreen = false;
+    playerFindTargetPosition(&screenPos, &inFront, &onScreen, worldPos);
+
+    if (!onScreen) {
+        uint32_t arrowIdx = 0;
+        if (inFront && std::fabs(screenPos.x) * 224.0f < std::fabs(screenPos.y) * 256.0f) {
+            if (inRange) {
+                arrowIdx = (screenPos.y < 0.0f) ? 7u : 6u;
+            } else {
+                arrowIdx = (screenPos.y < 0.0f) ? 11u : 10u;
+            }
+        } else {
+            if (inRange) {
+                arrowIdx = (screenPos.x < 0.0f) ? 5u : 4u;
+            } else {
+                arrowIdx = (screenPos.x < 0.0f) ? 9u : 8u;
+            }
+        }
+        playerDrawSpriteScreen(screenPos, arrowIdx, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f);
+        return;
+    }
+
+    cdc::Vector3 spreadScale = MakeVec3(
+        FieldAt<float>(reticleTune, 0x1c),
+        FieldAt<float>(reticleTune, 0x20),
+        0.0f, 0.0f);
+
+    void* reticle = FieldAt<void*>(gPlayer, 0x538);
+    const float baseSpread = FieldAt<float>(playerData, 0x3a8);
+    float spreadDelta = Retail_CombatReticleGetSpread(reticle) - baseSpread;
+
+    if ((FieldAt<uint8_t>(reticle, 0x24) & 0x04u) != 0) {
+        const signed char wSlot = static_cast<signed char>(gPlayer->iCurWeapon);
+        if (wSlot != -1) {
+            Instance* weap = InvItems(gPlayer)[wSlot].pInst;
+            void* weapObjData = FieldAt<void*>(weap, 0x1c0);
+            spreadDelta = FieldAt<float>(weapObjData, 0x98) - baseSpread;
+        }
+    }
+
+    uint32_t mainIcon = 0;
+    uint32_t cornerIcon = 0;
+    if (locked) {
+        if (inRange) {
+            mainIcon = 1;
+            cornerIcon = 13;
+        } else {
+            mainIcon = 3;
+            cornerIcon = 15;
+        }
+    } else {
+        if (inRange) {
+            mainIcon = 0;
+            cornerIcon = 12;
+        } else {
+            mainIcon = 2;
+            cornerIcon = 14;
+        }
+    }
+
+    const float scaleVal = (1.0f - reticleScale) * FieldAt<float>(playerData, 0x3cc) + FieldAt<float>(reticleTune, 0x28);
+    float offX = FieldAt<float>(reticleTune, 0x10);
+    float offY = FieldAt<float>(reticleTune, 0x14);
+
+    if (lockAlpha > 0.0f) {
+        const float lockExpand = static_cast<float>(FieldAt<uint16_t>(playerData, 0x3ca)) * (1.0f - lockAlpha);
+        const float cOffX = spreadScale.x * spreadDelta + offX + lockExpand;
+        const float cOffY = spreadScale.y * spreadDelta + offY + lockExpand;
+
+        playerDrawSpriteScreen(screenPos, cornerIcon, 1.0f, 1.0f, -cOffX, -cOffY, lockAlpha);
+        playerDrawSpriteScreen(screenPos, cornerIcon, -1.0f, 1.0f, cOffX, -cOffY, lockAlpha);
+        playerDrawSpriteScreen(screenPos, cornerIcon, 1.0f, -1.0f, -cOffX, cOffY, lockAlpha);
+        playerDrawSpriteScreen(screenPos, cornerIcon, -1.0f, -1.0f, cOffX, cOffY, lockAlpha);
+    }
+
+    uint8_t* iconEntry = RawBytes(reticleTune) + mainIcon * 0x18;
+    const float scaleDelta = (scaleVal - 1.0f) * 0.5f;
+    offX += scaleDelta * FieldAt<float>(iconEntry, 0x34);
+    offY += scaleDelta * FieldAt<float>(iconEntry, 0x38);
+
+    playerDrawSpriteScreen(screenPos, mainIcon, scaleVal, scaleVal, -offX, -offY, reticleScale);
+    playerDrawSpriteScreen(screenPos, mainIcon, -scaleVal, scaleVal, offX, -offY, reticleScale);
+    playerDrawSpriteScreen(screenPos, mainIcon, scaleVal, -scaleVal, -offX, offY, reticleScale);
+    playerDrawSpriteScreen(screenPos, mainIcon, -scaleVal, -scaleVal, offX, offY, reticleScale);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 141: 0x005a98e0 (PDB: 0x005ac1e0 / ?playerInvEnterLockMode@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvEnterLockMode()
+{
+    if (GetCurrentPlayerStateId() == 0x20) {
+        return;
+    }
+    Player* p = gPlayer;
+    if (static_cast<signed char>(p->iCurWeapon) == -1) {
+        return;
+    }
+    if ((p->uCombatFlags & 0x02000000u) != 0) {
+        return;
+    }
+    p->uCombatFlags |= 0x02000000u;
+    p->uCombatFlags &= ~0x01000000u;
+    Retail_CombatReticleLockStatusChange(FieldAt<void*>(p, 0x538), true);
+    FieldAt<float>(p, 0x700) = 0.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 142: 0x005a99f0 (PDB: 0x005ac2f0 / ?playerInvStartLockCameraControl@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvStartLockCameraControl()
+{
+    Player* p = gPlayer;
+    p->uCombatFlags |= 0x00040000u;
+    FieldAt<float>(p, 0x710) = -1.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 143: 0x005a9a80 (PDB: 0x005ac380 / ?playerInvEndLockCameraControl@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvEndLockCameraControl()
+{
+    Player* p = gPlayer;
+    p->uCombatFlags &= ~0x00040000u;
+    FieldAt<float>(p, 0x710) = -1.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 144: 0x005a9b40 (PDB: 0x005ac440 / ?playerTurnToSlideTackle@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerTurnToSlideTackle()
+{
+    Player* p = gPlayer;
+    SenseTarget* target = nullptr;
+    if (FieldAt<float>(p, 0x6fc) >= 0.0f || FieldAt<uint8_t>(p, 0x490) != 0) {
+        target = reinterpret_cast<SenseTarget*>(RawBytes(p) + 0x480);
+    } else {
+        target = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+    }
+
+    if (!target) {
+        return;
+    }
+    Instance* targetInst = Retail_ResolveInstanceRef(RawBytes(target) + 0x04);
+    if (!targetInst) {
+        return;
+    }
+    if (Retail_InstanceQuery(targetInst, 0x1du) == 0) {
+        return;
+    }
+
+    const cdc::Vector3* fromPos = reinterpret_cast<const cdc::Vector3*>(RawBytes(s_playerInstance) + 0x10);
+    const cdc::Vector3* toPos = reinterpret_cast<const cdc::Vector3*>(RawBytes(targetInst) + 0x10);
+    const float desiredYaw = Retail_CalcAngleToPoint(fromPos, toPos);
+    const float deltaYaw = std::fabs(WrapAnglePi(desiredYaw - FieldAt<float>(s_playerInstance, 0x38)));
+    const float maxAngle = static_cast<float>(FieldAt<int16_t>(playerData, 0xc04)) * kDegToRad;
+    if (deltaYaw <= maxAngle) {
+        FieldAt<float>(s_playerInstance, 0x38) = desiredYaw;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 145: 0x005a9c20 (PDB: 0x005ac520 / ?playerLookAtProcess@@YAXPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+void playerLookAtProcess(Instance* instance)
+{
+    auto wrapSignedPi = [](float a) -> float {
+        const float t = a * kInvTwoPi;
+        float r = (t - std::floor(t)) * kTwoPi;
+        if (r > kPi) {
+            r -= kTwoPi;
+        }
+        return r;
+    };
+
+    Player* p = gPlayer;
+    const float yawDiff = wrapSignedPi(FieldAt<float>(p, 0x734) - FieldAt<float>(p, 0x730));
+    if (yawDiff == 0.0f) {
+        return;
+    }
+
+    float curLookYaw = wrapSignedPi(FieldAt<float>(p, 0x730) + yawDiff * FrameDeltaTime() * 0.25f);
+    float relYaw = wrapSignedPi(curLookYaw - FieldAt<float>(instance, 0x38));
+
+    if (std::fabs(relYaw) <= kDegToRad) {
+        FieldAt<uint8_t>(gPlayer, 0x738) = 0;
+        return;
+    }
+
+    if (relYaw > kHalfPi) {
+        relYaw = kHalfPi;
+        curLookYaw = WrapAnglePi(FieldAt<float>(instance, 0x38) + kHalfPi);
+    } else if (relYaw < -kHalfPi) {
+        relYaw = -kHalfPi;
+        curLookYaw = WrapAnglePi(FieldAt<float>(instance, 0x38) - kHalfPi);
+    }
+
+    if (std::fabs(relYaw) <= kHalfPi) {
+        const float sinYaw = std::sin(curLookYaw);
+        const float cosYaw = std::cos(curLookYaw);
+        FieldAt<float>(gPlayer, 0x730) = curLookYaw;
+
+        const cdc::Vector3 lookOff = MakeVec3(
+            sinYaw * 1000.0f,
+            cosYaw * -1000.0f,
+            FieldAt<float>(playerData, 0x08) * 0.75f);
+        const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(instance, 0x10);
+        FieldAt<cdc::Vector3>(gPlayer, 0x740) = MakeVec3(
+            instPos.x + lookOff.x,
+            instPos.y + lookOff.y,
+            instPos.z + lookOff.z);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 146: 0x005a9e80 (PDB: 0x005ac780 / ?Update@TranslateAdjustor@@QAEXPAUPlayerData@@PAVVector3@cdc@@@Z)
+// ---------------------------------------------------------------------------
+void TranslateAdjustor::Update(PlayerData* pd, cdc::Vector3* targetPos)
+{
+    if (!targetPos) {
+        Instance* inst = FieldAt<Instance*>(pd, 0x00);
+        targetPos = reinterpret_cast<cdc::Vector3*>(RawBytes(inst) + 0x10);
+    }
+    if (mTimer == 0.0f) {
+        return;
+    }
+
+    mTimer -= FrameDeltaTime();
+    if (mTimer <= 0.0f) {
+        mTimer = 0.0f;
+        targetPos->x += mOffset.x - mApplied.x;
+        targetPos->y += mOffset.y - mApplied.y;
+        targetPos->z += mOffset.z - mApplied.z;
+        targetPos->w += mOffset.w - mApplied.w;
+        return;
+    }
+
+    const float frac = FrameDeltaTime() / mDuration;
+    const cdc::Vector3 step = MakeVec3(mOffset.x * frac, mOffset.y * frac, mOffset.z * frac, mOffset.w * frac);
+    mApplied.x += step.x;
+    mApplied.y += step.y;
+    mApplied.z += step.z;
+    mApplied.w += step.w;
+
+    targetPos->x += step.x;
+    targetPos->y += step.y;
+    targetPos->z += step.z;
+    targetPos->w += step.w;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 147: 0x005a9f20 (PDB: 0x005ac820 / ?GetValue@GeneralAlphaTable@@QAEMM@Z)
+// ---------------------------------------------------------------------------
+float GeneralAlphaTable::GetValue(float alpha)
+{
+    const float sign = (alpha < 0.0f) ? -1.0f : 1.0f;
+    float absVal = std::fabs(alpha);
+    if (absVal > 1.0f) {
+        absVal = 1.0f;
+    }
+
+    if (size == 0) {
+        return sign * absVal;
+    }
+
+    const float scaled = absVal * static_cast<float>(size - 1);
+    const int idx = static_cast<int>(scaled);
+    const float frac = scaled - static_cast<float>(idx);
+
+    const float v0 = data[idx];
+    if (idx != size && frac != 0.0f) {
+        const float v1 = data[idx + 1];
+        return ((v1 - v0) * frac + v0) * sign;
+    }
+    return v0 * sign;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 148: 0x005a9fe0 (PDB: 0x005ac8e0 / ?PLAYER_GetAttachedToVelocity@@YAXPAVVector3@cdc@@PBUBaseInstance@@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_GetAttachedToVelocity(cdc::Vector3* outVel, const BaseInstance* inst)
+{
+    const BaseInstance* src = inst;
+    if (!src) {
+        Player* p = gPlayer;
+        src = FieldAt<const BaseInstance*>(p, 0x598);
+        if (src) {
+            if (!FieldAt<void*>(src, 0x80) || !FieldAt<void*>(src, 0x84)) {
+                FieldAt<const BaseInstance*>(p, 0x598) = nullptr;
+                return;
+            }
+        } else {
+            void* attachObj = FieldAt<void*>(p, 0xc00);
+            if (attachObj) {
+                src = FieldAt<const BaseInstance*>(attachObj, 0x0c);
+                if (!src) {
+                    return;
+                }
+                if (!FieldAt<void*>(src, 0x80) || !FieldAt<void*>(src, 0x84)) {
+                    FieldAt<const BaseInstance*>(attachObj, 0x0c) = nullptr;
+                    return;
+                }
+            } else {
+                src = FieldAt<const BaseInstance*>(p, 0x280);
+                if (src) {
+                    if (!FieldAt<void*>(src, 0x80) || !FieldAt<void*>(src, 0x84)) {
+                        FieldAt<const BaseInstance*>(p, 0x280) = nullptr;
+                        return;
+                    }
+                } else {
+                    const uint32_t attachId = FieldAt<uint32_t>(s_playerInstance, 0x1e4);
+                    if (attachId == 0) {
+                        return;
+                    }
+                    src = reinterpret_cast<const BaseInstance*>(Retail_FindInstanceById(attachId));
+                }
+            }
+        }
+        if (!src) {
+            return;
+        }
+    }
+
+    void* body = FieldAt<void*>(src, 0xe4);
+    if (body) {
+        const cdc::Vector3* playerPos = reinterpret_cast<const cdc::Vector3*>(RawBytes(s_playerInstance) + 0x10);
+        Retail_BodyGetVelocityAtPoint(body, outVel, playerPos);
+        return;
+    }
+
+    const float dt = (FrameDeltaTime() > 2.0f) ? 2.0f : FrameDeltaTime();
+    const uint8_t* prevMat = FieldAt<const uint8_t*>(src, 0x84);
+    const uint8_t* curMat = FieldAt<const uint8_t*>(src, 0x80);
+    const cdc::Vector3& prevPos = FieldAt<cdc::Vector3>(prevMat, 0x30);
+    const cdc::Vector3& curPos = FieldAt<cdc::Vector3>(curMat, 0x30);
+    outVel->x = (curPos.x - prevPos.x) / dt;
+    outVel->y = (curPos.y - prevPos.y) / dt;
+    outVel->z = (curPos.z - prevPos.z) / dt;
+    outVel->w = (curPos.w - prevPos.w) / dt;
+}
+
+// ---------------------------------------------------------------------------
+// Procs 149 & 150 (MSVC COMDAT folded): 0x005aa150 (PDB: 0x005aca50)
+//   ?UpdateUserTransform@PrimAirAttachAnimTarget@@QAEXPAVAnimProcessor@@ABVVector3@cdc@@1@Z
+//   ?UpdateUserTransform@HPoleAirAttachAnimTarget@@QAEXPAVAnimProcessor@@ABVVector3@cdc@@1@Z
+// ---------------------------------------------------------------------------
+namespace {
+void AirAttachUpdateUserTransformImpl(AnimProcessor* proc, const cdc::Vector3& targetPos, const cdc::Vector3& targetFacing)
+{
+    const cdc::Euler& playerEuler = FieldAt<cdc::Euler>(s_playerInstance, 0x30);
+    const cdc::Matrix playerMat = MatrixFromEuler(playerEuler);
+    const cdc::Quat qPlayer = QuatFromMatrix(playerMat);
+
+    const float targetYaw = Retail_YawFromDir(targetFacing);
+    const cdc::Vector3 zAxis = MakeVec3(0.0f, 0.0f, 1.0f, 0.0f);
+    const cdc::Quat qTarget = QuatFromAxisAngle(zAxis, targetYaw);
+
+    const cdc::Quat qPlayerInv = QuatConjugate(qPlayer);
+    cdc::Quat qDelta = QuatMul(qPlayerInv, qTarget);
+    if (qDelta.w < 0.0f) {
+        qDelta.x = -qDelta.x;
+        qDelta.y = -qDelta.y;
+        qDelta.z = -qDelta.z;
+        qDelta.w = -qDelta.w;
+    }
+
+    const cdc::Vector3& playerPos = FieldAt<cdc::Vector3>(s_playerInstance, 0x10);
+    const cdc::Vector3 worldDelta = MakeVec3(
+        targetPos.x - playerPos.x,
+        targetPos.y - playerPos.y,
+        targetPos.z - playerPos.z,
+        targetPos.w - playerPos.w);
+    const cdc::Vector3 localDelta = QuatRotateVec(qPlayerInv, worldDelta);
+
+    Retail_AnimProcSetUserTransform(proc, &qDelta, &localDelta);
+}
+} // namespace
+
+void PrimAirAttachAnimTarget::UpdateUserTransform(AnimProcessor* proc, const cdc::Vector3& targetPos, const cdc::Vector3& targetFacing)
+{
+    AirAttachUpdateUserTransformImpl(proc, targetPos, targetFacing);
+}
+
+void HPoleAirAttachAnimTarget::UpdateUserTransform(AnimProcessor* proc, const cdc::Vector3& targetPos, const cdc::Vector3& targetFacing)
+{
+    AirAttachUpdateUserTransformImpl(proc, targetPos, targetFacing);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 151: 0x005aa2b0 (PDB: 0x005acbb0 / ?playerInitiateAerialAssault@@YAXG@Z)
+// ---------------------------------------------------------------------------
+void playerInitiateAerialAssault(unsigned short frames)
+{
+    if (frames > 0) {
+        gPlayer->uCombatFlags |= 0x10000000u;
+        FieldAt<float>(gPlayer, 0x53c) = static_cast<float>(frames);
+    } else {
+        playerBeginAerialAssault();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 152: 0x005aa2f0 (PDB: 0x005acbf0 / ?playerKillAerialAssault@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerKillAerialAssault()
+{
+    Player* p = gPlayer;
+    if ((p->uCombatFlags & 0x20000000u) != 0) {
+        playerEndAerialAssault();
+        AATimeScale() = 1.0f;
+        FieldAt<float>(gPlayer, 0x53c) = 0.0f;
+    } else if (FieldAt<float>(p, 0x53c) > 0.0f) {
+        p->uCombatFlags &= ~0x10000000u;
+        AATimeScale() = 1.0f;
+        FieldAt<float>(gPlayer, 0x53c) = 0.0f;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 153: 0x005aa360 (PDB: 0x005acc60 / ?PLAYER_ProcessRunLag@@YAXPAUPlayerData@@MM@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_ProcessRunLag(PlayerData* pd, const float delaySec, const float lagAdd)
+{
+    Instance* inst = FieldAt<Instance*>(pd, 0x00);
+    const uint8_t* prevMat = FieldAt<const uint8_t*>(inst, 0x84);
+    const uint8_t* curMat = FieldAt<const uint8_t*>(inst, 0x80);
+    const cdc::Vector3& prevPos = FieldAt<cdc::Vector3>(prevMat, 0x30);
+    const cdc::Vector3& curPos = FieldAt<cdc::Vector3>(curMat, 0x30);
+
+    const float dx = curPos.x - prevPos.x;
+    const float dy = curPos.y - prevPos.y;
+    const float moveDist = std::sqrt(dx * dx + dy * dy);
+
+    Player* p = gPlayer;
+    if (FrameDeltaTime() * 40.0f >= moveDist) {
+        const uint32_t elapsedMs = GameTimeMs() - FieldAt<uint32_t>(p, 0xf40);
+        if (static_cast<float>(elapsedMs) > delaySec * 1000.0f) {
+            FieldAt<uint8_t>(p, 0xf3c) = 1;
+        }
+    }
+
+    p = gPlayer;
+    if (FieldAt<uint8_t>(p, 0xf3d) == 0 && FieldAt<uint8_t>(p, 0xf3c) != 0) {
+        FieldAt<float>(p, 0xf34) += lagAdd;
+    }
+    FieldAt<uint8_t>(gPlayer, 0xf3d) = FieldAt<uint8_t>(gPlayer, 0xf3c);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 154: 0x005aa460 (PDB: 0x005acd60 / ?GetBindPosePos@@YA?AVVector3@cdc@@PAUModel@@H@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 GetBindPosePos(Model* model, int segIdx)
+{
+    cdc::Vector3 pos = MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    if (segIdx >= 0) {
+        const uint8_t* segList = FieldAt<const uint8_t*>(model, 0x0c);
+        int idx = segIdx;
+        while (idx >= 0) {
+            const uint8_t* seg = segList + (idx << 6);
+            const cdc::Vector3& segOff = FieldAt<cdc::Vector3>(seg, 0x20);
+            pos.x += segOff.x;
+            pos.y += segOff.y;
+            pos.z += segOff.z;
+            pos.w += segOff.w;
+            idx = FieldAt<int32_t>(seg, 0x38);
+        }
+    }
+    return pos;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 155: 0x005aa4c0 (PDB: 0x005acdc0 / ?ComputeLinearVelocity@@YA?AVVector3@cdc@@HH@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 ComputeLinearVelocity(int segA, int segB)
+{
+    Instance* inst = s_playerInstance;
+    if (!inst) {
+        return MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    const uint8_t* curMats = FieldAt<const uint8_t*>(inst, 0x80);
+    const uint8_t* prevMats = FieldAt<const uint8_t*>(inst, 0x84);
+    if (!curMats || !prevMats) {
+        return MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    const float dt = FrameDeltaTime();
+    const cdc::Vector3& curA = FieldAt<cdc::Vector3>(curMats + (segA << 6), 0x30);
+    const cdc::Vector3& prevA = FieldAt<cdc::Vector3>(prevMats + (segA << 6), 0x30);
+    const cdc::Vector3& curB = FieldAt<cdc::Vector3>(curMats + (segB << 6), 0x30);
+    const cdc::Vector3& prevB = FieldAt<cdc::Vector3>(prevMats + (segB << 6), 0x30);
+
+    const cdc::Vector3 velA = MakeVec3((curA.x - prevA.x) / dt, (curA.y - prevA.y) / dt, (curA.z - prevA.z) / dt, (curA.w - prevA.w) / dt);
+    const cdc::Vector3 velB = MakeVec3((curB.x - prevB.x) / dt, (curB.y - prevB.y) / dt, (curB.z - prevB.z) / dt, (curB.w - prevB.w) / dt);
+    return MakeVec3(
+        0.5f * (velA.x + velB.x),
+        0.5f * (velA.y + velB.y),
+        0.5f * (velA.z + velB.z),
+        0.5f * (velA.w + velB.w));
+}
+
+// ---------------------------------------------------------------------------
+// Proc 156: 0x005aa5a0 (PDB: 0x005acea0 / ?ComputeAngularVelocity@@YA?AVVector3@cdc@@HH@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 ComputeAngularVelocity(int segA, int segB)
+{
+    Instance* inst = s_playerInstance;
+    if (!inst) {
+        return MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    const uint8_t* curMats = FieldAt<const uint8_t*>(inst, 0x80);
+    const uint8_t* prevMats = FieldAt<const uint8_t*>(inst, 0x84);
+    if (!curMats || !prevMats) {
+        return MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    }
+
+    const cdc::Vector3& prevA = FieldAt<cdc::Vector3>(prevMats + (segA << 6), 0x30);
+    const cdc::Vector3& prevB = FieldAt<cdc::Vector3>(prevMats + (segB << 6), 0x30);
+    const cdc::Vector3 prevMid = MakeVec3(0.5f * (prevA.x + prevB.x), 0.5f * (prevA.y + prevB.y), 0.5f * (prevA.z + prevB.z));
+    const cdc::Vector3 rPrev = MakeVec3(prevA.x - prevMid.x, prevA.y - prevMid.y, prevA.z - prevMid.z);
+
+    const cdc::Vector3& curA = FieldAt<cdc::Vector3>(curMats + (segA << 6), 0x30);
+    const cdc::Vector3& curB = FieldAt<cdc::Vector3>(curMats + (segB << 6), 0x30);
+    const cdc::Vector3 curMid = MakeVec3(0.5f * (curA.x + curB.x), 0.5f * (curA.y + curB.y), 0.5f * (curA.z + curB.z));
+    const cdc::Vector3 rCur = MakeVec3(curA.x - curMid.x, curA.y - curMid.y, curA.z - curMid.z);
+
+    const cdc::Vector3 rAvg = MakeVec3(0.5f * (rPrev.x + rCur.x), 0.5f * (rPrev.y + rCur.y), 0.5f * (rPrev.z + rCur.z));
+    const float dt = FrameDeltaTime();
+    const cdc::Vector3 vRel = MakeVec3((rCur.x - rPrev.x) / dt, (rCur.y - rPrev.y) / dt, (rCur.z - rPrev.z) / dt);
+
+    const float rLenSq = Vec3LengthSq(rAvg);
+    const cdc::Vector3 cross = Vec3Cross(rAvg, vRel);
+    return MakeVec3(cross.x / rLenSq, cross.y / rLenSq, cross.z / rLenSq, 0.0f);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 157: 0x005aa710 (PDB: 0x005ad010 / ?PLAYER_SetWorldUserTransform@@YAXABVQuat@cdc@@ABVVector3@2@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_SetWorldUserTransform(const cdc::Quat& worldRot, const cdc::Vector3& worldPos)
+{
+    Instance* inst = s_playerInstance;
+    const cdc::Euler& instEuler = FieldAt<cdc::Euler>(inst, 0x30);
+    const cdc::Matrix instMat = MatrixFromEuler(instEuler);
+    const cdc::Quat qInst = QuatFromMatrix(instMat);
+    const cdc::Quat qInstInv = QuatConjugate(qInst);
+
+    const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(inst, 0x10);
+    const cdc::Vector3 deltaPos = MakeVec3(worldPos.x - instPos.x, worldPos.y - instPos.y, worldPos.z - instPos.z);
+    const cdc::Vector3 localPos = QuatRotateVec(qInstInv, deltaPos);
+
+    cdc::Quat localRot = QuatMul(worldRot, qInstInv);
+    if (localRot.w < 0.0f) {
+        localRot.x = -localRot.x;
+        localRot.y = -localRot.y;
+        localRot.z = -localRot.z;
+        localRot.w = -localRot.w;
+    }
+
+    void* animProc = FieldAt<void*>(FieldAt<void*>(inst, 0xf4), 0x04);
+    Retail_AnimProcSetUserTransform(animProc, &localRot, &localPos);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 158: 0x005aa7f0 (PDB: 0x005ad0f0 / ?PLAYER_SetWorldUserTransformAfterAnimTransform@@YAXABVQuat@cdc@@ABVVector3@2@01@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_SetWorldUserTransformAfterAnimTransform(const cdc::Quat& animRot, const cdc::Vector3& animPos, const cdc::Quat& userRot, const cdc::Vector3& userPos)
+{
+    const cdc::Quat invUserRot = QuatConjugate(userRot);
+    const cdc::Quat combinedRot = QuatMul(animRot, invUserRot);
+    const cdc::Vector3 rotatedUserPos = QuatRotateVec(combinedRot, userPos);
+    const cdc::Vector3 finalPos = MakeVec3(
+        animPos.x - rotatedUserPos.x,
+        animPos.y - rotatedUserPos.y,
+        animPos.z - rotatedUserPos.z);
+    PLAYER_SetWorldUserTransform(combinedRot, finalPos);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 159: 0x005aa860 (PDB: 0x005ad160 / ?PLAYER_CalcPushPullAttachment@@YAXPAVVector3@cdc@@PAVQuat@2@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_CalcPushPullAttachment(cdc::Vector3* outPos, cdc::Quat* outRot)
+{
+    Player* p = gPlayer;
+    void* pushBody = FieldAt<void*>(p, 0xf78);
+    cdc::Vector3 attachPt{};
+    cdc::Vector3 attachNormal{};
+    Retail_BodyLocalToWorldPoint(pushBody, &attachPt, reinterpret_cast<const cdc::Vector3*>(RawBytes(p) + 0xf80));
+    Retail_BodyLocalToWorldDir(pushBody, &attachNormal, reinterpret_cast<const cdc::Vector3*>(RawBytes(p) + 0xf90));
+
+    void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    const float standOff = FieldAt<float>(objData, 0xa6c);
+    *outPos = MakeVec3(
+        attachPt.x + attachNormal.x * standOff,
+        attachPt.y + attachNormal.y * standOff,
+        attachPt.z + attachNormal.z * standOff - 290.0f);
+
+    cdc::Vector3 facing = MakeVec3(-attachNormal.x, -attachNormal.y, 0.0f);
+    if (Vec3LengthSq(facing) <= 0.0001f) {
+        facing = MakeVec3(0.0f, -1.0f, 0.0f);
+    }
+    Vec3Normalize3(facing);
+
+    const float yaw = Retail_YawFromDir(facing);
+    const cdc::Vector3 zAxis = MakeVec3(0.0f, 0.0f, 1.0f, 0.0f);
+    *outRot = QuatFromAxisAngle(zAxis, yaw);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 160: 0x005aaa30 (PDB: 0x005ad330 / ?PLAYER_CalcPhysicsRollAttachment@@YAXPAVVector3@cdc@@PAVQuat@2@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_CalcPhysicsRollAttachment(cdc::Vector3* outPos, cdc::Quat* outRot)
+{
+    void* sm = PlayerStateMachinePtr();
+    void* stateObj = FieldAt<void*>(FieldAt<void*>(FieldAt<void*>(sm, 0x04), 0x00), 0x10);
+    void* body = Retail_StateGetRollBody(stateObj);
+    cdc::Vector3 pos = Retail_BodyGetPosition(body);
+    pos.z = FieldAt<float>(s_playerInstance, 0x18);
+    *outPos = pos;
+    *outRot = Retail_BodyGetOrientation(body);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 161: 0x005aaab0 (PDB: 0x005ad3b0 / ?PLAYER_CalcJoyAngle@@YAMABVVector3@cdc@@00@Z)
+// ---------------------------------------------------------------------------
+float PLAYER_CalcJoyAngle(const cdc::Vector3& forward, const cdc::Vector3& right, const cdc::Vector3& joyDir)
+{
+    if (Vec3LengthSq(joyDir) <= 1e-12f) {
+        return 0.0f;
+    }
+    const float angleDeg = Retail_AngleBetweenVec3(forward, joyDir) * kRadToDeg;
+    const float sign = (Vec3Dot(right, joyDir) < 0.0f) ? -1.0f : 1.0f;
+    return -(angleDeg * sign);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 162: 0x005aab40 (PDB: 0x005ad440 / ?razAlignYMoveRot@@YAMPAUInstance@@MPAVVector3@cdc@@PAVEuler@3@M@Z)
+// ---------------------------------------------------------------------------
+float razAlignYMoveRot(Instance* instance, float dist, cdc::Vector3* outPos, cdc::Euler* outRot, float extraYaw)
+{
+    const cdc::Euler* instRot = reinterpret_cast<const cdc::Euler*>(Retail_InstanceQuery(instance, 7u));
+    const float targetYaw = instRot->z + extraYaw + kPi;
+    outRot->z = targetYaw;
+
+    const float s = std::sin(targetYaw);
+    const float c = std::cos(targetYaw);
+    const cdc::Vector3 localOff = MakeVec3(0.0f, -dist, 0.0f);
+    // Rotation around Z by targetYaw: (x*c - y*s, x*s + y*c)
+    const float rx = localOff.x * c - localOff.y * s;
+    const float ry = localOff.x * s + localOff.y * c;
+
+    outPos->x = rx + FieldAt<float>(instance, 0x10);
+    outPos->y = ry + FieldAt<float>(instance, 0x14);
+    return outRot->z;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 163: 0x005aac10 (PDB: 0x005ad510 / ?razRequestVAnimCharacterSwitch@@YAXPAUInstance@@HHHHC_N@Z)
+// ---------------------------------------------------------------------------
+void razRequestVAnimCharacterSwitch(Instance* instance, int animIndex, int startFrame, int interpFrames, int loopMode, signed char section, bool mirror)
+{
+    if (section == 1) {
+        FieldAt<int32_t>(gPlayer, 0x71c) = -1;
+        FieldAt<void*>(gPlayer, 0x720) = nullptr;
+
+        if (animIndex < 0) {
+            void* animGraph = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+            const float cur = FieldAt<float>(animGraph, 0x730);
+            if (cur > 0.0f) {
+                FieldAt<float>(gPlayer, 0x724) = cur * 4.0f;
+                FieldAt<float>(gPlayer, 0x728) = 4.0f;
+            } else {
+                FieldAt<float>(gPlayer, 0x724) = 0.0f;
+            }
+            FieldAt<int32_t>(gPlayer, 0x718) = -1;
+            return;
+        }
+
+        if (FieldAt<uint8_t>(gPlayer, 0x72c) != 0) {
+            void* animGraph = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+            const float rem = 1.0f - FieldAt<float>(animGraph, 0x730);
+            if (rem > 0.0f) {
+                FieldAt<float>(gPlayer, 0x724) = rem * 4.0f;
+                FieldAt<float>(gPlayer, 0x728) = 4.0f;
+            } else {
+                FieldAt<float>(gPlayer, 0x724) = 0.0f;
+            }
+        }
+
+        void* instAnimGraph = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+        if (FieldAt<float>(instAnimGraph, 0x730) <= 0.0f) {
+            interpFrames = 0;
+        }
+    } else if (section == 0) {
+        gPlayer->uCombatFlags &= ~0x00400000u;
+        if (Retail_InterpoBlendIsActive(FieldAt<void*>(gPlayer, 0xd08))) {
+            return;
+        }
+    }
+
+    int16_t** animMapTable = FieldAt<int16_t**>(playerData, 0x78);
+    void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+    const int charIdx = static_cast<int>(FieldAt<int16_t>(objData, 0x2d8));
+    int blendIdx = static_cast<int>(animMapTable[charIdx][animIndex]);
+    if (blendIdx < 0) {
+        blendIdx = static_cast<int>(animMapTable[0][animIndex]);
+    }
+
+    void* obj = FieldAt<void*>(instance, 0x94);
+    void* animList = FieldAt<void*>(obj, 0x40);
+    AnimBlend* blend = reinterpret_cast<AnimBlend*>(FieldAt<uint8_t*>(animList, 0x00) + (blendIdx << 5));
+
+    void* playerData = FieldAt<void*>(instance, 0x23c);
+    if (section == 0) {
+        FieldAt<int32_t>(playerData, 0x28) = animIndex;
+        FieldAt<int32_t>(gPlayer, 0x20) = animIndex;
+    } else if (section == 1) {
+        FieldAt<int32_t>(gPlayer, 0x718) = animIndex;
+    }
+
+    razSwitchVAnim(instance, blend, startFrame, interpFrames, -1, loopMode, section, mirror);
+
+    void* animBase = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+    void* proc = RawBytes(animBase) + static_cast<int>(section) * 0x5f0;
+    Retail_AnimProcSetAnimId(proc, blendIdx);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 164: 0x005aae10 (PDB: 0x005ad710 / ?razRequestVAnimCharacterSwitch@@YAXPAUInstance@@H0CH_N@Z)
+// ---------------------------------------------------------------------------
+void razRequestVAnimCharacterSwitch(Instance* instance, int animIndex, Instance* hostInstance, signed char section, int overrideInterp, bool mirror)
+{
+    int effInterp = overrideInterp;
+    if (section == 1) {
+        FieldAt<int32_t>(gPlayer, 0x718) = -1;
+        if (animIndex <= -1 || FieldAt<void*>(hostInstance, 0x94) == nullptr) {
+            void* animGraph = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+            const float cur = FieldAt<float>(animGraph, 0x730);
+            if (cur > 0.0f) {
+                FieldAt<float>(gPlayer, 0x724) = cur * 4.0f;
+                FieldAt<float>(gPlayer, 0x728) = 4.0f;
+            } else {
+                FieldAt<float>(gPlayer, 0x724) = 0.0f;
+            }
+            FieldAt<int32_t>(gPlayer, 0x71c) = -1;
+            FieldAt<void*>(gPlayer, 0x720) = nullptr;
+            return;
+        }
+
+        void* instAnimGraph = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+        if (FieldAt<float>(instAnimGraph, 0x730) <= 0.0f) {
+            effInterp = 0;
+        }
+
+        if (FieldAt<uint8_t>(gPlayer, 0x72c) != 0) {
+            void* animGraph = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+            const float rem = 1.0f - FieldAt<float>(animGraph, 0x730);
+            if (rem > 0.0f) {
+                FieldAt<float>(gPlayer, 0x724) = rem * 4.0f;
+                FieldAt<float>(gPlayer, 0x728) = 4.0f;
+            } else {
+                FieldAt<float>(gPlayer, 0x724) = 0.0f;
+            }
+        }
+
+        FieldAt<int32_t>(gPlayer, 0x71c) = animIndex;
+        FieldAt<void*>(gPlayer, 0x720) = FieldAt<void*>(hostInstance, 0x94);
+    } else if (section == 0) {
+        gPlayer->uCombatFlags &= ~0x00400000u;
+        if (Retail_InterpoBlendIsActive(FieldAt<void*>(gPlayer, 0xd08))) {
+            return;
+        }
+    }
+
+    void* hostObj = FieldAt<void*>(hostInstance, 0x94);
+    void* animList = FieldAt<void*>(hostObj, 0x40);
+    AnimBlend* srcBlend = reinterpret_cast<AnimBlend*>(FieldAt<uint8_t*>(animList, 0x00) + (animIndex << 5));
+
+    if (effInterp > -1) {
+        alignas(4) uint8_t blendCopy[0x20];
+        std::memcpy(blendCopy, srcBlend, 0x20);
+        blendCopy[0x17] = static_cast<uint8_t>(effInterp);
+        razSwitchVAnim(instance, reinterpret_cast<AnimBlend*>(blendCopy), hostInstance, section, mirror);
+    } else {
+        razSwitchVAnim(instance, srcBlend, hostInstance, section, mirror);
+    }
+
+    void* animBase = FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04);
+    void* proc = RawBytes(animBase) + static_cast<int>(section) * 0x5f0;
+    Retail_AnimProcSetAnimId(proc, animIndex);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 165: 0x005ab020 (PDB: 0x005ad920 / ?PLAYER_ShouldTrySafeGrab@@YA_NPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+bool PLAYER_ShouldTrySafeGrab(Instance* instance)
+{
+    if (FieldAt<void*>(instance, 0x80) == nullptr) {
+        return false;
+    }
+    if ((gPlayer->uCombatFlags & 0x02000000u) != 0) {
+        return false;
+    }
+
+    const cdc::Vector3 pos = FieldAt<cdc::Vector3>(instance, 0x10);
+    const float dropDist = FieldAt<float>(playerData, 0x284);
+    const float space = std::fabs(PLAYER_TestVerticalSpace(pos, -dropDist, 10.0f));
+    return space > FieldAt<float>(playerData, 0x284);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 166: 0x005ab0c0 (PDB: 0x005ad9c0 / ?PLAYER_FindSafeGrabLedge@@YA_NPAUInstance@@AAVMarkUpInfo@@@Z)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+bool PLAYER_FindSafeGrabLedge(Instance* instance, MarkUpInfo& outLedge)
+{
+    (void)instance;
+    (void)outLedge;
+    return false;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 167: 0x005ab0f0 (PDB: 0x005ad9f0 / ?playerInvSetState@@YAXI@Z)
+// ---------------------------------------------------------------------------
+void playerInvSetState(unsigned int newState)
+{
+    Player* p = gPlayer;
+    uint32_t prevState = FieldAt<uint32_t>(p, 0x38);
+    if (newState == prevState) {
+        return;
+    }
+
+    uint32_t curTargetState = newState;
+    for (;;) {
+        p = gPlayer;
+        const signed char slot = static_cast<signed char>(p->iCurItem);
+        if (slot == -1) {
+            FieldAt<uint32_t>(p, 0x38) = 0;
+            return;
+        }
+        Instance* itemInst = InvItems(p)[slot].pInst;
+        if (!itemInst) {
+            FieldAt<uint32_t>(p, 0x38) = 0;
+            return;
+        }
+
+        void* itemProp = reinterpret_cast<void*>(Retail_InstanceQuery(itemInst, 0x2fu));
+        void* weapProp = reinterpret_cast<void*>(Retail_InstanceQuery(itemInst, 0x30u));
+        Instance* playerInst = s_playerInstance;
+        void* pd = FieldAt<void*>(playerInst, 0x23c);
+
+        FieldAt<uint32_t>(gPlayer, 0x38) = curTargetState;
+
+        switch (curTargetState) {
+        case 0:
+            // State 0 -> fall through to reset / away cleanup
+            FieldAt<uint32_t>(gPlayer, 0x38) = 0;
+            PLAYER_MoveItemToAway();
+            razRequestVAnimCharacterSwitch(playerInst, -1, -1, -1, -1, 1, false);
+            if (weapProp) {
+                playerDoWeaponReload();
+                gPlayer->uCombatFlags &= ~0x00100000u;
+            }
+            gPlayer->iCurItem = -1;
+            return;
+
+        case 1: {
+            if (playerInvItemThrown(-1) &&
+                (gPlayer->uCombatFlags & 0x02000000u) == 0 &&
+                GetCurrentPlayerStateId() != 0x20) {
+                playerUpdateTargetPos(true);
+            }
+            if (gPlayer->iCurItem == 9) {
+                Retail_CameraClearFirstPerson();
+                Retail_InterpoBlendReset(FieldAt<void*>(gPlayer, 0xd08), true);
+                playerInvUseItem();
+            }
+            if (playerInvItemThrown(-1)) {
+                if ((gPlayer->uCombatFlags & 0x02000000u) != 0 && playerGetTarget() != nullptr) {
+                    gPlayer->uCombatFlags |= 0x00200000u;
+                }
+                const bool isGrenade = (gPlayer->iCurItem == 8);
+                FieldAt<float>(gPlayer, 0x708) = isGrenade
+                    ? FieldAt<float>(playerData, 0x79c)
+                    : FieldAt<float>(playerData, 0x798);
+                razRequestVAnimCharacterSwitch(playerInst, isGrenade ? 0x109 : 0x107, -1, -1, -1, 1, false);
+                playerSetWeaponIKFlags();
+                return;
+            }
+            const signed char drawAnim = FieldAt<signed char>(itemProp, 0x08);
+            if (drawAnim != -1) {
+                razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(drawAnim), itemInst, 1, -1, false);
+                return;
+            }
+            const signed char curSlot = static_cast<signed char>(gPlayer->iCurItem);
+            if (curSlot != -1) {
+                Instance* curInst = InvItems(gPlayer)[curSlot].pInst;
+                if (curInst && Retail_InstanceQuery(curInst, 0x30u) == 0) {
+                    curTargetState = 8;
+                    prevState = FieldAt<uint32_t>(gPlayer, 0x38);
+                    continue;
+                }
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 2;
+            goto enter_state_2;
+        }
+
+        case 2:
+        enter_state_2: {
+            Player* p2 = gPlayer;
+            if ((p2->uCombatFlags & 0x400u) == 0) {
+                PLAYER_MoveItemToReady(static_cast<char>(p2->iCurWeapon));
+            }
+            gPlayer->uCombatFlags &= 0xffff7f9fu;
+            const int overrideInterp = (prevState >= 3 && prevState <= 7) ? 0 : -1;
+
+            int readyAnim = static_cast<int>(FieldAt<signed char>(itemProp, 0x09));
+            if (FieldAt<uint8_t>(gPlayer, 0x753) != 0) {
+                const signed char crouchReady = FieldAt<signed char>(itemProp, 0x0e);
+                if (crouchReady != -1) {
+                    readyAnim = static_cast<int>(crouchReady);
+                }
+            }
+            razRequestVAnimCharacterSwitch(playerInst, readyAnim, itemInst, 1, overrideInterp, false);
+            playerSetWeaponIKFlags();
+            playerInvUpdateUIWeaponAmmo();
+            return;
+        }
+
+        case 3: {
+            gPlayer->uCombatFlags &= ~0x40000000u;
+            if ((gPlayer->uCombatFlags & 0x400u) == 0) {
+                PLAYER_MoveItemToReady(static_cast<char>(gPlayer->iCurItem));
+                playerSetWeaponIKFlags();
+            }
+
+            Player* p3 = gPlayer;
+            float timer = 0.0f;
+            if (static_cast<signed char>(p3->iCurWeapon) == 1 &&
+                (FieldAt<uint8_t>(weapProp, 0x14) == 5 || FieldAt<uint8_t>(weapProp, 0x14) == 6)) {
+                const uint32_t st = GetCurrentPlayerStateId();
+                if (st == 0x2d || st == 0x1d || st == 0x23 || st == 0x24 || st == 0x25 || st == 0x26) {
+                    Retail_InterpoBlendReset(FieldAt<void*>(p3, 0xd08), true);
+                    Retail_StateMachineSwitch(PlayerStateMachinePtr(), FieldAt<void*>(s_playerInstance, 0x23c), 0x22, 0);
+                    if ((gPlayer->uCombatFlags & 0x8020u) != 0) {
+                        Retail_InterpoBlendSetZone(FieldAt<void*>(gPlayer, 0xd08), 0x79);
+                    }
+                    timer = FieldAt<float>(weapProp, 0x2c);
+                    razRequestVAnimCharacterSwitch(playerInst, -1, -1, -1, -1, 1, false);
+                    goto state_3_check_timer;
+                }
+            }
+
+            {
+                const uint32_t cf = p3->uCombatFlags;
+                signed char fireAnim = -1;
+                signed char fireAnimLH = -1;
+                if ((cf & 0x20u) != 0) {
+                    fireAnim = FieldAt<signed char>(weapProp, 0x60);
+                    fireAnimLH = FieldAt<signed char>(weapProp, 0x61);
+                    timer = FieldAt<float>(weapProp, 0x50);
+                } else {
+                    if ((FieldAt<uint8_t>(weapProp, 0x14) == 5 || FieldAt<uint8_t>(weapProp, 0x14) == 6) &&
+                        (cf & 0x20000000u) != 0) {
+                        fireAnim = FieldAt<signed char>(weapProp, 0x62);
+                    } else if (FieldAt<uint8_t>(p3, 0x753) != 0 && FieldAt<signed char>(itemProp, 0x0f) != -1) {
+                        fireAnim = FieldAt<signed char>(itemProp, 0x0f);
+                    } else {
+                        fireAnim = FieldAt<signed char>(itemProp, 0x0b);
+                        fireAnimLH = FieldAt<signed char>(itemProp, 0x0c);
+                    }
+                    timer = FieldAt<float>(weapProp, 0x2c);
+                    if ((cf & 0x20000000u) != 0) {
+                        timer /= FieldAt<float>(weapProp, 0x8c);
+                    }
+                }
+
+                if (fireAnim == -1) {
+                    razRequestVAnimCharacterSwitch(playerInst, -1, -1, -1, -1, 1, false);
+                } else if ((cf & 0x80u) != 0 && fireAnimLH != -1) {
+                    razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(fireAnimLH), itemInst, 1, -1, false);
+                } else {
+                    razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(fireAnim), itemInst, 1, -1, false);
+                }
+            }
+
+        state_3_check_timer:
+            if (timer > 0.0f) {
+                FieldAt<float>(gPlayer, 0x6f4) = timer;
+                return;
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 4;
+        }
+        /* fallthrough */
+        case 4: {
+            void* reticle = FieldAt<void*>(gPlayer, 0x538);
+            if ((FieldAt<uint8_t>(reticle, 0x24) & 0x20u) != 0) {
+                if ((gPlayer->uCombatFlags & 0x80u) != 0 && FieldAt<signed char>(itemProp, 0x0c) != -1) {
+                    razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(FieldAt<signed char>(itemProp, 0x0c)), itemInst, 1, -1, false);
+                } else {
+                    razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(FieldAt<signed char>(itemProp, 0x0b)), itemInst, 1, -1, false);
+                }
+            }
+            const uint32_t cf = gPlayer->uCombatFlags;
+            float t4 = ((cf & 0x20u) != 0) ? FieldAt<float>(weapProp, 0x54) : FieldAt<float>(weapProp, 0x30);
+            if ((cf & 0x20000000u) != 0) {
+                t4 /= FieldAt<float>(weapProp, 0x8c);
+            }
+            if (t4 > 0.0f) {
+                FieldAt<float>(gPlayer, 0x6f4) = t4;
+                return;
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 5;
+        }
+        /* fallthrough */
+        case 5: {
+            const uint32_t cf = gPlayer->uCombatFlags;
+            float t5 = ((cf & 0x20u) != 0) ? FieldAt<float>(weapProp, 0x58) : FieldAt<float>(weapProp, 0x34);
+            if ((cf & 0x20000000u) != 0) {
+                t5 /= FieldAt<float>(weapProp, 0x8c);
+            }
+            if (t5 > 0.0f) {
+                FieldAt<float>(gPlayer, 0x6f4) = t5;
+                return;
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 6;
+        }
+        /* fallthrough */
+        case 6: {
+            Retail_CombatReticleResetBurst(FieldAt<void*>(gPlayer, 0x538));
+            const uint32_t cf = gPlayer->uCombatFlags;
+            float t6 = ((cf & 0x20u) != 0) ? FieldAt<float>(weapProp, 0x5c) : FieldAt<float>(weapProp, 0x38);
+            if ((cf & 0x20000000u) != 0) {
+                t6 /= FieldAt<float>(weapProp, 0x8c);
+            }
+            if (t6 > 0.0f) {
+                FieldAt<float>(gPlayer, 0x6f4) = t6;
+                return;
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 7;
+        }
+        /* fallthrough */
+        case 7: {
+            if (playerQueryCombatBlendIndex(playerInst) != -1) {
+                return;
+            }
+            Player* p7 = gPlayer;
+            if ((p7->uCombatFlags & 0x03000000u) == 0 &&
+                FieldAt<float>(p7, 0x4cc) <= 0.0f &&
+                GetCurrentPlayerStateId() != 0x20) {
+                curTargetState = 0x0b;
+            } else {
+                curTargetState = 2;
+            }
+            prevState = FieldAt<uint32_t>(p7, 0x38);
+            continue;
+        }
+
+        case 8: {
+            Player* p8 = gPlayer;
+            if ((p8->uCombatFlags & 0x400u) == 0) {
+                PLAYER_MoveItemToReady(static_cast<char>(p8->iCurItem));
+            }
+            p8 = gPlayer;
+            const signed char curSlot = static_cast<signed char>(p8->iCurItem);
+            if (curSlot == 2) {
+                p8->uCombatFlags &= ~0x1000u;
+                if ((gPlayer->uCombatFlags & 0x800u) != 0) {
+                    void* animBase = FieldAt<void*>(FieldAt<void*>(playerInst, 0xf4), 0x04);
+                    const bool mirrorGrapple = ((FieldAt<uint8_t>(animBase, 0x14e) & 0x20u) != 0x20u);
+                    razRequestVAnimCharacterSwitch(playerInst, 0xf7, -1, -1, -1, 1, mirrorGrapple);
+                    return;
+                }
+                razRequestVAnimCharacterSwitch(playerInst, 0xf6, -1, -1, -1, 1, false);
+                void* smNode = FieldAt<void*>(pd, 0x04);
+                void* subSt = FieldAt<void*>(smNode, 0x10);
+                if (FieldAt<uint32_t>(subSt, 0x04) != 0x2a) {
+                    Retail_InterpoBlendReset(FieldAt<void*>(gPlayer, 0xd08), true);
+                    Retail_StateMachinePostState(PlayerStateMachinePtr(), 0x2a, 0);
+                }
+                return;
+            }
+            if (curSlot == 9) {
+                return;
+            }
+            if (playerInvItemThrown(-1)) {
+                if ((gPlayer->uCombatFlags & 0x00200000u) != 0) {
+                    curTargetState = 9;
+                    prevState = FieldAt<uint32_t>(gPlayer, 0x38);
+                    continue;
+                }
+                const int animId = (gPlayer->iCurItem == 8) ? 0x10a : 0x105;
+                razRequestVAnimCharacterSwitch(playerInst, animId, -1, -1, -1, 1, false);
+                return;
+            }
+            razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(FieldAt<signed char>(itemProp, 0x0b)), itemInst, 1, -1, false);
+            return;
+        }
+
+        case 9: {
+            Player* p9 = gPlayer;
+            if ((p9->uCombatFlags & 0x400u) == 0) {
+                PLAYER_MoveItemToReady(static_cast<char>(p9->iCurItem));
+            }
+            p9 = gPlayer;
+            if ((p9->uCombatFlags & 0x800u) != 0 || p9->iCurItem == 2) {
+                return;
+            }
+            if (playerInvItemThrown(-1)) {
+                const int animId = (gPlayer->iCurItem == 8) ? 0x10b : 0x106;
+                razRequestVAnimCharacterSwitch(playerInst, animId, -1, -1, -1, 1, false);
+            }
+            return;
+        }
+
+        case 0x0a: {
+            if (FieldAt<signed char>(itemProp, 0x0d) != -1) {
+                if ((gPlayer->uCombatFlags & 0x400u) == 0) {
+                    PLAYER_MoveItemToReady(static_cast<char>(gPlayer->iCurWeapon));
+                }
+                razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(FieldAt<signed char>(itemProp, 0x0d)), itemInst, 1, -1, false);
+                return;
+            }
+            playerFinishWeaponReload();
+            return;
+        }
+
+        case 0x0b: {
+            FieldAt<uint8_t>(gPlayer, 0x755) = 0;
+            FieldAt<uint8_t>(gPlayer, 0x738) = 0;
+            FieldAt<uint8_t>(gPlayer, 0x781) = 0;
+            gPlayer->uCombatFlags &= 0xffdf7f9fu;
+
+            const signed char curSlot = static_cast<signed char>(gPlayer->iCurItem);
+            if (curSlot == 2) {
+                Retail_SenseClearType(CombatSenseManager(), 2);
+                gPlayer->uCombatFlags &= 0xfffee7ffu;
+                FieldAt<Instance*>(gPlayer, 0x4c4) = nullptr;
+                Instance* grappleInst = Retail_GetGrappleInstance(pd);
+                if (grappleInst) {
+                    Retail_InstancePost(grappleInst, 0x00800087u, 0);
+                }
+            } else if (curSlot == 9) {
+                if (GetCurrentPlayerTopStateId() == 0x23) {
+                    Retail_BinocularsExit(FieldAt<void*>(gPlayer, 0xd08));
+                }
+                Retail_InstancePost(itemInst, 0x00040089u, 0);
+            }
+
+            const signed char holsterAnim = FieldAt<signed char>(itemProp, 0x0a);
+            if (holsterAnim != -1) {
+                razRequestVAnimCharacterSwitch(playerInst, static_cast<int>(holsterAnim), itemInst, 1, -1, false);
+                return;
+            }
+            FieldAt<uint32_t>(gPlayer, 0x38) = 0;
+            PLAYER_MoveItemToAway();
+            razRequestVAnimCharacterSwitch(playerInst, -1, -1, -1, -1, 1, false);
+            if (weapProp) {
+                playerDoWeaponReload();
+                gPlayer->uCombatFlags &= ~0x00100000u;
+            }
+            gPlayer->iCurItem = -1;
+            return;
+        }
+
+        default:
+            return;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 168: 0x005abb00 (PDB: 0x005ae400 / ?playerDrawCombatLock@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerDrawCombatLock()
+{
+    if (GetCurrentPlayerTopStateId() == 0x0a || Retail_CheckCombatLockOverride()) {
+        Retail_ClearFadeReticles();
+        return;
+    }
+
+    void* pd = FieldAt<void*>(s_playerInstance, 0x23c);
+    void* smNode = FieldAt<void*>(pd, 0x04);
+    const uint32_t stateId = FieldAt<uint32_t>(smNode, 0x04);
+    if (stateId == 0) {
+        Retail_ClearFadeReticles();
+        return;
+    }
+
+    if (stateId == 0x30) {
+        Retail_ClearFadeReticles();
+        playerDrawSpriteWorld(5, nullptr);
+        return;
+    }
+
+    if (stateId == 0x20) {
+        Retail_ClearFadeReticles();
+        void* objData = FieldAt<void*>(s_playerInstance, 0x1c0);
+        void* reticleTune = FieldAt<void*>(objData, 0x98);
+        const float camDist = Retail_CameraGetDistToPoint(&CameraPosGlobal());
+        if (camDist <= static_cast<float>(FieldAt<uint16_t>(reticleTune, 0x0e))) {
+            return;
+        }
+
+        Instance* aimInst = FieldAt<Instance*>(gPlayer, 0x4c4);
+        uint32_t iconIdx = 0x19;
+        if (aimInst) {
+            void* sm = CombatSenseManager();
+            if (Retail_SenseCheckInstanceType(sm, aimInst, 0) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 1) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 6) ||
+                Retail_SenseCheckInstanceType(sm, aimInst, 7)) {
+                iconIdx = 0x1a;
+                if (static_cast<signed char>(gPlayer->iCurWeapon) != -1 &&
+                    GetWeaponLongRangeDist() >= FieldAt<float>(gPlayer, 0x4c8)) {
+                    iconIdx = 0x1b;
+                }
+            } else if (Retail_SenseCheckInstanceType(sm, aimInst, 2)) {
+                iconIdx = (FieldAt<float>(gPlayer, 0x4c8) <= FieldAt<float>(playerData, 0x7b4)) ? 0x1cu : 0x1bu;
+            } else if (Retail_SenseCheckInstanceType(sm, aimInst, 3)) {
+                iconIdx = (FieldAt<float>(gPlayer, 0x4c8) <= FieldAt<float>(playerData, 0x7bc)) ? 0x1cu : 0x1bu;
+            }
+        }
+        const cdc::Vector3 zero = MakeVec3(0.0f, 0.0f, 0.0f);
+        playerDrawSpriteScreen(zero, iconIdx, 1.0f, 1.0f, 0.0f, 0.0f, 1.0f);
+        return;
+    }
+
+    SenseTarget* combatTarget = playerGetCombatTarget();
+    Player* p = gPlayer;
+    if (combatTarget && (FieldAt<uint8_t>(p, 0x3e6) == 3 || (p->uCombatFlags & 0x03000000u) != 0)) {
+        cdc::Vector3 targetPos{};
+        Retail_SenseTargetGetPos(&targetPos, combatTarget);
+        void* reticle = FieldAt<void*>(gPlayer, 0x538);
+        const bool locked = ((FieldAt<uint8_t>(reticle, 0x24) & 0x04u) != 0);
+        const float lockAlpha = Retail_CombatReticleGetLockAlpha(reticle);
+        const float reticleScale = Retail_CombatReticleGetScale(reticle);
+        const bool inRange = Retail_SenseIsTargetInRange(CombatSenseManager(), 0);
+        playerDrawCombatReticle(targetPos, locked, inRange, reticleScale, lockAlpha);
+    }
+
+    p = gPlayer;
+    if ((p->uCombatFlags & 0x40000u) != 0) {
+        SenseTarget** lockHandle = FieldAt<SenseTarget**>(p, 0x4c0);
+        if (lockHandle && *lockHandle && Retail_SenseTargetMatchesHandle(combatTarget, RawBytes(p) + 0x4c0)) {
+            SenseTarget* lockedTarget = *lockHandle;
+            cdc::Vector3 targetPos{};
+            Retail_SenseTargetGetPos(&targetPos, lockedTarget);
+
+            const cdc::Vector3& instPos = FieldAt<cdc::Vector3>(s_playerInstance, 0x10);
+            const cdc::Vector3 delta = MakeVec3(targetPos.x - instPos.x, targetPos.y - instPos.y, targetPos.z - instPos.z);
+            bool inRange = false;
+            const float maxDist = GetWeaponLongRangeDist();
+            if (maxDist > 0.0f && Vec3LengthSq(delta) <= maxDist * maxDist) {
+                inRange = true;
+            }
+
+            cdc::Vector3 eyePos = FieldAt<cdc::Vector3>(s_playerInstance, 0x10);
+            eyePos.z += FieldAt<float>(playerData, 0x430);
+            const bool hasLos = Retail_SenseCheckLineOfSight(s_playerInstance, &eyePos, *FieldAt<SenseTarget**>(gPlayer, 0x4c0), 0);
+            playerDrawCombatReticle(targetPos, inRange, hasLos, 1.0f, 1.0f);
+        }
+    }
+
+    Retail_UpdateReticleFade();
+
+    SenseTarget* incidental = playerFindIncidentalTarget(false);
+    if (incidental && incidental != combatTarget) {
+        playerDrawSpriteWorld(1, incidental);
+    }
+
+    if (FieldAt<uint8_t>(gPlayer, 0x3e2) == 2) {
+        SenseTarget* grappleTarget = Retail_SenseGetBestTarget(CombatSenseManager(), 2);
+        if (grappleTarget && (gPlayer->uCombatFlags & 0x800u) == 0) {
+            playerDrawSpriteWorld(2, grappleTarget);
+        }
+    }
+
+    SenseTarget* grappleSwing = Retail_SenseGetBestTarget(CombatSenseManager(), 3);
+    if (grappleSwing) {
+        playerDrawSpriteWorld(3, grappleSwing);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 169: 0x005abf50 (PDB: 0x005ae850 / ?playerInvEnterIndicatorMode@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerInvEnterIndicatorMode()
+{
+    if (GetCurrentPlayerStateId() == 0x20) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    if (static_cast<signed char>(p->iCurWeapon) == -1) {
+        return;
+    }
+    if ((p->uCombatFlags & 0x01000000u) != 0) {
+        return;
+    }
+
+    if ((p->uCombatFlags & 0x02000000u) != 0) {
+        Retail_CombatReticleLockStatusChange(FieldAt<void*>(p, 0x538), false);
+    }
+
+    p = gPlayer;
+    if (!Retail_CombatReticleIsActive(FieldAt<void*>(p, 0x538))) {
+        const signed char wSlot = static_cast<signed char>(p->iCurWeapon);
+        Instance* weap = InvItems(p)[wSlot].pInst;
+        if (!weap) {
+            return;
+        }
+        void* weapObjData = FieldAt<void*>(weap, 0x1c0);
+        const float p1 = FieldAt<float>(weapObjData, 0x98);
+        const float p2 = FieldAt<float>(weapObjData, 0x9c);
+        Retail_CombatReticleSetParams(FieldAt<void*>(p, 0x538), p2, p1);
+    }
+
+    gPlayer->uCombatFlags |= 0x01000000u;
+    gPlayer->uCombatFlags &= ~0x02000000u;
+
+    if ((gPlayer->uCombatFlags & 0x40000u) != 0) {
+        playerInvEndLockCameraControl();
+        gPlayer->uCombatFlags &= ~0x80000u;
+    }
+
+    gPlayer->uCombatFlags &= ~0x18u;
+    FieldAt<float>(gPlayer, 0x700) = -1.0f;
+
+    if (FieldAt<float>(gPlayer, 0x6fc) >= 0.0f) {
+        FieldAt<float>(gPlayer, 0x6fc) = -1.0f;
+        playerClearForcedTarget();
+    }
+
+    if (FieldAt<uint8_t>(gPlayer, 0x3e6) == 3) {
+        Retail_SenseSetRuleSetWithTarget(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x424), nullptr);
+    }
+
+    if (FieldAt<uint8_t>(gPlayer, 0x3e6) == 0) {
+        FieldAt<float>(gPlayer, 0x4cc) = 150.0f;
+    } else {
+        Retail_SenseClearType(CombatSenseManager(), 0);
+    }
+    FieldAt<float>(gPlayer, 0x700) = 0.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 170: 0x005ac0f0 (PDB: 0x005ae9f0 / ?playerInvEndCombatMode@@YAXXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvEndCombatMode()
+{
+    Player* p = gPlayer;
+    if ((p->uCombatFlags & 0x02000000u) != 0) {
+        Retail_CombatReticleLockStatusChange(FieldAt<void*>(p, 0x538), false);
+    }
+    if ((p->uCombatFlags & 0x40000u) != 0) {
+        playerInvEndLockCameraControl();
+    }
+    p->uCombatFlags &= ~0x03080018u;
+    FieldAt<float>(p, 0x700) = -1.0f;
+    FieldAt<float>(p, 0x714) = -1.0f;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 171: 0x005ac1b0 (PDB: 0x005aeab0 / ?playerProcessCombatLock@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerProcessCombatLock()
+{
+    const uint32_t curState = GetCurrentPlayerStateId();
+    if (curState == 0x20 || curState == 0) {
+        if ((gPlayer->uCombatFlags & 0x03000000u) != 0) {
+            playerInvEndCombatMode();
+        }
+        return;
+    }
+
+    int desiredMode = 0;
+    if (curState == 0x2f) {
+        desiredMode = 1;
+    } else if ((GameFlags() & 0x80000000u) != 0) {
+        desiredMode = 0;
+    } else {
+        desiredMode = static_cast<int>(Retail_GetGameValue(0x11));
+    }
+
+    Player* p = gPlayer;
+    const signed char prevMode = FieldAt<signed char>(p, 0x3e6);
+    if (static_cast<int>(prevMode) != desiredMode) {
+        FieldAt<signed char>(p, 0x3e6) = static_cast<signed char>(desiredMode);
+        FieldAt<float>(gPlayer, 0x4cc) = -1.0f;
+        FieldAt<uint32_t>(gPlayer, 0x4d4) = 0;
+
+        switch (desiredMode) {
+        case 0:
+            Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x428));
+            Retail_SenseUnlockType(CombatSenseManager(), 0);
+            Retail_SenseSetBaseRuleSet(CombatSenseManager(), 1, FieldAt<void*>(playerData, 0x42c));
+            Retail_SenseUnlockType(CombatSenseManager(), 1);
+            break;
+        case 1:
+        case 2:
+            Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x3e8));
+            Retail_SenseClearType(CombatSenseManager(), 0);
+            Retail_SenseResetReticle(FieldAt<void*>(gPlayer, 0x538));
+            break;
+        case 3:
+            if ((gPlayer->uCombatFlags & 0x03000000u) != 0) {
+                playerInvEndCombatMode();
+            }
+            if ((GameFlags() & 0x40000000u) != 0) {
+                Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x420));
+            } else {
+                Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x41c));
+            }
+            break;
+        default:
+            break;
+        }
+    } else if (prevMode == 3) {
+        if ((GameFlags() & 0x40000000u) != 0) {
+            Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x420));
+        } else {
+            Retail_SenseSetBaseRuleSet(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x41c));
+        }
+    }
+
+    p = gPlayer;
+    if (FieldAt<uint8_t>(p, 0x3e6) == 0 && FieldAt<uint8_t>(p, 0x490) != 0) {
+        const uint32_t topState = GetCurrentPlayerTopStateId();
+        if (topState != 0x18 && topState != 0x21 && (p->uCombatFlags & 0x30000000u) == 0) {
+            playerClearForcedTarget();
+        }
+    }
+
+    SenseTarget* target = playerGetTarget();
+    Instance* targetInst = target ? Retail_ResolveInstanceRef(RawBytes(target) + 0x04) : nullptr;
+
+    p = gPlayer;
+    const uint8_t mode = FieldAt<uint8_t>(p, 0x3e6);
+    if (mode == 3 || mode == 0) {
+        const uint32_t cf = p->uCombatFlags;
+        if ((cf & 0x02000000u) != 0) {
+            if (!target) {
+                playerInvEnterIndicatorMode();
+            }
+        } else if ((cf & 0x01000000u) != 0) {
+            if (target) {
+                playerInvEnterLockMode();
+            }
+        }
+    }
+
+    p = gPlayer;
+    bool obstructedOrOutOfRange = false;
+    if (target) {
+        if ((p->uCombatFlags & 0x02000000u) != 0) {
+            const bool inRange = Retail_SenseIsTargetInRange(CombatSenseManager(), 0);
+            const bool obstructed = inRange && Retail_SenseIsTargetObstructed(CombatSenseManager(), 0) &&
+                ((gPlayer->uCombatFlags & 0x40000u) == 0);
+            if (!inRange || obstructed) {
+                p = gPlayer;
+                if (FieldAt<float>(p, 0x714) == 0.0f) {
+                    Retail_SenseSetLockTarget(CombatSenseManager(), 0, nullptr);
+                    FieldAt<float>(gPlayer, 0x714) = -1.0f;
+                } else if (FieldAt<float>(p, 0x714) < 0.0f) {
+                    FieldAt<float>(p, 0x714) = static_cast<float>(FieldAt<int16_t>(playerData, 0x344));
+                }
+                obstructedOrOutOfRange = true;
+            }
+        }
+
+        p = gPlayer;
+        if (FieldAt<float>(p, 0x6fc) > 0.0f) {
+            if (!targetInst) {
+                FieldAt<float>(p, 0x6fc) = -1.0f;
+                playerClearForcedTarget();
+                SenseTarget* newT = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+                if (newT) {
+                    Retail_ResolveInstanceRef(RawBytes(newT) + 0x04);
+                }
+            }
+        } else if (FieldAt<float>(p, 0x6fc) == 0.0f) {
+            p->uCombatFlags &= ~0x10u;
+            FieldAt<float>(gPlayer, 0x6fc) = -1.0f;
+            playerClearForcedTarget();
+            SenseTarget* newT = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+            if (newT) {
+                Retail_ResolveInstanceRef(RawBytes(newT) + 0x04);
+            }
+        }
+    } else {
+        if (FieldAt<float>(p, 0x6fc) == 0.0f) {
+            FieldAt<float>(p, 0x6fc) = -1.0f;
+            playerClearForcedTarget();
+        }
+    }
+
+    if (!obstructedOrOutOfRange) {
+        FieldAt<float>(gPlayer, 0x714) = -1.0f;
+    }
+
+    if ((gPlayer->uCombatFlags & 0x02000000u) != 0) {
+        Retail_HUDNotifyCombatLock();
+    }
+
+    cdc::Vector3 rStick = MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    if (InputDeviceReadyFlag() != 0) {
+        rStick.x = Retail_InputGetAxis(InputDevicePtr(), 2);
+        if (InputDeviceReadyFlag() != 0) {
+            rStick.y = Retail_InputGetAxis(InputDevicePtr(), 3);
+        }
+    }
+
+    p = gPlayer;
+    const uint32_t cf = p->uCombatFlags;
+    const bool canSwitchTarget =
+        ((cf & 0x02000000u) != 0 || (FieldAt<uint16_t>(playerData, 0x38e) != 0 && (cf & 0x01000000u) != 0)) &&
+        FieldAt<uint8_t>(p, 0x3e6) != 0;
+
+    if (!canSwitchTarget) {
+        if (Vec3LengthSq(rStick) > 1e-12f) {
+            gPlayer->uCombatFlags &= ~0x18u;
+            FieldAt<float>(gPlayer, 0x700) = -1.0f;
+        }
+        return;
+    }
+
+    const float stickMag = Vec3Length2D(rStick);
+    if ((cf & 0x10u) != 0) {
+        if (stickMag == 0.0f) {
+            FieldAt<float>(p, 0x700) = -1.0f;
+            gPlayer->uCombatFlags &= ~0x10u;
+        }
+    } else if ((cf & 0x08u) != 0) {
+        if (stickMag < FieldAt<float>(playerData, 0x394)) {
+            p->uCombatFlags |= 0x10u;
+            gPlayer->uCombatFlags &= ~0x08u;
+            if ((gPlayer->uCombatFlags & 0x40000u) != 0) {
+                SenseTarget** lockPtr = FieldAt<SenseTarget**>(gPlayer, 0x4c0);
+                SenseTarget* lockT = lockPtr ? *lockPtr : nullptr;
+                Retail_SenseSetLockTarget(CombatSenseManager(), 0, lockT);
+                playerInvEndLockCameraControl();
+            }
+            if (Retail_SenseSwitchTargetInDir(CombatSenseManager(), 0,
+                    reinterpret_cast<const cdc::Vector3*>(RawBytes(gPlayer) + 0x4e0),
+                    FieldAt<void*>(playerData, 0x408))) {
+                void* sfx = FieldAt<void*>(playerData, 0x398);
+                if (sfx) {
+                    Retail_PlaySfx(sfx);
+                }
+                if ((gPlayer->uCombatFlags & 0x01000000u) != 0) {
+                    playerInvEnterLockMode();
+                }
+            }
+            Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+            if (FieldAt<float>(gPlayer, 0x6fc) >= 0.0f) {
+                FieldAt<float>(gPlayer, 0x6fc) = -1.0f;
+                playerClearForcedTarget();
+            }
+        } else if (FieldAt<float>(p, 0x700) == 0.0f) {
+            p->uCombatFlags &= ~0x08u;
+        }
+    } else if (FieldAt<float>(p, 0x700) == 0.0f) {
+        if (stickMag == 0.0f) {
+            FieldAt<float>(p, 0x700) = -1.0f;
+        }
+    } else if (stickMag > 0.0f) {
+        if (FieldAt<float>(p, 0x700) < 0.0f) {
+            const float switchWin = static_cast<float>(FieldAt<uint16_t>(playerData, 0x38c));
+            FieldAt<float>(p, 0x700) = switchWin;
+            if ((gPlayer->uCombatFlags & 0x01000000u) != 0) {
+                Retail_SenseSetLockDelay(CombatSenseManager(), 0, switchWin);
+            }
+        }
+        if (stickMag >= FieldAt<float>(playerData, 0x390)) {
+            cdc::Vector3 switchDir = rStick;
+            Vec3Normalize2(switchDir);
+            FieldAt<cdc::Vector3>(gPlayer, 0x4e0) = switchDir;
+            if (FieldAt<uint8_t>(gPlayer, 0x3e6) == 3) {
+                gPlayer->uCombatFlags |= 0x10u;
+                if (Retail_SenseSwitchTargetInDir(CombatSenseManager(), 0,
+                        reinterpret_cast<const cdc::Vector3*>(RawBytes(gPlayer) + 0x4e0),
+                        FieldAt<void*>(playerData, 0x408))) {
+                    void* sfx = FieldAt<void*>(playerData, 0x398);
+                    if (sfx) {
+                        Retail_PlaySfx(sfx);
+                    }
+                }
+                Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+                if (FieldAt<float>(gPlayer, 0x6fc) >= 0.0f) {
+                    FieldAt<float>(gPlayer, 0x6fc) = -1.0f;
+                    playerClearForcedTarget();
+                }
+            } else {
+                gPlayer->uCombatFlags |= 0x08u;
+            }
+        }
+    }
+
+    p = gPlayer;
+    const uint32_t cf2 = p->uCombatFlags;
+    if ((cf2 & 0x02000000u) != 0 && (FieldAt<uint8_t>(p, 0x3e6) == 1 || FieldAt<uint8_t>(p, 0x3e6) == 2)) {
+        if (stickMag > 0.0f) {
+            if ((cf2 & 0xc0000u) == 0) {
+                playerInvStartLockCameraControl();
+            }
+        } else {
+            p->uCombatFlags &= ~0x80000u;
+            if ((gPlayer->uCombatFlags & 0x40000u) != 0 && FieldAt<float>(gPlayer, 0x710) == 0.0f) {
+                FieldAt<float>(gPlayer, 0x710) = static_cast<float>(FieldAt<uint16_t>(playerData, 0x39c));
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 172: 0x005aca30 (PDB: 0x005af330 / ?PickSequence@PrimAirAttachAnimTarget@@UAEXPAVAnimProcessor@@@Z)
+// ---------------------------------------------------------------------------
+void PrimAirAttachAnimTarget::PickSequence(AnimProcessor* proc)
+{
+    void* seq = mSequences[0];
+    float blendU = 0.0f;
+    if (playerVel.z > 0.0f) {
+        blendU = (playerVel.z / maxUpwardVel) * (1.0f - zeroVelBlend) + zeroVelBlend;
+    } else {
+        blendU = (playerVel.z / maxDownwardVel) * zeroVelBlend + zeroVelBlend;
+    }
+    if (blendU > 1.0f) {
+        blendU = 1.0f;
+    } else if (blendU < 0.0f) {
+        blendU = 0.0f;
+    }
+
+    const cdc::Vector3 zUp = MakeVec3(0.0f, 0.0f, 1.0f, 0.0f);
+    const cdc::Vector3 sideAxis = Vec3Cross(primNormal, zUp);
+    float blendV = std::fabs(Vec3Dot(sideAxis, playerVel)) / maxSideVel;
+    if (blendV > 1.0f) {
+        blendV = 1.0f;
+    } else if (blendV < 0.0f) {
+        blendV = 0.0f;
+    }
+
+    FieldAt<float>(proc, 0x130) = blendU;
+    FieldAt<float>(proc, 0x134) = blendV;
+
+    UpdateUserTransform(proc, destTNodePos, destTNodeFacing);
+    Retail_AnimProcPlaySequence(proc, seq);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 173: 0x005acbd0 (PDB: 0x005af4d0 / ?PickSequence@HPoleAirAttachAnimTarget@@UAEXPAVAnimProcessor@@@Z)
+// ---------------------------------------------------------------------------
+void HPoleAirAttachAnimTarget::PickSequence(AnimProcessor* proc)
+{
+    void* seq = mSequences[0];
+    float blendU = 0.0f;
+    if (playerVel.z > 0.0f) {
+        blendU = (playerVel.z / maxUpwardVel) * (1.0f - zeroVelBlend) + zeroVelBlend;
+    } else {
+        blendU = (playerVel.z / maxDownwardVel) * zeroVelBlend + zeroVelBlend;
+    }
+    if (blendU > 1.0f) {
+        blendU = 1.0f;
+    } else if (blendU < 0.0f) {
+        blendU = 0.0f;
+    }
+
+    const cdc::Vector3 zUp = MakeVec3(0.0f, 0.0f, 1.0f, 0.0f);
+    const cdc::Vector3 sideAxis = Vec3Cross(primNormal, zUp);
+    float blendV = std::fabs(Vec3Dot(sideAxis, playerVel)) / maxSideVel;
+    if (blendV > 1.0f) {
+        blendV = 1.0f;
+    } else if (blendV < 0.0f) {
+        blendV = 0.0f;
+    }
+
+    FieldAt<float>(proc, 0x130) = blendU;
+    FieldAt<float>(proc, 0x134) = blendV;
+
+    alignas(16) uint8_t animDataA[0x40]{};
+    alignas(16) uint8_t animDataB[0x40]{};
+    cdc::Matrix nodeMat{};
+    cdc::Vector3 nodePos{};
+
+    Retail_AnimSeqGetAnimData(seq, animDataA, 0);
+    Retail_AnimCalcNodeTransform(proc, animDataA, &nodeMat, &nodePos, 0x53, 0, 0);
+    Retail_AnimSeqGetAnimData(seq, animDataB, 0);
+
+    const cdc::Vector3 negNodePos = MakeVec3(-nodePos.x, -nodePos.y, -nodePos.z, -nodePos.w);
+    const cdc::Vector3 targetWorldPos = MatrixMulVec3x4(hPoleMat, negNodePos);
+
+    UpdateUserTransform(proc, targetWorldPos, destTNodeFacing);
+    Retail_AnimProcPlaySequence(proc, seq);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 174: 0x005ace00 (PDB: 0x005af700 / ?PLAYER_WorldToLocal@@YA?AVVector3@cdc@@ABV12@@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 PLAYER_WorldToLocal(const cdc::Vector3& worldVec)
+{
+    const cdc::Euler& instEuler = FieldAt<cdc::Euler>(s_playerInstance, 0x30);
+    const cdc::Matrix rotMat = MatrixFromEuler(instEuler);
+    const cdc::Matrix invRot = MatrixTranspose3x3(rotMat);
+    return MatrixMulVec3x3(invRot, worldVec);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 175: 0x005ace70 (PDB: 0x005af770 / ?PLAYER_LocalToWorld@@YA?AVVector3@cdc@@ABV12@@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 PLAYER_LocalToWorld(const cdc::Vector3& localVec)
+{
+    const cdc::Euler& instEuler = FieldAt<cdc::Euler>(s_playerInstance, 0x30);
+    const cdc::Matrix rotMat = MatrixFromEuler(instEuler);
+    return MatrixMulVec3x3(rotMat, localVec);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 176: 0x005aced0 (PDB: 0x005af7d0 / ?playerInvGrappleBlingProcess@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerInvGrappleBlingProcess()
+{
+    Player* p = gPlayer;
+    if (FieldAt<uint8_t>(p, 0x751) == 0) {
+        FieldAt<float>(p, 0x504) = 0.0f;
+        FieldAt<SenseTarget*>(gPlayer, 0x500) = nullptr;
+        return;
+    }
+
+    SenseTarget* target = Retail_SenseGetBestTarget(CombatSenseManager(), 2);
+    p = gPlayer;
+    if (!target) {
+        FieldAt<float>(p, 0x504) = 0.0f;
+        FieldAt<SenseTarget*>(gPlayer, 0x500) = nullptr;
+        return;
+    }
+
+    if (target != FieldAt<SenseTarget*>(p, 0x500)) {
+        FieldAt<float>(p, 0x504) = FieldAt<float>(playerData, 0x7d8);
+        FieldAt<SenseTarget*>(gPlayer, 0x500) = target;
+        return;
+    }
+
+    if (FieldAt<float>(p, 0x504) > 0.0f) {
+        FieldAt<float>(p, 0x504) -= FrameDeltaTime();
+        if (FieldAt<float>(gPlayer, 0x504) <= 0.0f) {
+            FieldAt<float>(gPlayer, 0x504) = FieldAt<float>(playerData, 0x7dc);
+            Object* blingObj = GrappleBlingObject();
+            if (blingObj) {
+                Instance* blingInst = Retail_SpawnEffectInstance(s_playerInstance, blingObj, 0, 1);
+                if (blingInst) {
+                    cdc::Vector3* pos = reinterpret_cast<cdc::Vector3*>(RawBytes(blingInst) + 0x10);
+                    Retail_SenseGetTargetWorldPos(CombatSenseManager(), 2, pos);
+                    FieldAt<cdc::Vector3>(blingInst, 0x20) = *pos;
+
+                    const int seg = static_cast<int>(FieldAt<signed char>(blingInst, 0x91));
+                    uint8_t* matCur = FieldAt<uint8_t*>(blingInst, 0x80);
+                    if (matCur) {
+                        Retail_MatrixSetTranslation(reinterpret_cast<cdc::Matrix*>(matCur + (seg << 6)), pos);
+                    }
+                    uint8_t* matPrev = FieldAt<uint8_t*>(blingInst, 0x84);
+                    if (matPrev) {
+                        Retail_MatrixSetTranslation(reinterpret_cast<cdc::Matrix*>(matPrev + (seg << 6)), pos);
+                    }
+                }
+            }
+        }
+    }
+
+    FieldAt<SenseTarget*>(gPlayer, 0x500) = target;
+}
+
+// ---------------------------------------------------------------------------
 // TODO(playerlib Part 3): Procs 177..198 (PDB 0x005af950..0x005b56a8)
 // ---------------------------------------------------------------------------
