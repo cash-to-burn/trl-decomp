@@ -1,39 +1,44 @@
 #include "game/pc/D3D/isse.h"
 
-static bool s_isseEnabled = true;
-
-bool ISSE_Init()
+// Retail: 0x0041a2f0 | PDB: 0x004192a0 (_TRANS_MulMatrix4f_ISSE)
+extern "C" void TRANS_MulMatrix4f_ISSE(
+    const cdc::Matrix* matA,
+    const cdc::Matrix* matB,
+    cdc::Matrix* outMat)
 {
-    s_isseEnabled = true;
-    return s_isseEnabled;
+    const float* a = &matA->col0.x;
+    const float* b = &matB->col0.x;
+    float* out = &outMat->col0.x;
+
+    // Load all 4 rows of matA upfront (matching retail xmm4..xmm7 so aliasing outMat == matA is safe).
+    const float a00 = a[0],  a01 = a[1],  a02 = a[2],  a03 = a[3];
+    const float a10 = a[4],  a11 = a[5],  a12 = a[6],  a13 = a[7];
+    const float a20 = a[8],  a21 = a[9],  a22 = a[10], a23 = a[11];
+    const float a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
+
+    for (int row = 0; row < 4; ++row) {
+        const float b0 = b[row * 4 + 0];
+        const float b1 = b[row * 4 + 1];
+        const float b2 = b[row * 4 + 2];
+        const float b3 = b[row * 4 + 3];
+
+        out[row * 4 + 0] = b0 * a00 + b1 * a10 + b2 * a20 + b3 * a30;
+        out[row * 4 + 1] = b0 * a01 + b1 * a11 + b2 * a21 + b3 * a31;
+        out[row * 4 + 2] = b0 * a02 + b1 * a12 + b2 * a22 + b3 * a32;
+        out[row * 4 + 3] = b0 * a03 + b1 * a13 + b2 * a23 + b3 * a33;
+    }
 }
 
-void ISSE_TransformVerts(
-    const cdc::Matrix* mat,
-    const cdc::Vector3* srcVerts,
-    cdc::Vector3* dstVerts,
-    int vertCount)
+// Retail: 0x0041a366 | PDB: 0x00419316 (_WriteTerrainIndices_ISSE)
+extern "C" uint16_t* WriteTerrainIndices_ISSE(
+    const uint16_t* src,
+    uint16_t* dst,
+    uint32_t count,
+    uint32_t offset)
 {
-    if (!mat || !srcVerts || !dstVerts || vertCount <= 0) {
-        return;
+    const uint16_t off16 = static_cast<uint16_t>(offset);
+    for (uint32_t i = 0; i < count; ++i) {
+        dst[i] = static_cast<uint16_t>(src[i] + off16);
     }
-    for (int i = 0; i < vertCount; ++i) {
-        const cdc::Vector3& v = srcVerts[i];
-        dstVerts[i].x = mat->col0.x * v.x + mat->col1.x * v.y + mat->col2.x * v.z + mat->col3.x;
-        dstVerts[i].y = mat->col0.y * v.x + mat->col1.y * v.y + mat->col2.y * v.z + mat->col3.y;
-        dstVerts[i].z = mat->col0.z * v.x + mat->col1.z * v.y + mat->col2.z * v.z + mat->col3.z;
-        dstVerts[i].w = 1.0f;
-    }
-}
-
-void ISSE_SkinVerts(
-    const cdc::Matrix* matrices,
-    const void* srcVerts,
-    void* dstVerts,
-    int vertCount)
-{
-    (void)matrices;
-    (void)srcVerts;
-    (void)dstVerts;
-    (void)vertCount;
+    return dst + count;
 }
