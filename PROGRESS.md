@@ -1534,17 +1534,20 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 3 | 106,553 B | 1 (`player.obj`) | **400,894 B** |
+| **1** | Player State Machine & Actions | 2 | 35,957 B | 2 (`player.obj`, `playerlib.obj` Part 1/3) | **379,452 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
 | **3** | AI / Enemies / NPCs | 7 | 233,721 B | 0 | **233,721 B** |
 | **4** | Events, Scripting & DTP Data | 0 | 0 B | 0 | **0 B** |
 | **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`400,894 B` remaining — `[PAUSED]`; 20 Batch 1–10 modules completed)
+#### Priority 1: Player State Machine & Actions (`379,452 B` remaining — **ACTIVE (`playerlib.obj` Part 1/3 DONE)**; 20 Batch 1–10 modules completed)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PAUSED / PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
-  - `game/player/playerlib.obj` (`70,596 B`, 198 procs) `[PAUSED]`
+  - `game/player/playerlib.obj` (`70,944 B` / `69.3 KB`, 198 procs) `[PARTIAL — Part 1/3 DONE]` (`src/game/player/playerlib.{h,cpp}`)
+    - **Part 1 (Procs 1–114: PDB `0x005a3d40..0x005a942f` / retail `0x005a1470..0x005a6b4b`, `21,442 B` / `20.9 KB`)** `[DONE]`: All 17 PDB-verified structs & enums with `static_assert` checks (`EHeavyWeap`, `StickQuadrant`, `SInvItem` `0x08`, `SInvList` `0x0c`, `SenseTarget` `0x14`, `SMeleeData` `0x20`, `evActionLookAroundData` `0x18`, `HitFlashInfo` `0x1c`, `ReticleData` `0x18`, `ReticleDrawData` `0x348`, `TranslateAdjustor` `0x30`, `GeneralAlphaTable` `0x1c`, `ProxyShape` `0x20`, `EngagementProp` `0x1c`, `MantleData` `0x30`, `QuadrantAngles` `0x10`, `Idle` `0x24`) and all 114 Part 1 procedures (75 clean retail x86 + 39 small SecuROM-wrapped helpers reconstructed from PDB + sibling retail functions): core movement/rotation/water/controllers, inventory & weapon basics, reticle/indicator 2D helpers, combat flags/rulesets, stick/ground control zones, aerial assault, mantle detection, falling damage, death scream, alignment & engagement user-transform. Zero-warning MinGW `-Wall -Wextra -Werror` in both default and `-DTRL_USE_RETAIL_GLOBALS` modes + full CMake build (`trl_decomp_core` + `trl_hook_dll`).
+    - **Part 2 (Procs 115–176: PDB `0x005a9430..0x005af94f`, `25,756 B` / `25.2 KB`, 62 procs)** `[PENDING]`: Inventory select/reset/give/autopickup, `razSwitchVAnim`, `razInitCollision`, `playerUpdateTargetPos`, idle system, aim blend, throw/target/victim, `playerInvUseItem`, `playerDrawSpriteWorld`, `playerDrawCombatReticle`, combat lock & camera control, `playerLookAtProcess`, `TranslateAdjustor::Update`, `GeneralAlphaTable::GetValue`, `HPole/PrimAirAttachAnimTarget`, run lag, bind pose & velocities, user transform, push/pull/roll attachment, character switch, safe grab, `playerInvSetState`, `playerDrawCombatLock`, `playerProcessCombatLock`, world/local helpers, grapple bling.
+    - **Part 3 (Procs 177–198: PDB `0x005af950..0x005b56a8`, `23,746 B` / `23.2 KB`, 22 procs)** `[PENDING]`: Ragdoll (`playerDeactivateRagdoll`, `playerActivateRagdoll`), lower-body animation & standing-upon, weapon reload check, gear use start/end, `playerInvPutItemAway/CreateItem/ScriptGiveItem/Init/SelectFromList`, `PLAYER_DrawIndicators`, `playerStartAttack`, `playerInvHandleAnimDone`, `PLAYER_GetVelocity`, `PLAYER_WeaponCheat`, `razEngageObject`, `playerHandleWeaponsFire`, `playerInvProcess`, `playerHandleCombatMessages`.
   - ~~`game/player/playerjumptargeting.obj` (`13,903 B`, 29 procs)~~ `[DONE — Batch 8]`
   - ~~`game/state.obj` (`6,050 B`, 78 procs — `StateMachine`, `StateObj`, `MessageQueue`)~~ `[DONE — Batch 3]`
   - ~~`game/player/steering.obj` (`6,395 B`, 15 procs)~~ `[DONE — Batch 2]`
