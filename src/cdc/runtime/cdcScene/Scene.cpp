@@ -5,7 +5,15 @@
 namespace cdc {
 
 Scene::Scene()
-    : m_frameNumber(0)
+    : m_pRenderDevice(nullptr)
+    , m_entityCount(0)
+    , m_lightCount(0)
+{
+    std::memset(m_storage, 0, sizeof(m_storage));
+}
+
+Scene::Scene(IRenderDevice* pRenderDevice)
+    : m_pRenderDevice(pRenderDevice)
     , m_entityCount(0)
     , m_lightCount(0)
 {
@@ -27,7 +35,11 @@ SceneLight* Scene::CreateLight()
 void Scene::Render(const Matrix& viewMatrix)
 {
     (void)viewMatrix;
-    ++m_frameNumber;
+}
+
+void Scene::RemoveCellGroup(SceneCellGroup* pGroup)
+{
+    (void)pGroup;
 }
 
 } // namespace cdc

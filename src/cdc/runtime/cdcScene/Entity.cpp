@@ -5,21 +5,26 @@
 namespace cdc {
 
 SceneEntity::SceneEntity(Scene* scene)
-    : m_scene(scene)
-    , m_drawable(nullptr)
+    : m_pScene(scene)
+    , m_entityIndex(-1)
+    , m_pad0c(0)
+    , m_moveState(0)
     , m_enabled(true)
-    , m_pad0d{0, 0, 0}
-    , m_entityFlags(0)
-    , m_visFrame(0)
+    , m_pad55{0, 0, 0}
+    , m_pDrawable(nullptr)
+    , m_pCell(nullptr)
+    , m_cellsContainingDrawable()
+    , m_drawableLightingMode(0)
+    , m_drawableLightMask(0)
+    , m_pad74{0, 0, 0}
+    , m_drawableVolume()
 {
     std::memset(&m_matrix, 0, sizeof(m_matrix));
     m_matrix.col0.x = 1.0f;
     m_matrix.col1.y = 1.0f;
     m_matrix.col2.z = 1.0f;
     m_matrix.col3.w = 1.0f;
-    m_boundsMin.x = 0.0f; m_boundsMin.y = 0.0f; m_boundsMin.z = 0.0f; m_boundsMin.w = 1.0f;
-    m_boundsMax.x = 0.0f; m_boundsMax.y = 0.0f; m_boundsMax.z = 0.0f; m_boundsMax.w = 1.0f;
-    std::memset(m_pad78, 0, sizeof(m_pad78));
+    std::memset(m_padF0, 0, sizeof(m_padF0));
 }
 
 } // namespace cdc

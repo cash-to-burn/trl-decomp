@@ -7,6 +7,8 @@
 namespace cdc {
 
 class SceneCellGroup;
+class SceneEntity;
+class SceneLight;
 
 class ISceneCell {
 public:
@@ -17,20 +19,26 @@ public:
 static_assert(sizeof(ISceneCell) == 0x04, "cdc::ISceneCell size mismatch");
 
 // PDB TI: 0x1c35 / size: 0xb0 (176 bytes)
+// Full retail decompilation deferred to Batch 12C (SceneCell.obj).
 class SceneCell : public ISceneCell, public SceneCellContainer {
 public:
     SceneCell();
+    explicit SceneCell(SceneCellGroup* pCellGroup);
     ~SceneCell() override = default;
 
     uint32_t GetCellID() const override { return m_cellID; }
-    SceneCellGroup* GetParentGroup() const override { return m_parentGroup; }
+    SceneCellGroup* GetParentGroup() const override { return m_pCellGroup; }
     void SetCellID(uint32_t id) { m_cellID = id; }
-    void SetParentGroup(SceneCellGroup* group) { m_parentGroup = group; }
+    void SetParentGroup(SceneCellGroup* group) { m_pCellGroup = group; }
     void SetBounds(const Vector3& minB, const Vector3& maxB);
 
+    void Translate(const Vector& delta);
+    void AddEntity(SceneEntity* pEntity);
+    void AddLight(SceneLight* pLight);
+
 private:
-    uint32_t m_cellID;            // 0x18
-    SceneCellGroup* m_parentGroup;// 0x1c
+    SceneCellGroup* m_pCellGroup; // 0x18
+    uint32_t m_cellID;            // 0x1c
     Vector3 m_boundsMin;          // 0x20
     Vector3 m_boundsMax;          // 0x30
     uint32_t m_visFrame;          // 0x40
