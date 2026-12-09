@@ -38,19 +38,60 @@ void SceneCell::SetBounds(const Vector3& minB, const Vector3& maxB)
     m_boundsMax = maxB;
 }
 
-void SceneCell::Translate(const Vector& delta)
-{
-    (void)delta;
-}
-
-void SceneCell::AddEntity(SceneEntity* pEntity)
-{
-    (void)pEntity;
-}
-
-void SceneCell::AddLight(SceneLight* pLight)
+void SceneCell::Translate(const Vector& delta) { (void)delta; }
+void SceneCell::AddEntity(SceneEntity* pEntity) { (void)pEntity; }
+void SceneCell::RemoveEntity(SceneEntity* pEntity) { (void)pEntity; }
+void SceneCell::UpdateStaticLightingForEntity(SceneEntity* pEntity) { (void)pEntity; }
+void SceneCell::AddLight(SceneLight* pLight) { (void)pLight; }
+void SceneCell::RemoveLight(SceneLight* pLight) { (void)pLight; }
+void SceneCell::RemoveStaticLight(SceneLight* pLight) { (void)pLight; }
+void SceneCell::FlushStaticLights() {}
+void SceneCell::ProcessStaticLight(SceneLight* pLight, const CullingFrustum* pFrustum)
 {
     (void)pLight;
+    (void)pFrustum;
+}
+void SceneCell::ProcessDynamicLight(
+    SceneLight* pLight,
+    const CullingFrustum* pFrustum,
+    uint32_t lightMask,
+    Array<SceneEntity*>& outEntities)
+{
+    (void)pLight;
+    (void)pFrustum;
+    (void)lightMask;
+    (void)outEntities;
+}
+void SceneCell::FindDynamicEntities(
+    SceneLight* pLight,
+    uint32_t lightMask,
+    Array<SceneEntity*>& outEntities)
+{
+    (void)pLight;
+    (void)lightMask;
+    (void)outEntities;
+}
+void SceneCell::TraverseFromCamera(
+    const Vector& eye,
+    const CullingFrustum& frustum,
+    Array<SceneEntity*>& outEntities,
+    Array<SceneCell*>& outCells,
+    Array<SceneLight*>& outLights)
+{
+    (void)eye;
+    (void)frustum;
+    (void)outEntities;
+    (void)outCells;
+    (void)outLights;
+}
+void SceneCell::DrawTerrain(
+    IRenderDevice* pRenderDevice,
+    const CullingFrustum& frustum,
+    ISceneTerrainCallback* pCallback)
+{
+    (void)pRenderDevice;
+    (void)frustum;
+    (void)pCallback;
 }
 
 } // namespace cdc

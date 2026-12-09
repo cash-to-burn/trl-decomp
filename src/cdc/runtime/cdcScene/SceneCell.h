@@ -1,11 +1,15 @@
 #ifndef CDC_SCENE_SCENECELL_H
 #define CDC_SCENE_SCENECELL_H
 
+#include "cdc/cdcSys/Array.h"
 #include "cdc/runtime/cdcMath/Math.h"
+#include "cdc/runtime/cdcScene/CullingVolume.h"
 #include "cdc/runtime/cdcScene/SceneCellContainer.h"
 
 namespace cdc {
 
+class IRenderDevice;
+class ISceneTerrainCallback;
 class SceneCellGroup;
 class SceneEntity;
 class SceneLight;
@@ -34,7 +38,32 @@ public:
 
     void Translate(const Vector& delta);
     void AddEntity(SceneEntity* pEntity);
+    void RemoveEntity(SceneEntity* pEntity);
+    void UpdateStaticLightingForEntity(SceneEntity* pEntity);
     void AddLight(SceneLight* pLight);
+    void RemoveLight(SceneLight* pLight);
+    void RemoveStaticLight(SceneLight* pLight);
+    void FlushStaticLights();
+    void ProcessStaticLight(SceneLight* pLight, const CullingFrustum* pFrustum);
+    void ProcessDynamicLight(
+        SceneLight* pLight,
+        const CullingFrustum* pFrustum,
+        uint32_t lightMask,
+        Array<SceneEntity*>& outEntities);
+    void FindDynamicEntities(
+        SceneLight* pLight,
+        uint32_t lightMask,
+        Array<SceneEntity*>& outEntities);
+    void TraverseFromCamera(
+        const Vector& eye,
+        const CullingFrustum& frustum,
+        Array<SceneEntity*>& outEntities,
+        Array<SceneCell*>& outCells,
+        Array<SceneLight*>& outLights);
+    void DrawTerrain(
+        IRenderDevice* pRenderDevice,
+        const CullingFrustum& frustum,
+        ISceneTerrainCallback* pCallback);
 
 private:
     SceneCellGroup* m_pCellGroup; // 0x18
