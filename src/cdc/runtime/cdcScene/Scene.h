@@ -110,7 +110,7 @@ public:
 class ISceneTerrainCallback {
 public:
     virtual ~ISceneTerrainCallback() = default;                                                   // +0x00
-    virtual void BeforeDrawTerrain(ISceneCell* pCell, uint32_t groupIndex) = 0;                   // +0x04
+    virtual bool BeforeDrawTerrain(IRenderTerrain* pTerrain, void* pUserData, Matrix* pMat) = 0;  // +0x04
 };
 static_assert(sizeof(ISceneTerrainCallback) == 0x04, "cdc::ISceneTerrainCallback size mismatch");
 

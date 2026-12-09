@@ -144,6 +144,28 @@ static_assert(sizeof(CullingPlane) == 0x20, "cdc::CullingPlane size mismatch");
 static_assert(offsetof(CullingPlane, m_normal) == 0x00, "cdc::CullingPlane::m_normal offset mismatch");
 static_assert(offsetof(CullingPlane, m_distance) == 0x10, "cdc::CullingPlane::m_distance offset mismatch");
 
+// PDB TI: 0x1c12 / size: 0x20 (32 bytes)
+struct alignas(16) CullingAABB {
+    Vector m_center;      // 0x00
+    Vector m_extents;     // 0x10
+
+    // 0x00ed1820 (PDB: 0x00ed4150 / ?Set@CullingAABB@cdc@@QAEXABVVector@2@0@Z)
+    void Set(const Vector& mins, const Vector& maxs)
+    {
+        m_center.x = (mins.x + maxs.x) * 0.5f;
+        m_center.y = (mins.y + maxs.y) * 0.5f;
+        m_center.z = (mins.z + maxs.z) * 0.5f;
+        m_center.w = (mins.w + maxs.w) * 0.5f;
+        m_extents.x = maxs.x - m_center.x;
+        m_extents.y = maxs.y - m_center.y;
+        m_extents.z = maxs.z - m_center.z;
+        m_extents.w = maxs.w - m_center.w;
+    }
+};
+static_assert(sizeof(CullingAABB) == 0x20, "cdc::CullingAABB size mismatch");
+static_assert(offsetof(CullingAABB, m_center) == 0x00, "cdc::CullingAABB::m_center offset mismatch");
+static_assert(offsetof(CullingAABB, m_extents) == 0x10, "cdc::CullingAABB::m_extents offset mismatch");
+
 // PDB TI: 0x14b0 / size: 0x30 (48 bytes)
 struct alignas(16) CullingFrustum {
     Vector m_eye;                   // 0x00
@@ -233,6 +255,12 @@ struct alignas(16) CullingFrustum {
         const Vector& negNormal,
         float nearDist,
         float farDist,
+        const Vector* pVerts,
+        uint32_t numVerts);
+
+    // 0x005fd3b0 (clips portal polygon against parent frustum and builds clipped frustum)
+    bool ClipByPortal(
+        const CullingFrustum& parentFrustum,
         const Vector* pVerts,
         uint32_t numVerts);
 };
@@ -576,6 +604,18 @@ bool Intersects(const CullingMultiVolume& vol, const CullingPolytope& polytope);
 
 // 0x00ed0610 (PDB: 0x00ed2f40 / ?Intersects@cdc@@YA_NABVCullingMultiVolume@1@0@Z)
 bool Intersects(const CullingMultiVolume& a, const CullingMultiVolume& b);
+
+// 0x005fa0f0 (frustum vs frustum intersection)
+bool Intersects(const CullingFrustum& a, const CullingFrustum& b);
+
+// 0x005fa510 (frustum vs AABB: 0 = outside, 1 = intersects, 2 = completely inside)
+uint32_t Intersects(const CullingFrustum& frustum, const CullingAABB& aabb);
+
+// 0x005fb300 (polytope vs AABB: 0 = outside, 1 = intersects, 2 = completely inside)
+uint32_t Intersects(const CullingPolytope& polytope, const CullingAABB& aabb);
+
+// 0x00ed1a20 (PDB: 0x00ed4350 / ?Intersects@cdc@@YA?AW4CullingResult@1@ABVCullingMultiVolume@1@ABVCullingAABB@1@@Z)
+uint32_t Intersects(const CullingMultiVolume& vol, const CullingAABB& aabb);
 
 } // namespace cdc
 
