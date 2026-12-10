@@ -7032,5 +7032,3029 @@ void playerInvGrappleBlingProcess()
 }
 
 // ---------------------------------------------------------------------------
-// TODO(playerlib Part 3): Procs 177..198 (PDB 0x005af950..0x005b56a8)
+// External retail engine helpers & globals for playerlib.obj Part 3
 // ---------------------------------------------------------------------------
+namespace {
+
+struct RagdollParams {
+    float f00;           // 0x00 (0.05f)
+    float f04;           // 0x04 (0.005f)
+    uint8_t b08;         // 0x08 (1)
+    uint8_t pad09[3];    // 0x09..0x0b
+    void* worldPtr;      // 0x0c (*(void**)0x1116f50)
+    float f10;           // 0x10 (4.0f)
+    uint32_t u14;        // 0x14 (0)
+    float f18;           // 0x18 (0.01f)
+    float f1c;           // 0x1c (0.05f)
+    int32_t i20;         // 0x20 (10)
+    int32_t i24;         // 0x24 (6)
+    Instance* owner;     // 0x28
+};
+static_assert(sizeof(RagdollParams) == 0x2c, "RagdollParams size mismatch");
+
+struct alignas(16) RagdollBoneParams {
+    cdc::Vector3 startPos;     // 0x00
+    cdc::Vector3 endPos;       // 0x10
+    cdc::Vector3 jointAnchor;  // 0x20
+    cdc::Vector3 jointAxis1;   // 0x30
+    cdc::Vector3 jointAxis2;   // 0x40
+    cdc::Vector3 linVel;       // 0x50
+    cdc::Vector3 angVel;       // 0x60
+    float radius;              // 0x70
+    float damping;             // 0x74
+    float restitution;         // 0x78
+    int32_t parentBoneIdx;     // 0x7c
+    float mass;                // 0x80
+    int32_t jointType;         // 0x84
+    float limit0;              // 0x88
+    float limit1;              // 0x8c
+    float limit2;              // 0x90
+    float limit3;              // 0x94
+    float jointStrength;       // 0x98
+    Instance* owner;           // 0x9c
+    void* userData;            // 0xa0
+    uint32_t padA4[3];         // 0xa4..0xaf (alignment padding)
+};
+static_assert(offsetof(RagdollBoneParams, radius) == 0x70, "RagdollBoneParams::radius offset mismatch");
+static_assert(offsetof(RagdollBoneParams, userData) == 0xa0, "RagdollBoneParams::userData offset mismatch");
+
+#ifdef TRL_USE_RETAIL_GLOBALS
+inline void*& RagdollWorldPtr() { return *reinterpret_cast<void**>(0x01116f50u); }
+inline const uint8_t* RagdollSegTable() { return reinterpret_cast<const uint8_t*>(0x00f05ea4u); }
+inline float& RagdollDamp0() { return *reinterpret_cast<float*>(0x00f17778u); }
+inline float& RagdollDamp1() { return *reinterpret_cast<float*>(0x00f17774u); }
+inline float& RagdollDamp2() { return *reinterpret_cast<float*>(0x00f17770u); }
+inline float& RagdollDamp3() { return *reinterpret_cast<float*>(0x00f1776cu); }
+inline float& RagdollDamp4() { return *reinterpret_cast<float*>(0x00f17768u); }
+inline float& RagdollDamp5() { return *reinterpret_cast<float*>(0x00f17764u); }
+inline float& RagdollDamp6() { return *reinterpret_cast<float*>(0x00f17760u); }
+inline float& RagdollDamp7() { return *reinterpret_cast<float*>(0x00f1775cu); }
+inline float& RagdollDampFoot() { return *reinterpret_cast<float*>(0x01118700u); }
+inline uint8_t& GameModeByte() { return *reinterpret_cast<uint8_t*>(0x010e5393u); }
+inline uint8_t& SavedHealthPackCount() { return *reinterpret_cast<uint8_t*>(0x011186fcu); }
+inline uint8_t& GrappleBlingUsedFlag() { return *reinterpret_cast<uint8_t*>(0x011186fdu); }
+inline SInvList& CheatInvList() { return *reinterpret_cast<SInvList*>(0x011186f0u); }
+inline uint8_t* DefaultSaveInvData() { return reinterpret_cast<uint8_t*>(0x00f17660u); }
+inline uint32_t& GlobalInputFlags() { return *reinterpret_cast<uint32_t*>(0x010e52ccu); }
+inline void*& InputManagerPtr() { return *reinterpret_cast<void**>(0x011015c0u); }
+inline void*& GrappleTargetGlobalPtr() { return *reinterpret_cast<void**>(0x011174a0u); }
+inline void*& HandlePoolFreeList() { return *reinterpret_cast<void**>(0x0115a528u); }
+#else
+static void* g_ragdollWorldStorage = nullptr;
+static const uint8_t g_ragdollSegTableStorage[16] = {
+    0x01, 0x03, 0x04, 0x3b, 0x50, 0x3c, 0x51, 0x3d,
+    0x52, 0x65, 0x69, 0x66, 0x6a, 0x67, 0x6b, 0xff
+};
+static float g_ragdollDamp0Storage = 2.75f;
+static float g_ragdollDamp1Storage = 2.0f;
+static float g_ragdollDamp2Storage = 1.0f;
+static float g_ragdollDamp3Storage = 4.0f;
+static float g_ragdollDamp4Storage = 10.0f;
+static float g_ragdollDamp5Storage = 3.0f;
+static float g_ragdollDamp6Storage = 1.0f;
+static float g_ragdollDamp7Storage = 5.0f;
+static float g_ragdollDampFootStorage = 0.0f;
+static uint8_t g_gameModeByteStorage = 0;
+static uint8_t g_savedHealthPackCountStorage = 0;
+static uint8_t g_grappleBlingUsedFlagStorage = 0;
+static SInvList g_cheatInvListStorage{};
+static uint8_t g_defaultSaveInvDataStorage[16]{};
+static uint32_t g_globalInputFlagsStorage = 0;
+static void* g_inputManagerStorage = nullptr;
+static void* g_grappleTargetGlobalStorage = nullptr;
+static void* g_handlePoolFreeListStorage = nullptr;
+inline void*& RagdollWorldPtr() { return g_ragdollWorldStorage; }
+inline const uint8_t* RagdollSegTable() { return g_ragdollSegTableStorage; }
+inline float& RagdollDamp0() { return g_ragdollDamp0Storage; }
+inline float& RagdollDamp1() { return g_ragdollDamp1Storage; }
+inline float& RagdollDamp2() { return g_ragdollDamp2Storage; }
+inline float& RagdollDamp3() { return g_ragdollDamp3Storage; }
+inline float& RagdollDamp4() { return g_ragdollDamp4Storage; }
+inline float& RagdollDamp5() { return g_ragdollDamp5Storage; }
+inline float& RagdollDamp6() { return g_ragdollDamp6Storage; }
+inline float& RagdollDamp7() { return g_ragdollDamp7Storage; }
+inline float& RagdollDampFoot() { return g_ragdollDampFootStorage; }
+inline uint8_t& GameModeByte() { return g_gameModeByteStorage; }
+inline uint8_t& SavedHealthPackCount() { return g_savedHealthPackCountStorage; }
+inline uint8_t& GrappleBlingUsedFlag() { return g_grappleBlingUsedFlagStorage; }
+inline SInvList& CheatInvList() { return g_cheatInvListStorage; }
+inline uint8_t* DefaultSaveInvData() { return g_defaultSaveInvDataStorage; }
+inline uint32_t& GlobalInputFlags() { return g_globalInputFlagsStorage; }
+inline void*& InputManagerPtr() { return g_inputManagerStorage; }
+inline void*& GrappleTargetGlobalPtr() { return g_grappleTargetGlobalStorage; }
+inline void*& HandlePoolFreeList() { return g_handlePoolFreeListStorage; }
+#endif
+
+inline void Retail_ProxyAllocInit()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005d9a00u)();
+#endif
+}
+
+inline void* Retail_ProxyAlloc(size_t sz)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    if (!ProxyAllocInitFlag()) {
+        Retail_ProxyAllocInit();
+    }
+    void* alloc = ProxyAllocatorPtr();
+    using AllocFn = void*(__thiscall*)(void*, size_t, int);
+    void** vt = *reinterpret_cast<void***>(alloc);
+    return reinterpret_cast<AllocFn>(vt[0x34 / 4])(alloc, sz, 0);
+#else
+    return ::operator new(sz);
+#endif
+}
+
+inline void Retail_ProxyFree(void* ptr)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    if (!ProxyAllocInitFlag()) {
+        Retail_ProxyAllocInit();
+    }
+    void* alloc = ProxyAllocatorPtr();
+    using FreeFn = void(__thiscall*)(void*, void*);
+    void** vt = *reinterpret_cast<void***>(alloc);
+    reinterpret_cast<FreeFn>(vt[0x38 / 4])(alloc, ptr);
+#else
+    ::operator delete(ptr);
+#endif
+}
+
+inline void* Retail_RagdollInstanceCtor(void* mem, const uint8_t* segTable)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void*(__thiscall*)(void*, const uint8_t*);
+    return reinterpret_cast<Fn>(0x0048e980u)(mem, segTable);
+#else
+    std::memset(mem, 0, 0x130);
+    (void)segTable;
+    return mem;
+#endif
+}
+
+inline void Retail_RagdollInstanceDtor(void* ragdollInst)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x004560c0u)(ragdollInst);
+#else
+    (void)ragdollInst;
+#endif
+}
+
+inline void Retail_RagdollInitParams(void* ragdoll, const RagdollParams* params)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, const RagdollParams*);
+    reinterpret_cast<Fn>(0x0051d170u)(ragdoll, params);
+#else
+    (void)ragdoll; (void)params;
+#endif
+}
+
+inline int Retail_RagdollAddBone(void* ragdoll, const RagdollBoneParams* bone)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = int(__thiscall*)(void*, const RagdollBoneParams*);
+    return reinterpret_cast<Fn>(0x0051d5b0u)(ragdoll, bone);
+#else
+    (void)ragdoll; (void)bone;
+    return -1;
+#endif
+}
+
+inline void* Retail_RagdollGetBody(void* ragdoll, int boneIdx)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void*(__thiscall*)(void*, int);
+    return reinterpret_cast<Fn>(0x0051d1e0u)(ragdoll, boneIdx);
+#else
+    (void)ragdoll; (void)boneIdx;
+    return nullptr;
+#endif
+}
+
+inline void Retail_RagdollInit(void* ragdoll, const cdc::Vector3* positions, const cdc::Quat* quats)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, const cdc::Vector3*, const cdc::Quat*);
+    reinterpret_cast<Fn>(0x0051d1f0u)(ragdoll, positions, quats);
+#else
+    (void)ragdoll; (void)positions; (void)quats;
+#endif
+}
+
+inline void Retail_CharacterProxyDisable(void* proxy)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x005501f0u)(proxy);
+#else
+    (void)proxy;
+#endif
+}
+
+inline cdc::Quat Retail_QuatFromMatrix(const cdc::Matrix* mat)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    cdc::Quat q{};
+    using Fn = void(__thiscall*)(cdc::Quat*, const cdc::Matrix*);
+    reinterpret_cast<Fn>(0x005ded10u)(&q, mat);
+    return q;
+#else
+    return QuatFromMatrix(*mat);
+#endif
+}
+
+inline int Retail_AnimProcGetAnimId(void* animProc)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = int(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x004707f0u)(animProc);
+#else
+    (void)animProc;
+    return -1;
+#endif
+}
+
+inline void Retail_AnimProcPlayBlendSimple(void* animProc, void* animData, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, void*, int);
+    reinterpret_cast<Fn>(0x00477150u)(animProc, animData, flag);
+#else
+    (void)animProc; (void)animData; (void)flag;
+#endif
+}
+
+inline void Retail_AnimProcClear(void* animProc, void* emptyBlend, int a3, int a4, int a5, int a6, int a7, int a8)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, void*, int, int, int, int, int, int);
+    reinterpret_cast<Fn>(0x00477060u)(animProc, emptyBlend, a3, a4, a5, a6, a7, a8);
+#else
+    (void)animProc; (void)emptyBlend; (void)a3; (void)a4; (void)a5; (void)a6; (void)a7; (void)a8;
+#endif
+}
+
+inline float Retail_AnimProcGetCurTime(void* animProc)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00470840u)(animProc);
+#else
+    (void)animProc;
+    return 0.0f;
+#endif
+}
+
+inline void* Retail_AnimProcGetCurAnim(void* animProc)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void*(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00470860u)(animProc);
+#else
+    (void)animProc;
+    return nullptr;
+#endif
+}
+
+inline bool Retail_AnimProcIsDone(void* animProc, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__thiscall*)(void*, int);
+    return reinterpret_cast<Fn>(0x004708a0u)(animProc, flag);
+#else
+    (void)animProc; (void)flag;
+    return false;
+#endif
+}
+
+inline void Retail_DrawReticleQuad(void* ctx, float x, float y, float w, float h, int texslot, uint32_t color, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float, float, float, float, int, uint32_t, int);
+    reinterpret_cast<Fn>(0x00454290u)(ctx, x, y, w, h, texslot, color, flag);
+#else
+    (void)ctx; (void)x; (void)y; (void)w; (void)h; (void)texslot; (void)color; (void)flag;
+#endif
+}
+
+inline void Retail_HUDNotifyWeaponChange()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00453db0u)(reinterpret_cast<void*>(0x00f150e0u));
+#endif
+}
+
+inline void Retail_SenseUpdate(void* senseMgr, float dt)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float);
+    reinterpret_cast<Fn>(0x0059c4f0u)(senseMgr, dt);
+#else
+    (void)senseMgr; (void)dt;
+#endif
+}
+
+inline SenseTarget* Retail_SenseFindTargetByRule(void* senseMgr, uint32_t senseType, void* ruleBlock, int flag)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = SenseTarget*(__thiscall*)(void*, uint32_t, void*, int);
+    return reinterpret_cast<Fn>(0x0059d580u)(senseMgr, senseType, ruleBlock, flag);
+#else
+    (void)senseMgr; (void)senseType; (void)ruleBlock; (void)flag;
+    return nullptr;
+#endif
+}
+
+inline SenseTarget* Retail_SenseFindTargetForInstance(void* senseMgr, Instance* inst, uint32_t senseType)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = SenseTarget*(__thiscall*)(void*, Instance*, uint32_t);
+    return reinterpret_cast<Fn>(0x00562ff0u)(senseMgr, inst, senseType);
+#else
+    (void)senseMgr; (void)inst; (void)senseType;
+    return nullptr;
+#endif
+}
+
+inline void Retail_CombatReticleSetHasTarget(void* reticle, bool hasTarget)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, bool);
+    reinterpret_cast<Fn>(0x00564120u)(reticle, hasTarget);
+#else
+    (void)reticle; (void)hasTarget;
+#endif
+}
+
+inline void Retail_CombatReticleProcess(void* reticle)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*);
+    reinterpret_cast<Fn>(0x00589ae0u)(reticle);
+#else
+    (void)reticle;
+#endif
+}
+
+inline bool Retail_GrappleCanUse(Instance* inst)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(Instance*);
+    return reinterpret_cast<Fn>(0x00565fc0u)(inst);
+#else
+    (void)inst;
+    return false;
+#endif
+}
+
+inline void Retail_GrapplePrepare()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x00565eb0u)();
+#endif
+}
+
+inline void* Retail_InstanceGetComponent(Instance* inst, int compId)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void*(__cdecl*)(Instance*, int);
+    return reinterpret_cast<Fn>(0x00527910u)(inst, compId);
+#else
+    (void)inst; (void)compId;
+    return nullptr;
+#endif
+}
+
+inline void Retail_GrappleUpdateAttached(void* playerData)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(void*);
+    reinterpret_cast<Fn>(0x0057c3f0u)(playerData);
+#else
+    (void)playerData;
+#endif
+}
+
+inline bool Retail_GrappleShouldStartSwing(PlayerData* pd)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(PlayerData*);
+    return reinterpret_cast<Fn>(0x005677f0u)(pd);
+#else
+    (void)pd;
+    return false;
+#endif
+}
+
+inline void Retail_InterpoBlendSetYaw(void* interpo, float yaw, int a3, int a4)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, float, int, int);
+    reinterpret_cast<Fn>(0x00573760u)(interpo, yaw, a3, a4);
+#else
+    (void)interpo; (void)yaw; (void)a3; (void)a4;
+#endif
+}
+
+inline int Retail_InterpoBlendGetMode(void* interpo)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = int(__thiscall*)(void*);
+    return reinterpret_cast<Fn>(0x00561cf0u)(interpo);
+#else
+    (void)interpo;
+    return 0;
+#endif
+}
+
+inline bool Retail_SaveIsReplayMode()
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005be820u)();
+#else
+    return false;
+#endif
+}
+
+inline void Retail_PlaySfxAtPos(const cdc::Vector3* pos, void* sfxChoice)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(const cdc::Vector3*, void*);
+    reinterpret_cast<Fn>(0x005c5690u)(pos, sfxChoice);
+#else
+    (void)pos; (void)sfxChoice;
+#endif
+}
+
+inline float Retail_CameraGetAccurateAimBlend(void* cam)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = float(__cdecl*)(void*);
+    return reinterpret_cast<Fn>(0x00486780u)(cam);
+#else
+    (void)cam;
+    return 0.0f;
+#endif
+}
+
+inline bool Retail_CheckInputButton(uint32_t offset, uint8_t mask)
+{
+    if (!InputDeviceReadyFlag()) {
+        return false;
+    }
+    void* mgr = InputManagerPtr();
+    if (!mgr) {
+        return false;
+    }
+    void* devPtr = FieldAt<void*>(mgr, 0x18);
+    void* dev = FieldAt<void*>(devPtr, 0x00);
+    const uint32_t state = FieldAt<uint32_t>(dev, offset);
+    return (static_cast<uint8_t>(state) & mask) == mask;
+}
+
+inline bool Retail_CheckInputButtonAny(uint32_t offset, uint8_t mask)
+{
+    if (!InputDeviceReadyFlag()) {
+        return false;
+    }
+    void* mgr = InputManagerPtr();
+    if (!mgr) {
+        return false;
+    }
+    void* devPtr = FieldAt<void*>(mgr, 0x18);
+    void* dev = FieldAt<void*>(devPtr, 0x00);
+    const uint32_t state = FieldAt<uint32_t>(dev, offset);
+    return (static_cast<uint8_t>(state) & mask) != 0;
+}
+
+inline void Retail_ReleaseHandleRef(void** handleSlot)
+{
+    void* node = *handleSlot;
+    if (node) {
+        int32_t& refCount = FieldAt<int32_t>(node, 0x04);
+        --refCount;
+        if (refCount == 0) {
+            FieldAt<void*>(node, 0x00) = HandlePoolFreeList();
+            HandlePoolFreeList() = node;
+        }
+    }
+    *handleSlot = nullptr;
+}
+
+inline void Retail_SetInstanceAttachedMatrix(Instance* inst, const cdc::Matrix* mat)
+{
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__thiscall*)(void*, const cdc::Matrix*);
+    reinterpret_cast<Fn>(0x00402620u)(RawBytes(inst) + 0x110, mat);
+#else
+    (void)inst; (void)mat;
+#endif
+}
+
+inline cdc::Matrix MatrixInvertOrthonormal(const cdc::Matrix& m)
+{
+    cdc::Matrix inv{};
+    inv.col0.x = m.col0.x; inv.col0.y = m.col1.x; inv.col0.z = m.col2.x; inv.col0.w = 0.0f;
+    inv.col1.x = m.col0.y; inv.col1.y = m.col1.y; inv.col1.z = m.col2.y; inv.col1.w = 0.0f;
+    inv.col2.x = m.col0.z; inv.col2.y = m.col1.z; inv.col2.z = m.col2.z; inv.col2.w = 0.0f;
+    inv.col3.x = -(m.col3.x * inv.col0.x + m.col3.y * inv.col1.x + m.col3.z * inv.col2.x);
+    inv.col3.y = -(m.col3.x * inv.col0.y + m.col3.y * inv.col1.y + m.col3.z * inv.col2.y);
+    inv.col3.z = -(m.col3.x * inv.col0.z + m.col3.y * inv.col1.z + m.col3.z * inv.col2.z);
+    inv.col3.w = 1.0f;
+    return inv;
+}
+
+inline cdc::Matrix MatrixMul4x4(const cdc::Matrix& a, const cdc::Matrix& b)
+{
+    cdc::Matrix out{};
+    auto mulCol = [&](const cdc::Vector& c) -> cdc::Vector {
+        cdc::Vector r;
+        r.x = a.col0.x * c.x + a.col1.x * c.y + a.col2.x * c.z + a.col3.x * c.w;
+        r.y = a.col0.y * c.x + a.col1.y * c.y + a.col2.y * c.z + a.col3.y * c.w;
+        r.z = a.col0.z * c.x + a.col1.z * c.y + a.col2.z * c.z + a.col3.z * c.w;
+        r.w = a.col0.w * c.x + a.col1.w * c.y + a.col2.w * c.z + a.col3.w * c.w;
+        return r;
+    };
+    out.col0 = mulCol(b.col0);
+    out.col1 = mulCol(b.col1);
+    out.col2 = mulCol(b.col2);
+    out.col3 = mulCol(b.col3);
+    return out;
+}
+
+inline cdc::Vector3 Vec3Normalize(const cdc::Vector3& v)
+{
+    const float lenSq = v.x * v.x + v.y * v.y + v.z * v.z;
+    if (lenSq > 0.0f) {
+        const float inv = 1.0f / std::sqrt(lenSq);
+        return MakeVec3(v.x * inv, v.y * inv, v.z * inv);
+    }
+    return MakeVec3(0.0f, 0.0f, 0.0f);
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// Proc 177: 0x005ad050 (PDB: 0x005af950 / ?playerDeactivateRagdoll@@YAX_N@Z)
+// ---------------------------------------------------------------------------
+void playerDeactivateRagdoll(bool setFlags)
+{
+    Instance* inst = s_playerInstance;
+    void* ragdollObj = FieldAt<void*>(inst, 0x25c);
+    if (ragdollObj) {
+        Retail_RagdollInstanceDtor(ragdollObj);
+        Retail_ProxyFree(ragdollObj);
+    }
+    FieldAt<void*>(inst, 0x25c) = nullptr;
+    if (setFlags) {
+        FieldAt<uint32_t>(inst, 0xac) |= 0x40u;
+        FieldAt<uint32_t>(inst, 0xa8) |= 0x20000000u;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 178: 0x005ad0c0 (PDB: 0x005af9c0 / ?playerActivateRagdoll@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerActivateRagdoll()
+{
+    Instance* inst = s_playerInstance;
+    if (FieldAt<void*>(inst, 0x25c) != nullptr) {
+        return;
+    }
+
+    void* mem = Retail_ProxyAlloc(0x130);
+    void* ragdollObj = mem ? Retail_RagdollInstanceCtor(mem, RagdollSegTable()) : nullptr;
+    void* ragdoll = FieldAt<void*>(ragdollObj, 0x120);
+    FieldAt<void*>(inst, 0x25c) = ragdollObj;
+
+    RagdollParams params{};
+    params.f00 = 0.05f;
+    params.f04 = 0.005f;
+    params.b08 = 1;
+    params.worldPtr = RagdollWorldPtr();
+    params.f10 = 4.0f;
+    params.u14 = 0;
+    params.f18 = 0.01f;
+    params.f1c = 0.05f;
+    params.i20 = 10;
+    params.i24 = 6;
+    params.owner = inst;
+    Retail_RagdollInitParams(ragdoll, &params);
+
+    const int modelIdx = static_cast<int>(FieldAt<signed char>(inst, 0xb0));
+    Object* obj = FieldAt<Object*>(inst, 0x94);
+    Model** modelList = FieldAt<Model**>(obj, 0x20);
+    Model* model = modelList[modelIdx];
+
+    cdc::Vector3 initPos[15]{};
+    cdc::Quat initQuat[15]{};
+    RagdollBoneParams bone{};
+
+    auto addBoneEntry = [&](int slot, int segIdx, int& outBoneIdx) -> bool {
+        void* userSlot = RawBytes(ragdollObj) + slot * 0x10;
+        FieldAt<Instance*>(userSlot, 0x00) = inst;
+        FieldAt<uint32_t>(userSlot, 0x04) = 0;
+        bone.owner = inst;
+        bone.userData = userSlot;
+        outBoneIdx = Retail_RagdollAddBone(ragdoll, &bone);
+        if (outBoneIdx == -1) {
+            return false;
+        }
+        FieldAt<void*>(userSlot, 0x08) = Retail_RagdollGetBody(ragdoll, outBoneIdx);
+        uint8_t* mats = FieldAt<uint8_t*>(inst, 0x80);
+        initPos[slot] = FieldAt<cdc::Vector3>(mats, static_cast<size_t>(segIdx) * 0x40 + 0x30);
+        initQuat[slot] = Retail_QuatFromMatrix(reinterpret_cast<const cdc::Matrix*>(mats + static_cast<size_t>(segIdx) * 0x40));
+        return true;
+    };
+
+    // Bone 0: pelvis (seg 1 -> 3)
+    int pelvisIdx = -1;
+    bone.parentBoneIdx = -1;
+    bone.mass = 7.7f;
+    bone.jointType = 0;
+    bone.startPos = GetBindPosePos(model, 1);
+    bone.endPos = GetBindPosePos(model, 3);
+    bone.radius = 37.5f;
+    bone.damping = RagdollDamp0();
+    bone.restitution = 0.4f;
+    bone.linVel = ComputeLinearVelocity(1, 3);
+    bone.angVel = ComputeAngularVelocity(1, 3);
+    if (!addBoneEntry(0, 1, pelvisIdx)) {
+        Instance* pInst = s_playerInstance;
+        void* rObj = FieldAt<void*>(pInst, 0x25c);
+        if (rObj) {
+            Retail_RagdollInstanceDtor(rObj);
+            Retail_ProxyFree(rObj);
+        }
+        FieldAt<void*>(pInst, 0x25c) = nullptr;
+        return;
+    }
+    FieldAt<cdc::Vector3>(ragdollObj, 0x100) = bone.startPos;
+    FieldAt<cdc::Vector3>(ragdollObj, 0x110) = MakeVec3(
+        (bone.endPos.x - bone.startPos.x) * 0.5f,
+        (bone.endPos.y - bone.startPos.y) * 0.5f,
+        (bone.endPos.z - bone.startPos.z) * 0.5f);
+
+    // Bone 1: torso (seg 3 -> 4)
+    int torsoIdx = -1;
+    bone.parentBoneIdx = pelvisIdx;
+    bone.mass = 9.9f;
+    bone.startPos = GetBindPosePos(model, 3);
+    bone.endPos = GetBindPosePos(model, 4);
+    bone.radius = 37.5f;
+    bone.damping = RagdollDamp1();
+    bone.restitution = 0.4f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(0.0f, -0.1f, 1.0f));
+    bone.limit0 = 0.52359879f;
+    bone.limit1 = -0.78539819f;
+    bone.limit2 = 0.78539819f;
+    bone.jointStrength = 150.0f;
+    bone.linVel = ComputeLinearVelocity(3, 4);
+    bone.angVel = ComputeAngularVelocity(3, 4);
+    if (!addBoneEntry(1, 3, torsoIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 2: head (seg 4 + (0,0,10) -> +(0,0,40))
+    int headIdx = -1;
+    bone.parentBoneIdx = torsoIdx;
+    bone.mass = 3.3f;
+    {
+        const cdc::Vector3 bp4 = GetBindPosePos(model, 4);
+        bone.startPos = MakeVec3(bp4.x, bp4.y, bp4.z + 10.0f);
+        bone.endPos = MakeVec3(bone.startPos.x, bone.startPos.y, bone.startPos.z + 40.0f);
+    }
+    bone.radius = 30.0f;
+    bone.damping = RagdollDamp2();
+    bone.restitution = 0.2f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(0.0f, 0.3f, 1.0f));
+    bone.limit0 = 0.34906584f;
+    bone.limit1 = -0.34906584f;
+    bone.limit2 = 0.34906584f;
+    bone.jointStrength = 30.0f;
+    bone.linVel = ComputeLinearVelocity(4, 4);
+    bone.angVel = MakeVec3(0.0f, 0.0f, 0.0f);
+    if (!addBoneEntry(2, 4, headIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 3: left upper arm (seg 0x3b -> 0x3c)
+    int lUpperArmIdx = -1;
+    bone.parentBoneIdx = torsoIdx;
+    bone.mass = 3.3f;
+    bone.startPos = GetBindPosePos(model, 0x3b);
+    bone.endPos = GetBindPosePos(model, 0x3c);
+    bone.radius = 12.5f;
+    bone.damping = RagdollDamp3();
+    bone.restitution = 0.2f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(0.5f, -0.5f, 0.0f));
+    bone.limit0 = 1.22173047f;
+    bone.limit1 = -1.57079637f;
+    bone.limit2 = 1.22173047f;
+    bone.jointStrength = 80.0f;
+    bone.linVel = ComputeLinearVelocity(0x3b, 0x3c);
+    bone.angVel = ComputeAngularVelocity(0x3b, 0x3c);
+    if (!addBoneEntry(3, 0x3b, lUpperArmIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 4: right upper arm (seg 0x50 -> 0x51)
+    int rUpperArmIdx = -1;
+    bone.parentBoneIdx = torsoIdx;
+    bone.mass = 3.3f;
+    bone.startPos = GetBindPosePos(model, 0x50);
+    bone.endPos = GetBindPosePos(model, 0x51);
+    bone.radius = 12.5f;
+    bone.damping = RagdollDamp3();
+    bone.restitution = 0.2f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(-0.5f, -0.5f, 0.0f));
+    bone.limit0 = 1.22173047f;
+    bone.limit1 = -1.22173047f;
+    bone.limit2 = 1.57079637f;
+    bone.jointStrength = 80.0f;
+    bone.linVel = ComputeLinearVelocity(0x50, 0x51);
+    bone.angVel = ComputeAngularVelocity(0x50, 0x51);
+    if (!addBoneEntry(4, 0x50, rUpperArmIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 5: left forearm (seg 0x3c -> 0x3d)
+    int lForearmIdx = -1;
+    bone.parentBoneIdx = lUpperArmIdx;
+    bone.mass = 1.65f;
+    bone.startPos = GetBindPosePos(model, 0x3c);
+    bone.endPos = GetBindPosePos(model, 0x3d);
+    bone.radius = 10.0f;
+    bone.damping = RagdollDamp4();
+    bone.restitution = 0.2f;
+    bone.jointType = 1;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.limit1 = -2.18166161f;
+    bone.limit2 = -0.08726646f;
+    bone.jointStrength = 40.0f;
+    bone.linVel = ComputeLinearVelocity(0x3c, 0x3d);
+    bone.angVel = ComputeAngularVelocity(0x3c, 0x3d);
+    if (!addBoneEntry(5, 0x3c, lForearmIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 6: right forearm (seg 0x51 -> 0x52)
+    int rForearmIdx = -1;
+    bone.parentBoneIdx = rUpperArmIdx;
+    bone.mass = 1.65f;
+    bone.startPos = GetBindPosePos(model, 0x51);
+    bone.endPos = GetBindPosePos(model, 0x52);
+    bone.radius = 10.0f;
+    bone.damping = RagdollDamp4();
+    bone.restitution = 0.2f;
+    bone.jointType = 1;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.limit1 = 0.08726646f;
+    bone.limit2 = 2.18166161f;
+    bone.jointStrength = 40.0f;
+    bone.linVel = ComputeLinearVelocity(0x51, 0x52);
+    bone.angVel = ComputeAngularVelocity(0x51, 0x52);
+    if (!addBoneEntry(6, 0x51, rForearmIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 7: left hand (seg 0x3d -> 0x41)
+    int lHandIdx = -1;
+    bone.parentBoneIdx = lForearmIdx;
+    bone.mass = 1.1f;
+    bone.startPos = GetBindPosePos(model, 0x3d);
+    bone.endPos = GetBindPosePos(model, 0x41);
+    bone.radius = 11.25f;
+    bone.damping = RagdollDamp5();
+    bone.restitution = 0.05f;
+    bone.jointType = 2;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.jointAxis2 = MakeVec3(0.0f, -1.0f, 0.0f);
+    bone.limit0 = -0.26179940f;
+    bone.limit1 = 0.26179940f;
+    bone.limit2 = -0.78539819f;
+    bone.limit3 = 0.26179940f;
+    bone.jointStrength = 10.0f;
+    bone.linVel = ComputeLinearVelocity(0x3d, 0x41);
+    bone.angVel = ComputeAngularVelocity(0x3d, 0x41);
+    if (!addBoneEntry(7, 0x3d, lHandIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 8: right hand (seg 0x52 -> 0x56)
+    int rHandIdx = -1;
+    bone.parentBoneIdx = rForearmIdx;
+    bone.mass = 1.1f;
+    bone.startPos = GetBindPosePos(model, 0x52);
+    bone.endPos = GetBindPosePos(model, 0x56);
+    bone.radius = 11.25f;
+    bone.damping = RagdollDamp5();
+    bone.restitution = 0.05f;
+    bone.jointType = 2;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.jointAxis2 = MakeVec3(0.0f, -1.0f, 0.0f);
+    bone.limit0 = -0.26179940f;
+    bone.limit1 = 0.26179940f;
+    bone.limit2 = -0.26179940f;
+    bone.limit3 = 0.78539819f;
+    bone.jointStrength = 10.0f;
+    bone.linVel = ComputeLinearVelocity(0x52, 0x56);
+    bone.angVel = ComputeAngularVelocity(0x52, 0x56);
+    if (!addBoneEntry(8, 0x52, rHandIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 9: left thigh (seg 0x65 -> 0x66)
+    int lThighIdx = -1;
+    bone.parentBoneIdx = pelvisIdx;
+    bone.mass = 6.05f;
+    bone.startPos = GetBindPosePos(model, 0x65);
+    bone.endPos = GetBindPosePos(model, 0x66);
+    bone.radius = 20.0f;
+    bone.damping = RagdollDamp6();
+    bone.restitution = 0.2f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(0.05f, -0.3f, -0.5f));
+    bone.limit0 = 0.61086524f;
+    bone.limit1 = -1.04719758f;
+    bone.limit2 = 0.34906584f;
+    bone.jointStrength = 80.0f;
+    bone.linVel = ComputeLinearVelocity(0x65, 0x66);
+    bone.angVel = ComputeAngularVelocity(0x65, 0x66);
+    if (!addBoneEntry(9, 0x65, lThighIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 10: right thigh (seg 0x69 -> 0x6a)
+    int rThighIdx = -1;
+    bone.parentBoneIdx = pelvisIdx;
+    bone.mass = 6.05f;
+    bone.startPos = GetBindPosePos(model, 0x69);
+    bone.endPos = GetBindPosePos(model, 0x6a);
+    bone.radius = 20.0f;
+    bone.damping = RagdollDamp6();
+    bone.restitution = 0.2f;
+    bone.jointType = 3;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = Vec3Normalize(MakeVec3(-0.05f, -0.3f, -0.5f));
+    bone.limit0 = 0.61086524f;
+    bone.limit1 = -0.34906584f;
+    bone.limit2 = 1.04719758f;
+    bone.jointStrength = 80.0f;
+    bone.linVel = ComputeLinearVelocity(0x69, 0x6a);
+    bone.angVel = ComputeAngularVelocity(0x69, 0x6a);
+    if (!addBoneEntry(10, 0x69, rThighIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 11: left shin (seg 0x66 -> 0x67)
+    int lShinIdx = -1;
+    bone.parentBoneIdx = lThighIdx;
+    bone.mass = 3.3f;
+    bone.startPos = GetBindPosePos(model, 0x66);
+    bone.endPos = GetBindPosePos(model, 0x67);
+    bone.radius = 18.75f;
+    bone.damping = RagdollDamp7();
+    bone.restitution = 0.2f;
+    bone.jointType = 1;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(1.0f, 0.0f, 0.0f);
+    bone.limit1 = -0.17453292f;
+    bone.limit2 = 1.91986215f;
+    bone.jointStrength = 50.0f;
+    bone.linVel = ComputeLinearVelocity(0x66, 0x67);
+    bone.angVel = ComputeAngularVelocity(0x66, 0x67);
+    if (!addBoneEntry(11, 0x66, lShinIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 12: right shin (seg 0x6a -> 0x6b)
+    int rShinIdx = -1;
+    bone.parentBoneIdx = rThighIdx;
+    bone.mass = 3.3f;
+    bone.startPos = GetBindPosePos(model, 0x6a);
+    bone.endPos = GetBindPosePos(model, 0x6b);
+    bone.radius = 18.75f;
+    bone.damping = RagdollDamp7();
+    bone.restitution = 0.2f;
+    bone.jointType = 1;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(-1.0f, 0.0f, 0.0f);
+    bone.limit1 = -1.91986215f;
+    bone.limit2 = 0.17453292f;
+    bone.jointStrength = 50.0f;
+    bone.linVel = ComputeLinearVelocity(0x6a, 0x6b);
+    bone.angVel = ComputeAngularVelocity(0x6a, 0x6b);
+    if (!addBoneEntry(12, 0x6a, rShinIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 13: left foot (seg 0x67 -> 0x68)
+    int lFootIdx = -1;
+    bone.parentBoneIdx = lShinIdx;
+    bone.mass = 1.65f;
+    bone.startPos = GetBindPosePos(model, 0x67);
+    bone.endPos = GetBindPosePos(model, 0x68);
+    bone.radius = 18.75f;
+    bone.damping = RagdollDampFoot();
+    bone.restitution = 0.2f;
+    bone.jointType = 2;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.jointAxis2 = MakeVec3(1.0f, 0.0f, 0.0f);
+    bone.limit0 = -0.17453292f;
+    bone.limit1 = 0.17453292f;
+    bone.limit2 = -0.34906584f;
+    bone.limit3 = 0.34906584f;
+    bone.jointStrength = 20.0f;
+    bone.linVel = ComputeLinearVelocity(0x67, 0x68);
+    bone.angVel = ComputeAngularVelocity(0x67, 0x68);
+    if (!addBoneEntry(13, 0x67, lFootIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    // Bone 14: right foot (seg 0x6b -> 0x6c)
+    int rFootIdx = -1;
+    bone.parentBoneIdx = rShinIdx;
+    bone.mass = 1.65f;
+    bone.startPos = GetBindPosePos(model, 0x6b);
+    bone.endPos = GetBindPosePos(model, 0x6c);
+    bone.radius = 18.75f;
+    bone.damping = RagdollDampFoot();
+    bone.restitution = 0.2f;
+    bone.jointType = 2;
+    bone.jointAnchor = bone.startPos;
+    bone.jointAxis1 = MakeVec3(0.0f, 0.0f, 1.0f);
+    bone.jointAxis2 = MakeVec3(-1.0f, 0.0f, 0.0f);
+    bone.limit0 = -0.17453292f;
+    bone.limit1 = 0.17453292f;
+    bone.limit2 = -0.34906584f;
+    bone.limit3 = 0.34906584f;
+    bone.jointStrength = 20.0f;
+    bone.linVel = ComputeLinearVelocity(0x6b, 0x6c);
+    bone.angVel = ComputeAngularVelocity(0x6b, 0x6c);
+    if (!addBoneEntry(14, 0x6b, rFootIdx)) {
+        playerDeactivateRagdoll(false);
+        return;
+    }
+
+    Retail_RagdollInit(ragdoll, initPos, initQuat);
+    Retail_CharacterProxyDisable(FieldAt<void*>(inst, 0xf8));
+}
+
+// ---------------------------------------------------------------------------
+// Proc 179: 0x005aefd0 (PDB: 0x005b18d0 / ?PLAYER_VectorToLinearFourBlend@@YA?AVVector3@cdc@@ABV12@M000@Z)
+// ---------------------------------------------------------------------------
+cdc::Vector3 PLAYER_VectorToLinearFourBlend(const cdc::Vector3& vec, float maxSpeed, const cdc::Vector3& forward, const cdc::Vector3& right, const cdc::Vector3& up)
+{
+    cdc::Matrix basis{};
+    basis.col0 = { forward.x, forward.y, forward.z, 0.0f };
+    basis.col1 = { right.x, right.y, right.z, 0.0f };
+    basis.col2 = { up.x, up.y, up.z, 0.0f };
+    basis.col3 = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+    // Transpose 3x3 (basis is orthonormal) -> project vec into (forward, right, up)
+    const cdc::Vector3 local = MakeVec3(
+        basis.col0.x * vec.x + basis.col0.y * vec.y + basis.col0.z * vec.z,
+        basis.col1.x * vec.x + basis.col1.y * vec.y + basis.col1.z * vec.z,
+        basis.col2.x * vec.x + basis.col2.y * vec.y + basis.col2.z * vec.z);
+
+    // Rotate around Z by 3*pi/4? 0x407b53d2 = 3.92699099f = 5*pi/4 (225 deg)
+    const float angle = 3.92699099f;
+    const float c = std::cos(angle);
+    const float s = std::sin(angle);
+    const cdc::Vector3 rotated = MakeVec3(
+        local.x * c - local.y * s,
+        local.x * s + local.y * c,
+        local.z);
+
+    const float invTwoMax = 1.0f / (maxSpeed + maxSpeed);
+    float bx = rotated.x * invTwoMax + 0.5f;
+    float by = rotated.y * invTwoMax + 0.5f;
+    if (bx > 1.0f) bx = 1.0f;
+    else if (bx < 0.0f) bx = 0.0f;
+    if (by > 1.0f) by = 1.0f;
+    else if (by < 0.0f) by = 0.0f;
+
+    return MakeVec3(bx, by, rotated.z * invTwoMax);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 180: 0x005af1e0 (PDB: 0x005b1ae0 / ?PLAYER_UpdateLowerBodyAnimation@@YAXABVVector3@cdc@@AAV12@ABULowerBodyTuneData@@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_UpdateLowerBodyAnimation(const cdc::Vector3& desiredVel, cdc::Vector3& currentVel, const LowerBodyTuneData& tuneData)
+{
+    const cdc::Vector3 up = MakeVec3(0.0f, 0.0f, 1.0f);
+    cdc::Vector3 forward{};
+    Retail_DirectionFromZRot(&forward, FieldAt<float>(s_playerInstance, 0x38));
+
+    // right = up x forward
+    const cdc::Vector3 right = MakeVec3(
+        up.y * forward.z - up.z * forward.y,
+        up.z * forward.x - up.x * forward.z,
+        up.x * forward.y - up.y * forward.x);
+
+    cdc::Vector3 flatDesired = MakeVec3(desiredVel.x, desiredVel.y, 0.0f);
+    const cdc::Vector3 targetBlend = PLAYER_VectorToLinearFourBlend(flatDesired, tuneData.PushSpeed, forward, right, up);
+
+    cdc::Vector3 blended = targetBlend;
+    const cdc::Vector3 delta = MakeVec3(targetBlend.x - currentVel.x, targetBlend.y - currentVel.y, targetBlend.z - currentVel.z);
+    const float deltaLen = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    const float rate = deltaLen / s_timeScale;
+    if (rate > tuneData.MaxLowerBodyBlendSpeed) {
+        const float scale = tuneData.MaxLowerBodyBlendSpeed / rate;
+        blended = MakeVec3(
+            currentVel.x + delta.x * scale,
+            currentVel.y + delta.y * scale,
+            currentVel.z + delta.z * scale);
+    }
+
+    const float speed = std::sqrt(flatDesired.x * flatDesired.x + flatDesired.y * flatDesired.y + flatDesired.z * flatDesired.z);
+    const float sideDot = flatDesired.x * right.x + flatDesired.y * right.y + flatDesired.z * right.z;
+    const float sideAbs = (sideDot < 0.0f) ? -sideDot : sideDot;
+
+    currentVel = blended;
+
+    void* animProc = FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04);
+    if (speed < 1.5f) {
+        const int idleId = static_cast<int>(tuneData.IdleAnimBlend);
+        if (Retail_AnimProcGetAnimId(animProc) != idleId) {
+            Object* obj = FieldAt<Object*>(s_playerInstance, 0x94);
+            uint8_t* animTable = FieldAt<uint8_t*>(FieldAt<void*>(obj, 0x40), 0x00);
+            Retail_AnimProcPlayBlendSimple(animProc, animTable + (idleId << 5), 1);
+            Retail_AnimProcSetAnimId(animProc, idleId);
+            return;
+        }
+    }
+
+    if (speed >= 1.5f) {
+        const int moveId = static_cast<int>(tuneData.LowerBodyAnimBlend);
+        if (Retail_AnimProcGetAnimId(animProc) != moveId) {
+            Object* obj = FieldAt<Object*>(s_playerInstance, 0x94);
+            uint8_t* animTable = FieldAt<uint8_t*>(FieldAt<void*>(obj, 0x40), 0x00);
+            Retail_AnimProcPlayBlendSimple(animProc, animTable + (moveId << 5), 1);
+            Retail_AnimProcSetAnimId(animProc, moveId);
+        }
+        FieldAt<float>(animProc, 0x130) = blended.x;
+        FieldAt<float>(animProc, 0x134) = blended.y;
+        Retail_AnimProcSetSpeed(animProc, speed * tuneData.LowerBodyAnimScale + sideAbs * tuneData.LowerBodySideAnimScale);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 181: 0x005af540 (PDB: 0x005b1e40 / ?PLAYER_SetStandingUpon@@YAXPAUInstance@@PAUBaseInstance@@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_SetStandingUpon(Instance* instance, BaseInstance* standingUpon)
+{
+    cdc::Matrix playerMat = MatrixFromEuler(FieldAt<cdc::Euler>(instance, 0x30));
+    const cdc::Vector3& playerPos = FieldAt<cdc::Vector3>(instance, 0x10);
+    playerMat.col3 = { playerPos.x, playerPos.y, playerPos.z, 1.0f };
+
+    cdc::Matrix standMat = MatrixFromEuler(FieldAt<cdc::Euler>(standingUpon, 0x30));
+    const cdc::Vector3& standPos = FieldAt<cdc::Vector3>(standingUpon, 0x10);
+    standMat.col3 = { standPos.x, standPos.y, standPos.z, 1.0f };
+
+    const cdc::Matrix invStand = MatrixInvertOrthonormal(standMat);
+    const cdc::Matrix relMat = MatrixMul4x4(invStand, playerMat);
+    Retail_SetInstanceAttachedMatrix(s_playerInstance, &relMat);
+
+    void* physBody = FieldAt<void*>(standingUpon, 0xe4);
+    if (physBody) {
+        cdc::Vector3 vel{};
+        Retail_BodyGetVelocityAtPoint(physBody, &vel, &playerPos);
+        const float dt = s_timeScale;
+        FieldAt<cdc::Vector3>(gPlayer, 0x5f0) = MakeVec3(vel.x * dt, vel.y * dt, vel.z * dt, vel.w * dt);
+    } else {
+        const cdc::Vector3& prevPos = FieldAt<cdc::Vector3>(FieldAt<void*>(standingUpon, 0x84), 0x30);
+        const cdc::Vector3& curPos = FieldAt<cdc::Vector3>(FieldAt<void*>(standingUpon, 0x80), 0x30);
+        FieldAt<cdc::Vector3>(gPlayer, 0x5f0) = MakeVec3(
+            curPos.x - prevPos.x, curPos.y - prevPos.y, curPos.z - prevPos.z, curPos.w - prevPos.w);
+    }
+
+    FieldAt<uint8_t>(s_playerInstance, 0x1e3) = 0;
+    FieldAt<BaseInstance*>(gPlayer, 0x598) = standingUpon;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 182: 0x005af6e0 (PDB: 0x005b1fe0 / ?playerCheckWeaponReload@@YA_NXZ)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+bool playerCheckWeaponReload()
+{
+    Player* p = gPlayer;
+    if (p->iCurWeapon == -1) {
+        return false;
+    }
+    if (p->uInvState == 10 || p->uInvState == 1 || p->uInvState == 11) {
+        return false;
+    }
+
+    SInvItem& item = InvItems(p)[static_cast<int>(p->iCurWeapon)];
+    Instance* rightWeap = item.pInst;
+    Instance* leftWeap = item.pInstLH;
+    if (!rightWeap) {
+        return false;
+    }
+
+    const uint32_t rightAmmo = static_cast<uint32_t>(Retail_InstanceQuery(rightWeap, 0x4a));
+    const uint32_t leftAmmo = leftWeap ? static_cast<uint32_t>(Retail_InstanceQuery(leftWeap, 0x4a)) : 0;
+    if (rightAmmo > 0 || leftAmmo > 0) {
+        return false;
+    }
+
+    void* weapInfo = reinterpret_cast<void*>(Retail_InstanceQuery(rightWeap, 0x30));
+    if (!weapInfo) {
+        return false;
+    }
+    if ((FieldAt<uint32_t>(weapInfo, 0xa0) & 0x800000u) == 0) {
+        const signed char ammoType = FieldAt<signed char>(weapInfo, 0x18);
+        if (ammoType == -1 || p->uAmmoBank[static_cast<int>(ammoType)] == 0) {
+            return false;
+        }
+    }
+
+    playerInvSetState(10);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 183: 0x005af8d0 (PDB: 0x005b21d0 / ?playerEndGearUse@@YAXC@Z)
+// ---------------------------------------------------------------------------
+void playerEndGearUse(signed char item)
+{
+    Player* p = gPlayer;
+    if (item == -1) {
+        item = p->iCurItem;
+        if (item == -1) {
+            return;
+        }
+    }
+
+    if (item == 8) {
+        Instance* gearInst = FieldAt<Instance*>(p, 0x428);
+        if (gearInst) {
+            Retail_InstancePost(gearInst, 0x800124u, 0);
+        }
+        return;
+    }
+
+    if (p->iCurItem == -1) {
+        return;
+    }
+    if (p->uInvState == 0 || p->uInvState == 11) {
+        return;
+    }
+    if (playerInvIsGear(static_cast<char>(item))) {
+        playerInvSetState(11);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 184: 0x005af940 (PDB: 0x005b2240 / ?playerInvPutItemAway@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerInvPutItemAway()
+{
+    Player* p = gPlayer;
+    if (p->iCurItem == -1) {
+        return;
+    }
+
+    Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+    if (curInst) {
+        void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(curInst, 0x2f));
+        if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+            Retail_InstancePost(curInst, 0x800124u, 0);
+            Retail_InstancePost(curInst, 0x800022u, 0);
+            playerInvSetState(0);
+            return;
+        }
+    }
+
+    p = gPlayer;
+    if (p->iCurItem == 2) {
+        Retail_SenseUnlockType(CombatSenseManager(), 2);
+        gPlayer->uCombatFlags &= 0xfffee7ffu;
+        FieldAt<void*>(gPlayer, 0x4c4) = nullptr;
+        Instance* grappled = Retail_GetGrappleInstance(FieldAt<void*>(s_playerInstance, 0x23c));
+        if (grappled) {
+            Retail_InstancePost(grappled, 0x800087u, 0);
+            playerInvSetState(0);
+            return;
+        }
+    } else if (p->iCurItem == 9) {
+        Retail_InstancePost(curInst, 0x40089u, 0);
+        Retail_InstancePost(s_playerInstance, 0x4007au, 0);
+    }
+
+    playerInvSetState(0);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 185: 0x005afa50 (PDB: 0x005b2350 / ?playerInvCreateItem@@YAXCCE@Z)
+// ---------------------------------------------------------------------------
+void playerInvCreateItem(signed char itemType, signed char subType, unsigned char count)
+{
+    if (itemType <= -1 || itemType >= 11 || itemType == 7) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    const int slot = static_cast<int>(itemType);
+    if (InvItems(p)[slot].pInst != nullptr || InvItems(p)[slot].pInstLH != nullptr) {
+        if (itemType == 1) {
+            uint8_t* animProc = RawBytes(FieldAt<void*>(FieldAt<void*>(s_playerInstance, 0xf4), 0x04)) + 0x5f0;
+            bool needClear = false;
+            if ((p->uInvState != 0 && p->iCurItem == 1) || FieldAt<float>(animProc, 0x140) != 0.0f) {
+                needClear = true;
+            }
+            if (p->iCurItem == 1) {
+                playerInvEndCombatMode();
+                playerInvPutItemAway();
+            }
+            if (needClear) {
+                FieldAt<uint32_t>(animProc, 0x140) = 0;
+                FieldAt<uint8_t>(gPlayer, 0x72c) = 0;
+                FieldAt<uint32_t>(gPlayer, 0x724) = 0;
+                uint8_t emptyBlend[20]{};
+                Retail_AnimProcClear(animProc, emptyBlend, 0, 0, 0, 0, 0, 1);
+            }
+        }
+        playerInvDeleteItem(slot);
+    }
+
+    Object* obj = playerInvGetObj(static_cast<char>(itemType), static_cast<char>(subType));
+    if (!obj) {
+        return;
+    }
+
+    Instance* inst = Retail_SpawnEffectInstance(s_playerInstance, obj, 0, 1);
+    InvItems(gPlayer)[slot].pInst = inst;
+    FieldAt<uint32_t>(inst, 0xa8) |= 0x20000u;
+
+    if (itemType == 0) {
+        Retail_SetGameValue(0x29, 1.0f, 1);
+        Retail_SetGameValue(0x2a, static_cast<float>(subType), 1);
+    } else if (itemType == 1) {
+        Retail_SetGameValue(0x2b, static_cast<float>(subType), 1);
+    }
+
+    void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(inst, 0x2f));
+    if (itemInfo) {
+        const int attachSeg = static_cast<int>(FieldAt<signed char>(itemInfo, 0x11));
+        const uintptr_t attachData = Retail_PackAttachData(0, 0, 0, s_playerInstance, attachSeg);
+        Retail_InstancePost(inst, 0x800002u, attachData);
+
+        const uint8_t kind = FieldAt<uint8_t>(itemInfo, 0x14);
+        const bool hideInitially = (kind == 3) || (itemType == 6) || (FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xd0) != 0);
+        Retail_InstancePost(inst, hideInitially ? 0x800022u : 0x800021u, 0);
+
+        void* weapInfo = reinterpret_cast<void*>(Retail_InstanceQuery(inst, 0x30));
+        if (weapInfo && (FieldAt<uint32_t>(weapInfo, 0xa0) & 0x40000000u) != 0) {
+            Instance* lhInst = Retail_SpawnEffectInstance(s_playerInstance, obj, 0, 1);
+            InvItems(gPlayer)[slot].pInstLH = lhInst;
+            FieldAt<uint32_t>(lhInst, 0xa8) |= 0x20000u;
+            const int lhSeg = static_cast<int>(FieldAt<signed char>(itemInfo, 0x13));
+            const uintptr_t lhAttach = Retail_PackAttachData(0, 0, 0, s_playerInstance, lhSeg);
+            Retail_InstancePost(lhInst, 0x800002u, lhAttach);
+            const bool lhHide = (FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xd0) != 0);
+            Retail_InstancePost(lhInst, lhHide ? 0x800022u : 0x800021u, 0);
+            inst = lhInst;
+        } else {
+            InvItems(gPlayer)[slot].pInstLH = nullptr;
+        }
+    }
+
+    if (count != 0) {
+        Retail_InstancePost(inst, 0x40076u, static_cast<uintptr_t>(count));
+    }
+
+    if (itemType == 1) {
+        gPlayer->iCurWeaponSubType = subType;
+    } else if (itemType == 8) {
+        gPlayer->iLastGearSubType = subType;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 186: 0x005afd80 (PDB: 0x005b2680 / ?playerInvScriptGiveItem@@YAXPAUInstance@@CC@Z)
+// [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + sibling retail functions]
+// ---------------------------------------------------------------------------
+void playerInvScriptGiveItem(Instance* instance, signed char itemType, signed char subType)
+{
+    (void)instance;
+    if (itemType <= -1 || itemType >= 11) {
+        return;
+    }
+    playerInvCreateItem(itemType, subType, 0);
+    if (playerInvIsWeapon(static_cast<char>(itemType))) {
+        playerInvSelectWeapon(itemType);
+    } else if (playerInvIsGear(static_cast<char>(itemType))) {
+        playerInvSelectGear(static_cast<char>(itemType));
+    }
+    playerInvUpdateUIWeaponAmmo();
+    playerInvUpdateUIGearAmmo();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 187: 0x005afe90 (PDB: 0x005b2790 / ?PLAYER_DrawIndicators@@YAXXZ)
+// ---------------------------------------------------------------------------
+void PLAYER_DrawIndicators()
+{
+    if (GameModeByte() == 6 || s_playerInstance == nullptr) {
+        return;
+    }
+
+    if (ReticleOffscreenTimer() > 0.0f) {
+        ReticleOffscreenTimer() -= s_timeScale;
+        if (ReticleOffscreenTimer() <= 0.0f) {
+            ReticleOffscreenTimer() = 0.0f;
+        }
+    }
+
+    playerDrawCombatLock();
+
+    if ((GameFlags() & 0x04u) == 0) {
+        uint32_t dummyCtx = 0;
+        ReticleDrawData& rd = ReticleDraw();
+        for (uint32_t i = 0; i < rd.uNumRet; ++i) {
+            const ReticleData& entry = rd.ReticleList[i];
+            Retail_DrawReticleQuad(&dummyCtx, entry.x, entry.y, entry.w, entry.h, entry.texslot, entry.color, 0);
+        }
+    }
+
+    if ((GameFlags() & 0x2000u) == 0) {
+        for (int i = 0; i < 4; ++i) {
+            playerDrawHitFlashWedge(static_cast<unsigned int>(i));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 188: 0x005aff60 (PDB: 0x005b2860 / ?playerStartAttack@@YA_N_N@Z)
+// ---------------------------------------------------------------------------
+bool playerStartAttack(bool freeFire)
+{
+    Player* p = gPlayer;
+    if (p->iCurWeapon == -1) {
+        return false;
+    }
+
+    void* reticle = FieldAt<void*>(p, 0x538);
+    if (((FieldAt<uint8_t>(reticle, 0x24) >> 5) & 1u) == 0) {
+        if (p->uInvState >= 3 && p->uInvState <= 5) {
+            return false;
+        }
+    }
+
+    if (p->iCurItem != -1) {
+        Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+        if (curInst && Retail_InstanceQuery(curInst, 0x30) == 0) {
+            p = gPlayer;
+            if (p->iCurItem != -1 && p->uInvState != 0 && p->uInvState != 11) {
+                return false;
+            }
+            if (p->uInvState == 11) {
+                playerInvPutItemAway();
+                p = gPlayer;
+            }
+        }
+    }
+
+    const int weapSlot = static_cast<int>(p->iCurWeapon);
+    Instance* rightWeap = InvItems(p)[weapSlot].pInst;
+    Instance* leftWeap = InvItems(p)[weapSlot].pInstLH;
+    if (FieldAt<uint8_t>(p, 0x753) != 0) {
+        leftWeap = nullptr;
+    }
+
+    uint32_t rightAmmo = rightWeap ? static_cast<uint32_t>(Retail_InstanceQuery(rightWeap, 0x4a)) : 0;
+    uint32_t leftAmmo = leftWeap ? static_cast<uint32_t>(Retail_InstanceQuery(leftWeap, 0x4a)) : 0;
+
+    p = gPlayer;
+    if (leftAmmo != 0) {
+        if (leftAmmo > rightAmmo) {
+            p->uCombatFlags |= 0x80u;
+        } else {
+            p->uCombatFlags &= ~0x80u;
+        }
+    } else {
+        if (rightAmmo == 0 && ((p->uCombatFlags >> 29) & 1u) == 0) {
+            return false;
+        }
+        p->uCombatFlags &= ~0x80u;
+    }
+
+    p = gPlayer;
+    const signed char lockMode = p->iCombatLockMode;
+    if (lockMode == 0) {
+        if (playerFindIncidentalTarget(true) != nullptr || Retail_SenseGetBestTarget(CombatSenseManager(), 0) != nullptr) {
+            if (((gPlayer->uCombatFlags >> 25) & 1u) == 0) {
+                playerInvEnterLockMode();
+            }
+        } else if ((FieldAt<uint8_t>(gPlayer, 0x443) & 0x01u) == 0) {
+            playerInvEnterIndicatorMode();
+        }
+    } else if (lockMode == 1 || lockMode == 2) {
+        if (Retail_SenseGetBestTarget(CombatSenseManager(), 0) != nullptr) {
+            if (((gPlayer->uCombatFlags >> 25) & 1u) == 0) {
+                playerInvEnterLockMode();
+            }
+        } else if ((FieldAt<uint8_t>(gPlayer, 0x443) & 0x01u) == 0) {
+            playerInvEnterIndicatorMode();
+        }
+    }
+
+    if (!freeFire) {
+        gPlayer->uCombatFlags &= 0xffff7fdfu;
+    }
+    gPlayer->uCombatFlags &= ~0x40u;
+
+    p = gPlayer;
+    if (p->iCombatLockMode == 3 || p->iCombatLockMode == 1) {
+        FieldAt<float>(p, 0x4cc) = static_cast<float>(FieldAt<uint8_t>(playerData, 0x340));
+        FieldAt<float>(gPlayer, 0x4d4) = static_cast<float>(FieldAt<uint8_t>(playerData, 0x387));
+    } else if (p->iCombatLockMode == 0) {
+        FieldAt<float>(p, 0x4cc) = 150.0f;
+    }
+
+    p = gPlayer;
+    switch (p->uInvState) {
+    case 0:
+        p->uCombatFlags |= 0x40000000u;
+        gPlayer->iCurItem = gPlayer->iCurWeapon;
+        playerInvSetState(1);
+        return true;
+    case 1:
+        p->uCombatFlags |= 0x40000000u;
+        return true;
+    case 2:
+    case 6:
+    case 7:
+    case 11:
+        playerInvSetState(3);
+        return true;
+    case 3:
+        if (((FieldAt<uint8_t>(FieldAt<void*>(p, 0x538), 0x24) >> 5) & 1u) != 0) {
+            playerInvSetState(4);
+        }
+        return false;
+    default:
+        return false;
+    }
+}
+
+namespace {
+
+inline int GetPlayerSMStateId()
+{
+    void* sm = gPlayerSM;
+    void* curNode = FieldAt<void*>(FieldAt<void*>(sm, 0x04), 0x00);
+    return FieldAt<int>(curNode, 0x04);
+}
+
+inline int GetPlayerSMModeId()
+{
+    void* sm = gPlayerSM;
+    void* curNode = FieldAt<void*>(FieldAt<void*>(sm, 0x04), 0x00);
+    void* modeObj = FieldAt<void*>(curNode, 0x10);
+    return FieldAt<int>(modeObj, 0x04);
+}
+
+} // namespace
+
+// ---------------------------------------------------------------------------
+// Proc 189: 0x005b0280 (PDB: 0x005b2b80 / ?playerInvHandleAnimDone@@YA_NPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+bool playerInvHandleAnimDone(Instance* instance)
+{
+    Player* p = gPlayer;
+    if ((p->uCombatFlags & 2u) != 0) {
+        return true;
+    }
+
+    if (p->iCurItem == -1) {
+        razRequestVAnimCharacterSwitch(instance, -1, -1, -1, -1, 1, false);
+    }
+
+    p = gPlayer;
+    switch (p->uInvState) {
+    case 1: {
+        if (p->iCurItem != -1) {
+            Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+            if (curInst && Retail_InstanceQuery(curInst, 0x30) == 0) {
+                playerInvSetState(8);
+                break;
+            }
+        }
+        if ((gPlayer->uCombatFlags & 0x40000000u) != 0) {
+            playerInvSetState(3);
+        } else {
+            playerInvSetState(2);
+        }
+        break;
+    }
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        break;
+    case 3:
+        if (razQueryVAnim(nullptr, 1) == 0x107) {
+            razRequestVAnimCharacterSwitch(instance, 0x105, -1, -1, -1, 1, false);
+        } else if (razQueryVAnim(nullptr, 1) == 0x109) {
+            razRequestVAnimCharacterSwitch(instance, 0x10a, -1, -1, -1, 1, false);
+        }
+        break;
+    case 7:
+        if ((p->uCombatFlags & 0x3000000u) != 0 || GetPlayerSMModeId() == 0x20) {
+            playerInvSetState(2);
+        } else {
+            playerInvSetState(11);
+        }
+        break;
+    case 8: {
+        if (p->iCurItem == 2) {
+            return false;
+        }
+        if (playerInvItemThrown(-1)) {
+            break;
+        }
+        p = gPlayer;
+        if (p->iCurItem == 6) {
+            if ((p->uCombatFlags & 0x40u) == 0) {
+                playerInvUseItem();
+            }
+            p = gPlayer;
+            if ((p->uCombatFlags & 0x20000u) != 0) {
+                p->uCombatFlags &= ~0x20000u;
+                playerInvPutItemAway();
+                gPlayer->iCurItem = gPlayer->iCurWeapon;
+                PLAYER_MoveItemToReady(static_cast<char>(gPlayer->iCurItem));
+                p = gPlayer;
+                if ((p->uCombatFlags & 0x40000000u) != 0) {
+                    playerInvSetState(3);
+                } else if ((p->uCombatFlags & 0x3000000u) != 0 || FieldAt<float>(p, 0x4cc) > 0.0f || GetPlayerSMModeId() == 0x20) {
+                    playerInvSetState(2);
+                } else {
+                    playerInvSetState(11);
+                }
+            } else {
+                playerInvSetState(11);
+            }
+        } else {
+            Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+            void* objData = FieldAt<void*>(curInst, 0x1c0);
+            if (objData && (FieldAt<uint8_t>(objData, 0x7b) & 0x80u) != 0) {
+                if ((p->uCombatFlags & 0x40u) == 0) {
+                    playerInvUseItem();
+                }
+                playerInvSetState(11);
+            }
+        }
+        break;
+    }
+    case 9:
+        if (playerInvItemThrown(-1)) {
+            playerInvUpdateUIGearAmmo();
+            p = gPlayer;
+            if ((p->uCombatFlags & 0x20000u) != 0) {
+                p->uCombatFlags &= ~0x20000u;
+                playerInvPutItemAway();
+                gPlayer->iCurItem = gPlayer->iCurWeapon;
+                PLAYER_MoveItemToReady(static_cast<char>(gPlayer->iCurItem));
+                p = gPlayer;
+                if ((p->uCombatFlags & 0x40000000u) != 0) {
+                    playerInvSetState(3);
+                } else if ((p->uCombatFlags & 0x3000000u) != 0 || FieldAt<float>(p, 0x4cc) > 0.0f || GetPlayerSMModeId() == 0x20) {
+                    playerInvSetState(2);
+                } else {
+                    playerInvSetState(11);
+                }
+            } else if ((p->uCombatFlags & 0x3000000u) == 0 && FieldAt<float>(p, 0x4cc) <= 0.0f && (p->uCombatFlags & 0x40004000u) == 0) {
+                playerInvSetState(11);
+            } else {
+                playerInvPutItemAway();
+                gPlayer->iCurItem = gPlayer->iCurWeapon;
+                playerInvSetState(1);
+                gPlayer->uCombatFlags &= ~0x4000u;
+            }
+        } else {
+            p = gPlayer;
+            if (p->iCurItem == 2 && (p->uCombatFlags & 0x800u) != 0) {
+                razRequestVAnimCharacterSwitch(instance, -1, -1, -1, -1, 1, false);
+            } else {
+                return false;
+            }
+        }
+        break;
+    case 10:
+        playerFinishWeaponReload();
+        break;
+    case 11:
+        playerInvSetState(0);
+        break;
+    default:
+        break;
+    }
+
+    gPlayer->uCombatFlags |= 2u;
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 190: 0x005b0690 (PDB: 0x005b2f90 / ?PLAYER_GetVelocity@@YAXPAVVector3@cdc@@@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_GetVelocity(cdc::Vector3* outVel)
+{
+    *outVel = PLAYER_LocalToWorld(FieldAt<cdc::Vector3>(s_playerInstance, 0x180));
+    cdc::Vector3 attachedVel = MakeVec3(0.0f, 0.0f, 0.0f, 0.0f);
+    PLAYER_GetAttachedToVelocity(&attachedVel, nullptr);
+    outVel->x += attachedVel.x;
+    outVel->y += attachedVel.y;
+    outVel->z += attachedVel.z;
+    outVel->w += attachedVel.w;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 191: 0x005b0730 (PDB: 0x005b3030 / ?PLAYER_WeaponCheat@@YAXC@Z)
+// ---------------------------------------------------------------------------
+void PLAYER_WeaponCheat(signed char weaponSubType)
+{
+    playerInvCreateItem(1, weaponSubType, 0);
+    void* level = Retail_GetLevelWithID(FieldAt<int16_t>(s_playerInstance, 0xb2));
+    if (!level || (FieldAt<uint32_t>(level, 0x8c) & 0x100000u) == 0) {
+        if (gPlayer->uInvState == 0 || gPlayer->iCurItem != 0) {
+            playerInvSelectWeapon(1);
+        }
+    }
+
+    Instance* heavyWeap = InvItems(gPlayer)[1].pInst;
+    void* weapInfo = reinterpret_cast<void*>(Retail_InstanceQuery(heavyWeap, 0x30));
+    if (weapInfo) {
+        FieldAt<uint32_t>(weapInfo, 0xa0) |= 0x800000u;
+        Retail_SetGameValue(0x30, 1.0f, 1);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 192: 0x005b07d0 (PDB: 0x005b30d0 / ?razEngageObject@@YA_NPAUPlayerData@@@Z)
+// ---------------------------------------------------------------------------
+bool razEngageObject(PlayerData* pd)
+{
+    Player* p = gPlayer;
+    if ((FieldAt<int8_t>(p, 0xf0)) < 0) {
+        return false;
+    }
+
+    if (p->iCurItem != -1 && p->uInvState != 0 && p->uInvState != 11) {
+        Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+        if (curInst && Retail_InstanceQuery(curInst, 0x30) == 0) {
+            return false;
+        }
+        p = gPlayer;
+    }
+
+    if (FieldAt<uint32_t>(p, 0x530) == 0) {
+        if (playerIsSniping()) {
+            return false;
+        }
+        p = gPlayer;
+    }
+
+    const bool isSpecialMode = (FieldAt<uint32_t>(playerData, 0x4f4) == 3);
+    const uint32_t engageMask = FieldAt<uint32_t>(p, 0x200);
+
+    if ((engageMask & 0x08u) != 0) {
+        const uint32_t interactType = FieldAt<uint32_t>(p, 0x23c);
+        if (interactType != 3 && interactType != 11) {
+            void* engageObj = FieldAt<void*>(p, 0x1fc);
+            Instance* targetInst = FieldAt<Instance*>(engageObj, 0x150);
+            const uintptr_t queryVal = Retail_InstanceQuery(targetInst, 0x04);
+            Retail_StateMachinePostState(gPlayerSM, (queryVal == 9) ? 8 : 7, 0);
+            playerInvEndCombatMode();
+            playerInvPutItemAway();
+            return true;
+        }
+    }
+
+    if ((engageMask & 0x2010u) != 0) {
+        Retail_StateMachineSwitch(gPlayerSM, FieldAt<void*>(gPlayerSM, 0x404), 0x31, 0);
+        SlideTackleEnemyId() = -1;
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((engageMask & 0x80u) != 0) {
+        Retail_StateMachineSwitch(gPlayerSM, FieldAt<void*>(gPlayerSM, 0x404), 0x32, 1);
+        SlideTackleEnemyId() = -1;
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((engageMask & 0x800000u) != 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x30, 0);
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((engageMask & 0x4000000u) != 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x29, 0);
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((engageMask & 0x400000u) != 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x1e, 0);
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((engageMask & 0x20u) != 0) {
+        void* engageObj = FieldAt<void*>(p, 0x1fc);
+        Instance* pickup = FieldAt<Instance*>(engageObj, 0x210);
+        if (playerCanHaveItem(pickup, false)) {
+            if (playerInvTestAutopickup(FieldAt<Instance*>(pd, 0x00))) {
+                return false;
+            }
+            Retail_StateMachinePostState(gPlayerSM, 0x09, 0);
+            return true;
+        }
+        p = gPlayer;
+    }
+
+    const uint32_t mask2 = FieldAt<uint32_t>(p, 0x200);
+    const uint32_t modeFlags = FieldAt<uint32_t>(p, 0x24);
+    if ((mask2 & 0x8000000u) != 0 && (modeFlags & 0x40000u) == 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x3b, 0);
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((mask2 & 0x10000000u) != 0 && (modeFlags & 0x40000u) == 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x3c, 0);
+        playerInvEndCombatMode();
+        playerInvPutItemAway();
+        return true;
+    }
+
+    if ((mask2 & 0x1000u) != 0 && (modeFlags & 0x40000u) == 0) {
+        Retail_StateMachinePostState(gPlayerSM, 0x3d, 1);
+        return true;
+    }
+
+    if (!isSpecialMode && (modeFlags & 0x40000u) == 0 && playerFindIncidentalTarget(false) == nullptr) {
+        if (FieldAt<float>(gPlayer, 0xfa4) == 0.0f) {
+            Instance* inst = s_playerInstance;
+            uint8_t* animBase = FieldAt<uint8_t*>(FieldAt<void*>(inst, 0xf4), 0x04);
+            FieldAt<float>(animBase, 0xd20) = 1.0f;
+
+            void* objData = FieldAt<void*>(inst, 0x1c0);
+            const uint16_t animIdx = FieldAt<uint16_t>(objData, 0xb78);
+            Object* obj = FieldAt<Object*>(inst, 0x94);
+            uint8_t* animTable = FieldAt<uint8_t*>(FieldAt<void*>(obj, 0x40), 0x00);
+            uint8_t* animProc = animBase + 0xbe0;
+            Retail_AnimProcPlayBlendSimple(animProc, animTable + (static_cast<uint32_t>(animIdx) << 5), 1);
+
+            const uint16_t animIdx2 = FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xb78);
+            Retail_AnimProcSetAnimId(animProc, static_cast<int>(animIdx2));
+            FieldAt<float>(gPlayer, 0xfa4) = 25.0f;
+        }
+    }
+
+    return false;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 193: 0x005b0ac0 (PDB: 0x005b33c0 / ?playerStartGearUse@@YAXC@Z)
+// ---------------------------------------------------------------------------
+void playerStartGearUse(signed char item)
+{
+    Player* p = gPlayer;
+    if (item == -1) {
+        item = p->iCurGear;
+        if (item == -1) {
+            return;
+        }
+    }
+
+    Instance* gearInst = InvItems(p)[static_cast<int>(item)].pInst;
+    if (!gearInst) {
+        return;
+    }
+    if (Retail_InstanceQuery(gearInst, 0x128) == 0) {
+        return;
+    }
+    if (static_cast<uint16_t>(Retail_InstanceQuery(gearInst, 0x4a)) == 0 && (GameFlags() & 0x10000u) == 0) {
+        return;
+    }
+
+    void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(gearInst, 0x2f));
+    if (item == 7) {
+        Retail_InstancePost(gearInst, 0x800120u, 1);
+        return;
+    }
+
+    if (item == 8) {
+        if (FieldAt<uint8_t>(itemInfo, 0x14) != 3) {
+            Retail_InstancePost(gearInst, 0x800120u, 0);
+            if (FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xd0) != 0) {
+                if (Retail_InstanceQuery(gearInst, 0x129) != 0) {
+                    Retail_InstancePost(gearInst, 0x800021u, 0);
+                } else {
+                    Retail_InstancePost(gearInst, 0x800022u, 0);
+                }
+            }
+            return;
+        }
+    } else if (item == 3) {
+        FieldAt<uint32_t>(gPlayer, 0xb30) |= 0x400u;
+    } else if (item == 6) {
+        FieldAt<uint32_t>(gPlayer, 0xb30) |= 0x200u;
+        razTriggerHitReactionEffects(s_playerInstance, 0xa8, 0xff, 0);
+        Retail_InstancePost(gearInst, 0x800120u, 0);
+        return;
+    } else if (item == 9) {
+        if (!Retail_GrappleCanUse(s_playerInstance)) {
+            return;
+        }
+    }
+
+    if (playerInvInUse()) {
+        p = gPlayer;
+        if (p->iCurItem == -1) {
+            return;
+        }
+        Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+        if (!curInst || Retail_InstanceQuery(curInst, 0x30) == 0) {
+            return;
+        }
+        if (!playerCanAttackNow()) {
+            return;
+        }
+        if (FieldAt<uint8_t>(itemInfo, 0x14) != 3 && item != 6) {
+            return;
+        }
+        gPlayer->uInvState = 0;
+        gPlayer->uCombatFlags |= 0x20000u;
+        gPlayer->uCombatFlags &= ~0x400u;
+    } else if (gPlayer->iCurItem != item) {
+        playerInvPutItemAway();
+    }
+
+    gPlayer->uCombatFlags &= ~0x80u;
+    if (item == 2) {
+        p = gPlayer;
+        if (FieldAt<uint8_t>(p, 0x753) != 0) {
+            return;
+        }
+        void* pdInst = FieldAt<void*>(s_playerInstance, 0x23c);
+        void* stateObj = FieldAt<void*>(pdInst, 0x04);
+        const int stateVal = FieldAt<int>(stateObj, 0x04);
+        if (stateVal == 1 || stateVal == 2 || (p->uCombatFlags & 0x2000u) != 0) {
+            p->uCombatFlags |= 0x800u;
+        } else {
+            p->uCombatFlags &= ~0x800u;
+            Retail_SenseUnlockType(CombatSenseManager(), 2);
+        }
+    }
+
+    if (gPlayer->iCurGear != item) {
+        Retail_HUDNotifyInvSlot(static_cast<uint32_t>(static_cast<uint8_t>(item)));
+    }
+
+    gPlayer->uCombatFlags &= ~0x40u;
+    gPlayer->iCurItem = item;
+    playerInvSetState(1);
+    playerInvUpdateUIGearAmmo();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 194: 0x005b0da0 (PDB: 0x005b36a0 / ?playerInvInit@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerInvInit()
+{
+    uint8_t* invData = nullptr;
+    if (Retail_CheckCombatLockOverride()) {
+        invData = RawBytes(SaveInfoPtr()) + 0x528;
+    } else {
+        uint8_t* save = RawBytes(SaveInfoPtr());
+        if (FieldAt<uint16_t>(save, 0x0c) == 0 && FieldAt<int16_t>(save, 0x64) == -1) {
+            invData = DefaultSaveInvData();
+        } else if (Retail_SaveIsReplayMode()) {
+            invData = save + 0x51c;
+        } else {
+            invData = save + 0x510;
+        }
+    }
+
+    playerInvReset();
+
+    for (int i = 0; i < 9; ++i) {
+        gPlayer->uAmmoBank[i] = FieldAt<uint16_t>(playerData, 0x774 + static_cast<size_t>(i) * 2);
+    }
+
+    const signed char pistolSub = FieldAt<signed char>(invData, 0x01);
+    Retail_SetGameValue(0x2a, static_cast<float>(pistolSub), 1);
+    if (pistolSub != -1) {
+        playerInvCreateItem(0, pistolSub, 0);
+        playerInvSelectWeapon(0);
+    }
+
+    if ((invData[0] & 0x02u) != 0) {
+        playerInvCreateItem(2, -1, 0);
+        if (InvItems(gPlayer)[2].pInst != nullptr) {
+            gPlayer->iCurGear = 2;
+            Retail_HUDNotifyInvSlot(2);
+            playerInvUpdateUIGearAmmo();
+        } else {
+            gPlayer->iCurGear = -1;
+        }
+    }
+
+    Retail_SetGameValue(0x40, 0.0f, 1);
+    const uint8_t lightBits = invData[0] & 0x0cu;
+    if (lightBits == 0x08u) {
+        playerInvCreateItem(8, 1, 0);
+    } else if (lightBits == 0x04u) {
+        playerInvCreateItem(8, 0, 0);
+        Retail_SetGameValue(0x40, -1.0f, 1);
+    } else if (lightBits == 0x0cu) {
+        playerInvCreateItem(8, 2, 0);
+        Retail_SetGameValue(0x40, -1.0f, 1);
+    }
+
+    if (invData[8] != 0) {
+        playerInvCreateItem(3, -1, invData[8]);
+    }
+
+    const uint8_t hpCount = (SavedHealthPackCount() < invData[9]) ? invData[9] : SavedHealthPackCount();
+    if (hpCount != 0) {
+        playerInvCreateItem(6, -1, hpCount);
+    }
+    SavedHealthPackCount() = 0;
+
+    if ((invData[0] & 0x10u) != 0) {
+        playerInvCreateItem(9, -1, 0);
+    }
+
+    const signed char heavySub = FieldAt<signed char>(invData, 0x02);
+    Retail_SetGameValue(0x2b, static_cast<float>(heavySub), 1);
+    if (heavySub != -1) {
+        playerInvCreateItem(1, heavySub, 0);
+        Instance* heavyInst = InvItems(gPlayer)[1].pInst;
+        if (heavyInst) {
+            FieldAt<uint8_t>(FieldAt<void*>(heavyInst, 0x23c), 0x108) = invData[4];
+        }
+        heavyInst = InvItems(gPlayer)[1].pInst;
+        if (heavyInst) {
+            const signed char ammoType = FieldAt<signed char>(FieldAt<void*>(heavyInst, 0x1c0), 0x94);
+            if (ammoType != -1) {
+                gPlayer->uAmmoBank[static_cast<int>(ammoType)] = FieldAt<uint16_t>(invData, 0x06);
+            }
+        }
+        if (invData[3] != 0) {
+            playerInvSelectWeapon(1);
+        }
+    }
+
+    playerInvUpdateUIWeaponAmmo();
+    playerInvUpdateUIGearAmmo();
+}
+
+// ---------------------------------------------------------------------------
+// Proc 195: 0x005b1000 (PDB: 0x005b3900 / ?playerInvSelectFromList@@YAXCC@Z)
+// ---------------------------------------------------------------------------
+void playerInvSelectFromList(signed char listIdx, signed char delta)
+{
+    if (listIdx < 0 || listIdx >= 5) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    bool useCheatList = false;
+    SInvList* list = nullptr;
+    if (listIdx == 4 && (GameFlags() & 0x80000u) != 0) {
+        useCheatList = true;
+        list = &CheatInvList();
+    } else {
+        list = &InvLists(p)[static_cast<int>(listIdx)];
+    }
+
+    auto stepIdx = [&](uint8_t cur) -> uint8_t {
+        if (cur == 0 && delta == -1) {
+            return 7;
+        }
+        const uint8_t next = static_cast<uint8_t>(cur + delta);
+        return (next < 8) ? next : 0;
+    };
+
+    const uint8_t startIdx = stepIdx(static_cast<uint8_t>(list->uCurrentIdx));
+    uint8_t idx = startIdx;
+    signed char item = list->iItemList[idx];
+
+    for (;;) {
+        if (item != -1) {
+            if (useCheatList) {
+                break;
+            }
+            if (InvItems(p)[static_cast<int>(item)].pInst != nullptr) {
+                break;
+            }
+        }
+        idx = stepIdx(idx);
+        item = list->iItemList[idx];
+        if (idx == startIdx) {
+            break;
+        }
+    }
+
+    if (useCheatList) {
+        if (item == 1) {
+            const signed char subType = static_cast<signed char>(idx - 1);
+            Object* obj = playerInvGetObj(1, static_cast<char>(subType));
+            if (!obj) {
+                return;
+            }
+            Instance* heavyInst = InvItems(gPlayer)[1].pInst;
+            if (!heavyInst || FieldAt<Object*>(heavyInst, 0x94) != obj) {
+                playerInvCreateItem(1, subType, 0);
+            }
+        }
+    } else {
+        if (item == -1 || InvItems(p)[static_cast<int>(item)].pInst == nullptr) {
+            return;
+        }
+    }
+
+    list->uCurrentIdx = static_cast<uint32_t>(idx);
+    if (playerInvIsWeapon(static_cast<char>(item))) {
+        p = gPlayer;
+        if (!useCheatList && p->iNextWeapon == item) {
+            playerInvUpdateUIWeaponAmmo();
+            Retail_TriggerFadeGroup(3);
+            Retail_TriggerFadeGroup(1);
+            return;
+        }
+        p->iNextWeapon = item;
+        Retail_HUDNotifyInvSlot(static_cast<uint32_t>(static_cast<uint8_t>(item)));
+        FieldAt<uint32_t>(gPlayer, 0xb30) |= 0x100u;
+        playerInvUpdateUIWeaponAmmo();
+    } else if (playerInvIsGear(static_cast<char>(item))) {
+        if (item == 8 && gPlayer->iLastGearSubType == 1) {
+            playerStartGearUse(8);
+        }
+        playerInvSelectGear(static_cast<char>(item));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Proc 196: 0x005b1200 (PDB: 0x005b3b00 / ?playerHandleWeaponsFire@@YAXXZ)
+// ---------------------------------------------------------------------------
+void playerHandleWeaponsFire()
+{
+    if (playerIsSniping()) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    if (p->iCurItem != -1) {
+        Instance* curInst = InvItems(p)[static_cast<int>(p->iCurItem)].pInst;
+        if (curInst) {
+            void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(curInst, 0x2f));
+            if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+                p = gPlayer;
+                if (p->iCurItem != -1 && p->uInvState != 0 && p->uInvState != 11) {
+                    if (FieldAt<float>(p, 0x708) > 0.0f) {
+                        return;
+                    }
+                    if (playerInvIsGear(static_cast<char>(p->iCurItem))) {
+                        playerInvSetState(9);
+                        return;
+                    }
+                    if (playerInvIsWeapon(static_cast<char>(gPlayer->iCurItem))) {
+                        playerInvSetState(4);
+                        return;
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
+    playerCheckWeaponReload();
+    p = gPlayer;
+    if (p->uInvState == 10) {
+        return;
+    }
+
+    bool heavyEmpty = false;
+    if (p->iNextWeapon == 1) {
+        Instance* heavyInst = InvItems(p)[1].pInst;
+        void* weapInfo = reinterpret_cast<void*>(Retail_InstanceQuery(heavyInst, 0x30));
+        const uint32_t clipAmmo = static_cast<uint32_t>(Retail_InstanceQuery(heavyInst, 0x4a));
+        const signed char ammoType = FieldAt<signed char>(weapInfo, 0x18);
+        p = gPlayer;
+        uint16_t* bankSlot = (ammoType != -1) ? &p->uAmmoBank[static_cast<int>(ammoType)] : nullptr;
+        if (clipAmmo == 0 && bankSlot && *bankSlot == 0 && (FieldAt<uint32_t>(weapInfo, 0xa0) & 0x800000u) == 0) {
+            heavyEmpty = true;
+        }
+    }
+
+    if ((p->uCombatFlags & 0x04u) != 0) {
+        if (playerCombatAllowed()) {
+            if (playerCanAttackNow()) {
+                playerStartGearUse(3);
+                gPlayer->uCombatFlags &= ~0x04u;
+            }
+            return;
+        }
+        p->uCombatFlags &= ~0x04u;
+        p = gPlayer;
+    }
+
+    const bool altFirePressed = Retail_CheckInputButton(0x11e8, 0x10)
+        || (playerWeaponAuto() && Retail_CheckInputButton(0x11e8, 0x04));
+    if (altFirePressed) {
+        if (heavyEmpty) {
+            if (playerCombatAllowed()) {
+                playerInvSelectFromList(4, 1);
+            }
+            return;
+        }
+        p = gPlayer;
+        if (playerCanAttackNow() && p->iCurWeapon == p->iNextWeapon && (FieldAt<uint32_t>(p, 0x200) & 0x1c8030b8u) == 0) {
+            if (playerFindIncidentalTarget(true) != nullptr) {
+                p = gPlayer;
+                if ((p->iCombatLockMode == 2 || p->iCombatLockMode == 0) && (p->uCombatFlags & 0x3000000u) == 0) {
+                    p->uCombatFlags |= 0x800000u;
+                }
+                playerStartAttack(true);
+            }
+        }
+        p = gPlayer;
+    }
+
+    if ((p->uCombatFlags & 0x8020u) != 0) {
+        return;
+    }
+
+    if (!Retail_CheckInputButton(0x1188, 0x04)) {
+        return;
+    }
+    if (!Retail_CheckInputButtonAny(0x1188, 0x10)) {
+        if (!playerWeaponAuto()) {
+            return;
+        }
+        p = gPlayer;
+    }
+
+    if (heavyEmpty) {
+        if (playerCombatAllowed()) {
+            playerInvSelectFromList(4, 1);
+        }
+        return;
+    }
+
+    if (!playerCanAttackNow()) {
+        return;
+    }
+    if (p->iCurWeapon == -1) {
+        return;
+    }
+
+    if (p->iNextWeapon != p->iCurWeapon) {
+        p->uCombatFlags |= 0x40000000u;
+        p = gPlayer;
+        if (p->iNextWeapon == 0) {
+            playerInvSetState(11);
+            return;
+        }
+        playerInvPutItemAway();
+        playerInvSelectWeapon(gPlayer->iNextWeapon);
+        playerInvSetState(1);
+        return;
+    }
+
+    SenseTarget* target = Retail_SenseGetBestTarget(CombatSenseManager(), 0);
+    p = gPlayer;
+    if (FieldAt<float>(p, 0x6fc) >= 0.0f && target != nullptr) {
+        FieldAt<float>(p, 0x6fc) = -1.0f;
+        playerClearForcedTarget();
+        p = gPlayer;
+    }
+
+    if ((p->uCombatFlags & 0x40000u) != 0 && target != nullptr) {
+        void** lockHandle = reinterpret_cast<void**>(RawBytes(p) + 0x4c0);
+        if (Retail_SenseTargetMatchesHandle(target, lockHandle) && p->iCombatLockMode != 0) {
+            Retail_ReleaseHandleRef(lockHandle);
+            playerInvEndLockCameraControl();
+            gPlayer->uCombatFlags |= 0x80000u;
+        }
+    }
+
+    playerStartAttack(false);
+}
+
+// ---------------------------------------------------------------------------
+// Proc 197: 0x005b1600 (PDB: 0x005b3f00 / ?playerInvProcess@@YAXPAUInstance@@@Z)
+// ---------------------------------------------------------------------------
+void playerInvProcess(Instance* instance)
+{
+    if (GetPlayerSMStateId() == 10 || FieldAt<uint32_t>(playerData, 0x4f4) == 3) {
+        return;
+    }
+
+    Player* p = gPlayer;
+    if (FieldAt<float>(p, 0x5a0) <= 0.0f) {
+        if (p->iCurItem != -1 && p->uInvState != 0 && p->uInvState != 11) {
+            playerInvPutItemAway();
+        }
+        return;
+    }
+
+    if ((p->uCombatFlags & 0x3000000u) != 0) {
+        const uint32_t modeFlags = FieldAt<uint32_t>(p, 0x24);
+        if (modeFlags == 0x40000u || modeFlags == 0x100u) {
+            playerInvEndCombatMode();
+            playerInvPutItemAway();
+            p = gPlayer;
+        }
+    }
+
+    if (p->iCombatLockMode == 3) {
+        bool wantCombat = false;
+        SenseTarget* target = playerGetTarget();
+        SenseTarget* ruleTarget = Retail_SenseFindTargetByRule(CombatSenseManager(), 0, FieldAt<void*>(playerData, 0x424), 0);
+
+        if (GetPlayerSMModeId() != 0x20) {
+            wantCombat = Retail_CheckInputButton(0x11b8, 0x04);
+            const int stateId = GetPlayerSMStateId();
+            if (stateId == 0x18 || stateId == 0x21 || (FieldAt<uint8_t>(gPlayer, 0x443) & 0x30u) != 0) {
+                wantCombat = true;
+            } else if ((GameFlags() & 0x10000000u) != 0 && target != nullptr) {
+                if (FieldAt<float>(gPlayer, 0x4d4) > 0.0f || Retail_CheckInputButton(0x1188, 0x04)) {
+                    wantCombat = true;
+                }
+            }
+        }
+
+        if ((gPlayer->uCombatFlags & 0x3000000u) != 0) {
+            if (!wantCombat) {
+                playerInvEndCombatMode();
+            }
+        } else if (wantCombat && playerCombatAllowed()) {
+            if (!target && !ruleTarget) {
+                playerInvEnterIndicatorMode();
+            } else if (Retail_CheckInputButton(0x11b8, 0x04) && (GameFlags() & 0x20000000u) != 0) {
+                if (ruleTarget) {
+                    Retail_SenseSetLockTarget(CombatSenseManager(), 0, ruleTarget);
+                } else {
+                    Retail_SenseUnlockType(CombatSenseManager(), 0);
+                }
+                playerInvEnterLockMode();
+            } else {
+                if (target) {
+                    Retail_SenseUnlockType(CombatSenseManager(), 0);
+                } else {
+                    Retail_SenseSetLockTarget(CombatSenseManager(), 0, ruleTarget);
+                }
+                playerInvEnterLockMode();
+            }
+        }
+
+        p = gPlayer;
+        if ((p->uCombatFlags & 0x3000000u) == 0 && FieldAt<float>(p, 0x4cc) <= 0.0f
+            && GetPlayerSMModeId() != 0x20 && p->uInvState == 2) {
+            playerInvSetState(11);
+        }
+
+        if (!Retail_CombatReticleIsActive(FieldAt<void*>(gPlayer, 0x538))) {
+            p = gPlayer;
+            if (p->iCurWeapon != -1) {
+                Instance* weapInst = InvItems(p)[static_cast<int>(p->iCurWeapon)].pInst;
+                if (weapInst) {
+                    void* weapInfo = reinterpret_cast<void*>(Retail_InstanceQuery(weapInst, 0x30));
+                    Retail_CombatReticleSetParams(
+                        FieldAt<void*>(gPlayer, 0x538),
+                        FieldAt<float>(weapInfo, 0x20),
+                        FieldAt<float>(weapInfo, 0x1c));
+                }
+            }
+        }
+    } else {
+        bool endCombat = false;
+        if (p->iCombatLockMode == 1) {
+            const int stateId = GetPlayerSMStateId();
+            if (stateId != 0x18 && stateId != 0x21
+                && (p->uCombatFlags & 0x30000000u) == 0
+                && (p->uCombatFlags & 0x3000000u) != 0
+                && !Retail_CheckInputButton(0x11b8, 0x04)
+                && FieldAt<float>(p, 0x4d4) == 0.0f) {
+                endCombat = true;
+            }
+        } else {
+            if (p->iCombatLockMode == 0 && (FieldAt<uint8_t>(p, 0x443) & 0x01u) != 0 && FieldAt<float>(p, 0x4cc) <= 0.0f) {
+                endCombat = true;
+            } else if (p->uInvState == 2 && (p->uCombatFlags & 0x800000u) != 0) {
+                endCombat = true;
+            }
+        }
+
+        if (endCombat) {
+            playerInvEndCombatMode();
+            p = gPlayer;
+        }
+
+        if (((p->uCombatFlags >> 25) & 1u) != 0) {
+            if (playerGetTarget() == nullptr) {
+                playerInvEnterIndicatorMode();
+            }
+        } else if ((p->uCombatFlags & 0x3000000u) == 0
+            && GetPlayerSMModeId() != 0x20
+            && (p->uCombatFlags & 0x2000u) == 0
+            && p->uInvState == 2) {
+            playerInvSetState(11);
+        }
+    }
+
+    p = gPlayer;
+    if (p->iCurWeapon != p->iNextWeapon && playerCanAttackNow()) {
+        if (p->iCurItem <= 1 && p->uInvState != 0) {
+            if (p->uInvState != 11) {
+                playerInvSetState(11);
+            }
+        } else {
+            playerInvSelectWeapon(p->iNextWeapon);
+        }
+        p = gPlayer;
+    }
+
+    p->uCombatFlags &= ~2u;
+    Retail_SenseUpdate(CombatSenseManager(), s_timeScale);
+    playerProcessCombatLock();
+    Retail_CombatReticleProcess(FieldAt<void*>(gPlayer, 0x538));
+    playerUpdateTargetPos(false);
+
+    p = gPlayer;
+    if ((p->uCombatFlags & 0x2000u) != 0) {
+        const float angle = Retail_CalcAngleToPoint(
+            reinterpret_cast<const cdc::Vector3*>(RawBytes(s_playerInstance) + 0x10),
+            reinterpret_cast<const cdc::Vector3*>(RawBytes(p) + 0x760));
+        Retail_InterpoBlendSetYaw(FieldAt<void*>(gPlayer, 0xd08), angle, 1, 0);
+        if (FieldAt<float>(gPlayer, 0x4d0) == 0.0f) {
+            playerStartGearUse(2);
+            gPlayer->uCombatFlags &= ~0x2000u;
+        }
+        p = gPlayer;
+    }
+
+    uint8_t* upperProc = RawBytes(FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04)) + 0x5f0;
+    const int expectedBlend = playerQueryCombatBlendIndex(instance);
+    if (expectedBlend > -1) {
+        if (Retail_AnimProcGetAnimId(upperProc) == expectedBlend && Retail_AnimProcIsDone(upperProc, 1)) {
+            playerInvHandleAnimDone(instance);
+        }
+        p = gPlayer;
+    }
+
+    if (p->uInvState == 0 && p->iCurWeapon != -1) {
+        const bool inCombatMode = (GetPlayerSMModeId() == 0x20)
+            || ((p->uCombatFlags & 0x3000000u) != 0 && GetPlayerSMStateId() != 9);
+        if (inCombatMode) {
+            p->iCurWeapon = p->iNextWeapon;
+            gPlayer->iCurItem = gPlayer->iCurWeapon;
+            playerInvSetState(1);
+            p = gPlayer;
+        }
+    }
+
+    if (FieldAt<float>(p, 0x6f4) == 0.0f) {
+        switch (p->uInvState) {
+        case 3: playerInvSetState(4); break;
+        case 4: playerInvSetState(5); break;
+        case 5: playerInvSetState(6); break;
+        case 6: playerInvSetState(7); break;
+        default: FieldAt<float>(p, 0x6f4) = -1.0f; break;
+        }
+    }
+
+    playerInvUpdateBoneset(instance);
+    playerUpdateAnimProcInterp();
+    playerHandleWeaponsFire();
+    FieldAt<uint32_t>(gPlayer, 0x508) = 0;
+
+    void* pdInst = FieldAt<void*>(instance, 0x23c);
+    Instance* grappled = Retail_GetGrappleInstance(pdInst);
+    GrappleTargetGlobalPtr() = nullptr;
+    if (grappled) {
+        Retail_GrappleUpdateAttached(pdInst);
+        if ((gPlayer->uCombatFlags & 0x1000u) != 0) {
+            bool releaseGrapple = false;
+            void* comp = Retail_InstanceGetComponent(grappled, 0xd7);
+            if (!comp) {
+                releaseGrapple = true;
+            } else {
+                const uint32_t cFlags = FieldAt<uint32_t>(comp, 0xa4);
+                if ((cFlags & 0x20u) != 0 || (cFlags & 0x800000u) != 0) {
+                    releaseGrapple = true;
+                } else if ((gPlayer->uCombatFlags & 0x800u) == 0) {
+                    Instance* grapInst = InvItems(gPlayer)[2].pInst;
+                    const cdc::Vector3& a = FieldAt<cdc::Vector3>(grapInst, 0x10);
+                    const cdc::Vector3& b = FieldAt<cdc::Vector3>(grappled, 0x10);
+                    const float dist = std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z));
+                    if (dist > FieldAt<float>(playerData, 0x7b4)) {
+                        releaseGrapple = true;
+                    }
+                }
+            }
+            if (releaseGrapple) {
+                Retail_InstancePost(grappled, 0x800087u, 0);
+            }
+        }
+    } else if (gPlayer->iCurItem == 2 && (gPlayer->uCombatFlags & 0x40u) != 0) {
+        Retail_InstancePost(instance, 0x800087u, 0);
+    }
+
+    playerProcessAerialAssault();
+
+    if (GetPlayerSMModeId() == 0x20) {
+        Instance* heavyInst = InvItems(gPlayer)[1].pInst;
+        if (heavyInst) {
+            FieldAt<uint8_t>(heavyInst, 0xd0) = 0;
+            const float aimBlend = Retail_CameraGetAccurateAimBlend(reinterpret_cast<void*>(0x010fc5a0u));
+            if (aimBlend > 0.0f) {
+                if (gPlayer->iCurWeapon == 0) {
+                    FieldAt<float>(heavyInst, 0xcc) = 1.0f - (aimBlend / FieldAt<float>(playerData, 0x800));
+                }
+            } else if (gPlayer->iCurWeapon == 1) {
+                if (gPlayer->iCurItem == 1) {
+                    uint8_t* proc = RawBytes(FieldAt<void*>(FieldAt<void*>(instance, 0xf4), 0x04)) + 0x5f0;
+                    if (gPlayer->uInvState == 1) {
+                        void* curAnim = Retail_AnimProcGetCurAnim(proc);
+                        const float total = static_cast<float>(static_cast<int>(FieldAt<int16_t>(curAnim, 0x1c)) * static_cast<int>(FieldAt<int16_t>(curAnim, 0x1a)));
+                        FieldAt<float>(heavyInst, 0xcc) = 1.0f - (Retail_AnimProcGetCurTime(proc) / total);
+                    } else if (gPlayer->uInvState == 11) {
+                        void* curAnim = Retail_AnimProcGetCurAnim(proc);
+                        const float total = static_cast<float>(static_cast<int>(FieldAt<int16_t>(curAnim, 0x1c)) * static_cast<int>(FieldAt<int16_t>(curAnim, 0x1a)));
+                        FieldAt<float>(heavyInst, 0xcc) = Retail_AnimProcGetCurTime(proc) / total;
+                    } else {
+                        FieldAt<float>(heavyInst, 0xcc) = 0.0f;
+                    }
+                }
+            } else {
+                FieldAt<float>(heavyInst, 0xcc) = 1.0f;
+            }
+        }
+    } else {
+        Instance* heavyInst = InvItems(gPlayer)[1].pInst;
+        if (heavyInst) {
+            FieldAt<uint8_t>(heavyInst, 0xd0) = 0;
+            FieldAt<float>(heavyInst, 0xcc) = 0.0f;
+        }
+    }
+
+    playerInvGrappleBlingProcess();
+    if (!InputDeviceReadyFlag() && playerInvInUse() && gPlayer->iCurItem == 9) {
+        playerInvPutItemAway();
+    }
+    GrappleBlingUsedFlag() = 0;
+}
+
+// ---------------------------------------------------------------------------
+// Proc 198: 0x005b1ea0 (PDB: 0x005b47a0 / ?playerHandleCombatMessages@@YAPAUMessage@@PAUPlayerData@@PAU1@@Z)
+// ---------------------------------------------------------------------------
+Message* playerHandleCombatMessages(PlayerData* pd, Message* msg)
+{
+    const uint32_t msgId = FieldAt<uint32_t>(msg, 0x00);
+    const uintptr_t msgData = FieldAt<uintptr_t>(msg, 0x04);
+
+    switch (msgId) {
+    case 0x80000056u: {
+        Player* p = gPlayer;
+        if ((p->uInvState < 3 || p->uInvState >= 6) && (p->uInvState == 7 || p->uInvState == 6)) {
+            if ((p->uCombatFlags & 0x3000000u) != 0 || FieldAt<float>(p, 0x4cc) > 0.0f || GetPlayerSMModeId() == 0x20) {
+                playerInvSetState(2);
+            } else {
+                playerInvSetState(11);
+            }
+        }
+        return msg;
+    }
+
+    case 0x80000060u:
+    case 0x80000061u:
+    case 0x80000062u:
+    case 0x80000063u: {
+        const uint32_t st = gPlayer->uInvState;
+        if (st >= 8 && st <= 9) {
+            return nullptr;
+        }
+        return msg;
+    }
+
+    case 0x80000064u: {
+        Player* p = gPlayer;
+        if (p->iCurGear == -1) {
+            return msg;
+        }
+        Instance* gearInst = InvItems(p)[static_cast<int>(p->iCurGear)].pInst;
+        if (!gearInst) {
+            return msg;
+        }
+        void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(gearInst, 0x2f));
+        if (!playerCanAttackNow()) {
+            return msg;
+        }
+        p = gPlayer;
+        if ((p->uCombatFlags & 0x3000000u) == 0 && GetPlayerSMModeId() != 0x20) {
+            if (playerInvInUse()) {
+                return msg;
+            }
+            if (p->iCurGear == 3 && ((p->uCombatFlags >> 24) & 1u) != 0 && Retail_SenseGetBestTarget(CombatSenseManager(), 0) != nullptr) {
+                gPlayer->uCombatFlags |= 0x4000u;
+                playerInvEnterLockMode();
+            }
+            playerStartGearUse(-1);
+            return nullptr;
+        }
+
+        if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+            playerStartGearUse(-1);
+            return nullptr;
+        }
+
+        if (GetPlayerSMModeId() != 0x20 || p->iCurGear != 2) {
+            return nullptr;
+        }
+
+        p->uCombatFlags |= 0x10000u;
+        Instance* grappleHint = FieldAt<Instance*>(gPlayer, 0x4c4);
+        if (grappleHint && Retail_SenseCheckInstanceType(CombatSenseManager(), grappleHint, 3)
+            && FieldAt<float>(gPlayer, 0x4c8) <= FieldAt<float>(playerData, 0x7bc)) {
+            playerInvSetState(11);
+            gPlayer->uCombatFlags |= 0x2000u;
+            FieldAt<float>(gPlayer, 0x4d0) = FieldAt<float>(playerData, 0x818);
+            FieldAt<uint32_t>(gPlayer, 0x28) = 1;
+            Retail_InterpoBlendSetZone(FieldAt<void*>(gPlayer, 0xd08), 2);
+            return nullptr;
+        }
+        playerInvPutItemAway();
+        playerStartGearUse(-1);
+        return nullptr;
+    }
+
+    case 0x800000bcu:
+        Retail_HUDNotifyWeaponChange();
+        return msg;
+
+    case 0x800000bdu: {
+        Player* p = gPlayer;
+        if (p->iCombatLockMode != 1 && p->iCombatLockMode != 2 && p->iCombatLockMode != 0) {
+            return msg;
+        }
+        if (!playerCombatAllowed()) {
+            return nullptr;
+        }
+        void* pdInst = FieldAt<void*>(s_playerInstance, 0x23c);
+        void* pdMode = FieldAt<void*>(FieldAt<void*>(pdInst, 0x04), 0x10);
+        const int stateId = GetPlayerSMStateId();
+        if (stateId == 0x18 || stateId == 0x21 || (p->uCombatFlags & 0x30000000u) != 0) {
+            return msg;
+        }
+        if ((p->uCombatFlags & 0x3000000u) != 0) {
+            playerInvEndCombatMode();
+            return msg;
+        }
+        if (FieldAt<int>(pdMode, 0x04) == 0x20) {
+            return msg;
+        }
+        playerInvEnterIndicatorMode();
+        return msg;
+    }
+
+    case 0x800000d4u:
+        return msg;
+
+    case 0x800000ddu: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        Instance* grapInst = InvItems(gPlayer)[2].pInst;
+        if (!grapInst || !playerCanAttackNow() || Retail_InstanceQuery(grapInst, 0x128) == 0) {
+            return msg;
+        }
+        if (GetPlayerSMModeId() == 0x20) {
+            if (playerIsSniping()) {
+                return nullptr;
+            }
+            Instance* grappleHint = FieldAt<Instance*>(gPlayer, 0x4c4);
+            if (grappleHint && Retail_SenseCheckInstanceType(CombatSenseManager(), grappleHint, 3)
+                && FieldAt<float>(gPlayer, 0x4c8) <= FieldAt<float>(playerData, 0x7bc)) {
+                playerInvSetState(11);
+                gPlayer->uCombatFlags |= 0x2000u;
+                FieldAt<float>(gPlayer, 0x4d0) = FieldAt<float>(playerData, 0x818);
+                FieldAt<uint32_t>(gPlayer, 0x28) = 1;
+                Retail_InterpoBlendSetZone(FieldAt<void*>(gPlayer, 0xd08), 2);
+            } else {
+                playerInvPutItemAway();
+                playerStartGearUse(2);
+            }
+            gPlayer->uCombatFlags |= 0x10000u;
+            return nullptr;
+        }
+        if (playerInvInUse()) {
+            return msg;
+        }
+        playerStartGearUse(2);
+        return nullptr;
+    }
+
+    case 0x800000deu: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        Player* p = gPlayer;
+        Instance* grenadeInst = InvItems(p)[3].pInst;
+        if (!grenadeInst) {
+            return msg;
+        }
+        const int stateId = GetPlayerSMStateId();
+        if (stateId == 0x18 || stateId == 0x21 || (p->uCombatFlags & 0x30000000u) != 0) {
+            return nullptr;
+        }
+        if (playerCanAttackNow()) {
+            if (GetPlayerSMModeId() == 0x20) {
+                if (p->iCurWeapon != -1 && p->uInvState != 2) {
+                    return nullptr;
+                }
+            } else if ((p->uCombatFlags & 0x3000000u) != 0) {
+                if (((p->uCombatFlags >> 24) & 1u) != 0 && Retail_SenseGetBestTarget(CombatSenseManager(), 0) != nullptr) {
+                    playerInvEnterLockMode();
+                    playerStartGearUse(3);
+                    return nullptr;
+                }
+            } else if (playerInvInUse()) {
+                return nullptr;
+            }
+            playerStartGearUse(3);
+            return nullptr;
+        }
+        if (Retail_InstanceQuery(grenadeInst, 0x4a) != 0 && playerCombatAllowed()) {
+            gPlayer->uCombatFlags |= 0x04u;
+        }
+        return nullptr;
+    }
+
+    case 0x800000dfu: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        Instance* hpInst = InvItems(gPlayer)[6].pInst;
+        if (!hpInst || GetPlayerSMModeId() == 0x0a) {
+            return msg;
+        }
+        if (Retail_GetMaxHealth() <= FieldAt<float>(gPlayer, 0x5a0)) {
+            return msg;
+        }
+        playerStartGearUse(6);
+        return nullptr;
+    }
+
+    case 0x800000e0u: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        Instance* lightInst = InvItems(gPlayer)[8].pInst;
+        if (!lightInst) {
+            return msg;
+        }
+        void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(lightInst, 0x2f));
+        if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+            return msg;
+        }
+        if (GetPlayerSMModeId() == 0x0a) {
+            return nullptr;
+        }
+        playerStartGearUse(8);
+        return nullptr;
+    }
+
+    case 0x800000e1u: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        Instance* lightInst = InvItems(gPlayer)[8].pInst;
+        if (!lightInst) {
+            return msg;
+        }
+        if (!playerCanAttackNow() || playerInvInUse()) {
+            return nullptr;
+        }
+        void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(lightInst, 0x2f));
+        if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+            playerStartGearUse(8);
+        }
+        return nullptr;
+    }
+
+    case 0x800000e2u: {
+        if ((GlobalInputFlags() & 0x800u) != 0) {
+            return nullptr;
+        }
+        if (Retail_InterpoBlendGetMode(FieldAt<void*>(gPlayer, 0xd08)) == 0x20) {
+            return nullptr;
+        }
+        if (playerInvInUse() || !playerCanAttackNow()) {
+            return msg;
+        }
+        if (FieldAt<uint8_t>(gPlayer, 0x750) == 0 || GrappleBlingUsedFlag() != 0) {
+            return msg;
+        }
+        Retail_GrapplePrepare();
+        playerStartGearUse(9);
+        return nullptr;
+    }
+
+    case 0x40027u:
+        if (gPlayer->iCurItem == 9 && playerInvInUse()) {
+            playerInvPutItemAway();
+        }
+        return msg;
+
+    case 0x40077u: {
+        const int slot = static_cast<int>(msgData);
+        if (slot > -1 && slot < 11) {
+            Instance* rh = InvItems(gPlayer)[slot].pInst;
+            Instance* lh = InvItems(gPlayer)[slot].pInstLH;
+            if (rh) FieldAt<uint32_t>(rh, 0xa4) |= 0x800u;
+            if (lh) FieldAt<uint32_t>(lh, 0xa4) |= 0x800u;
+        }
+        return nullptr;
+    }
+
+    case 0x40078u: {
+        if (FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xd0) == 0) {
+            const int slot = static_cast<int>(msgData);
+            if (slot > -1 && slot < 11) {
+                Instance* rh = InvItems(gPlayer)[slot].pInst;
+                Instance* lh = InvItems(gPlayer)[slot].pInstLH;
+                if (rh) FieldAt<uint32_t>(rh, 0xa4) &= ~0x800u;
+                if (lh) FieldAt<uint32_t>(lh, 0xa4) &= ~0x800u;
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x40079u: {
+        for (int slot = 0; slot < 11; ++slot) {
+            if (slot == 6) continue;
+            Instance* rh = InvItems(gPlayer)[slot].pInst;
+            Instance* lh = InvItems(gPlayer)[slot].pInstLH;
+            if (rh) {
+                void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(rh, 0x2f));
+                if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+                    continue;
+                }
+                FieldAt<uint32_t>(rh, 0xa4) |= 0x800u;
+            }
+            if (lh) {
+                FieldAt<uint32_t>(lh, 0xa4) |= 0x800u;
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x4007au: {
+        if (FieldAt<uint16_t>(FieldAt<void*>(s_playerInstance, 0x1c0), 0xd0) == 0) {
+            for (int slot = 0; slot < 11; ++slot) {
+                if (slot == 6) continue;
+                Instance* rh = InvItems(gPlayer)[slot].pInst;
+                Instance* lh = InvItems(gPlayer)[slot].pInstLH;
+                if (rh) {
+                    void* itemInfo = reinterpret_cast<void*>(Retail_InstanceQuery(rh, 0x2f));
+                    if (itemInfo && FieldAt<uint8_t>(itemInfo, 0x14) == 3) {
+                        continue;
+                    }
+                    FieldAt<uint32_t>(rh, 0xa4) &= ~0x800u;
+                }
+                if (lh) {
+                    FieldAt<uint32_t>(lh, 0xa4) &= ~0x800u;
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x800084u: {
+        if (FieldAt<uint32_t>(gPlayer, 0x530) != 0) {
+            return msg;
+        }
+        gPlayer->uCombatFlags |= 0x1000u;
+        gPlayer->uCombatFlags &= ~0x10000u;
+        FieldAt<void*>(gPlayer, 0x4c4) = nullptr;
+
+        if (gPlayer->iCurItem != 2 || gPlayer->uInvState != 8) {
+            return nullptr;
+        }
+
+        Instance* attached = reinterpret_cast<Instance*>(msgData);
+        if (attached) {
+            if (InvItems(gPlayer)[2].pInst == nullptr) {
+                playerInvSetState(0);
+                return nullptr;
+            }
+            if ((gPlayer->uCombatFlags & 0x800u) == 0) {
+                playerInvSetState(9);
+                return nullptr;
+            }
+            int swingParam = 0;
+            void* comp = Retail_InstanceGetComponent(attached, 0xd7);
+            if (comp) {
+                void* p98 = FieldAt<void*>(comp, 0x98);
+                if (p98) {
+                    void* p64 = FieldAt<void*>(p98, 0x64);
+                    if (p64) {
+                        swingParam = static_cast<int>(FieldAt<float>(p64, 0x14));
+                    }
+                }
+            }
+            if (Retail_GrappleShouldStartSwing(pd)) {
+                FieldAt<uint32_t>(gPlayer, 0x788) = FieldAt<uint32_t>(FieldAt<void*>(attached, 0x94), 0x08);
+                playerInvSetState(9);
+                Retail_StateMachinePostState(gPlayerSM, 0x3a, swingParam);
+                return nullptr;
+            }
+        }
+
+        FieldAt<cdc::Vector3>(gPlayer, 0xca0) = FieldAt<cdc::Vector3>(s_playerInstance, 0x180);
+        Retail_StateMachinePostState(gPlayerSM, 0x02, 0);
+        playerInvSetState(11);
+        return nullptr;
+    }
+
+    case 0x800087u:
+        if (gPlayer->iCurItem == 2) {
+            playerInvSetState(11);
+        }
+        return msg;
+
+    case 0x800120u:
+        playerInvUseItem();
+        return nullptr;
+
+    case 0x800121u: {
+        Instance* targetInst = FieldAt<Instance*>(reinterpret_cast<void*>(msgData), 0x00);
+        Retail_CombatReticleSetHasTarget(FieldAt<void*>(gPlayer, 0x538), targetInst != nullptr);
+        Instance* curVictim = playerGetVictim();
+        if (targetInst && targetInst != curVictim && ((gPlayer->uCombatFlags >> 25) & 1u) != 0) {
+            if (!Retail_SenseIsTargetObstructed(CombatSenseManager(), 0)) {
+                if ((FieldAt<uint32_t>(targetInst, 0xa4) & 0x400000u) != 0) {
+                    targetInst = FieldAt<Instance*>(targetInst, 0xf0);
+                }
+                if (targetInst) {
+                    SenseTarget* st = Retail_SenseFindTargetForInstance(CombatSenseManager(), targetInst, 0);
+                    if (st) {
+                        Retail_SenseSetLockTarget(CombatSenseManager(), 0, st);
+                        FieldAt<float>(gPlayer, 0x714) = -1.0f;
+                    }
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x800125u: {
+        void* sfx = FieldAt<void*>(playerData, 0x3a0);
+        if (sfx) {
+            uint32_t hitId = FieldAt<uint32_t>(reinterpret_cast<void*>(msgData), 0x00);
+            if (FieldAt<uint32_t>(gPlayer, 0x508) != hitId) {
+                FieldAt<uint32_t>(gPlayer, 0x508) = hitId;
+                Retail_PlaySfxAtPos(reinterpret_cast<const cdc::Vector3*>(msgData + 0x10), sfx);
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x800204u: {
+        if (Retail_CombatReticleIsActive(FieldAt<void*>(gPlayer, 0x538))) {
+            void* hitData = reinterpret_cast<void*>(msgData);
+            if (FieldAt<uint32_t>(hitData, 0x00) == 0) {
+                void* attackerRef = FieldAt<void*>(hitData, 0x04);
+                if (attackerRef) {
+                    Instance* attacker = Retail_ResolveInstanceRef(RawBytes(attackerRef) + 0x04);
+                    if (attacker && Retail_InstanceQuery(attacker, 0x01) == 0x200u) {
+                        if (((gPlayer->uCombatFlags >> 29) & 1u) != 0) {
+                            FieldAt<float>(gPlayer, 0x6fc) = FieldAt<float>(playerData, 0x36c);
+                        } else {
+                            FieldAt<float>(gPlayer, 0x6fc) = static_cast<float>(FieldAt<uint16_t>(playerData, 0x342));
+                        }
+                        playerSetForcedTarget(attacker, FieldAt<int>(attackerRef, 0x0c), false);
+                    }
+                }
+            }
+        }
+        return nullptr;
+    }
+
+    case 0x1000000u: {
+        Instance* targetInst = FieldAt<Instance*>(reinterpret_cast<void*>(msgData), 0x28);
+        if (!targetInst || targetInst == s_playerInstance) {
+            if (gPlayer->iCurItem == 9 && playerInvInUse()) {
+                playerInvPutItemAway();
+            }
+        }
+        return msg;
+    }
+
+    case 0x2000005u: {
+        void* handleObj = FieldAt<void*>(gPlayer, 0x510);
+        Instance* tracked = Retail_ResolveInstanceRef(RawBytes(FieldAt<void*>(handleObj, 0x00)) + 0x04);
+        void* evData = reinterpret_cast<void*>(msgData);
+        if (tracked == FieldAt<Instance*>(evData, 0x04)) {
+            FieldAt<uint32_t>(gPlayer, 0x514) = FieldAt<uint32_t>(evData, 0x08);
+        }
+        return nullptr;
+    }
+
+    case 0x8000011u: {
+        void* animEv = reinterpret_cast<void*>(msgData);
+        if (FieldAt<uint8_t>(animEv, 0x08) == 1) {
+            if (playerInvHandleAnimDone(FieldAt<Instance*>(animEv, 0x00))) {
+                return nullptr;
+            }
+        }
+        return msg;
+    }
+
+    case 0x10000000u:
+        if (GetPlayerSMModeId() == 0x20) {
+            return nullptr;
+        }
+        if (gPlayer->uInvState == 7) {
+            if ((gPlayer->uCombatFlags & 0x3000000u) != 0 || FieldAt<float>(gPlayer, 0x4cc) > 0.0f) {
+                playerInvSetState(2);
+            } else {
+                playerInvSetState(11);
+            }
+        }
+        return msg;
+
+    case 0x200000bdu: {
+        Player* p = gPlayer;
+        if (p->iCombatLockMode == 1) {
+            const int stateId = GetPlayerSMStateId();
+            if (stateId != 0x18 && stateId != 0x21
+                && (p->uCombatFlags & 0x30000000u) == 0
+                && ((p->uCombatFlags >> 25) & 1u) != 0
+                && playerGetTarget() == nullptr) {
+                playerInvEndCombatMode();
+            }
+        }
+        return msg;
+    }
+
+    default:
+        return msg;
+    }
+}

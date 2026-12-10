@@ -250,6 +250,19 @@ struct alignas(16) HPoleAirAttachAnimTarget : public AnimTarget {
 };
 static_assert(sizeof(HPoleAirAttachAnimTarget) == 0xa0, "HPoleAirAttachAnimTarget size mismatch");
 
+// PDB TI: 0x88f1 / size: 0x14 (20 bytes)
+struct LowerBodyTuneData {
+    float PushSpeed;               // 0x00
+    float MaxLowerBodyBlendSpeed;  // 0x04
+    int16_t IdleAnimBlend;         // 0x08
+    int16_t LowerBodyAnimBlend;    // 0x0a
+    float LowerBodyAnimScale;      // 0x0c
+    float LowerBodySideAnimScale;  // 0x10
+};
+static_assert(sizeof(LowerBodyTuneData) == 0x14, "LowerBodyTuneData size mismatch");
+static_assert(offsetof(LowerBodyTuneData, IdleAnimBlend) == 0x08, "LowerBodyTuneData::IdleAnimBlend offset mismatch");
+static_assert(offsetof(LowerBodyTuneData, LowerBodyAnimScale) == 0x0c, "LowerBodyTuneData::LowerBodyAnimScale offset mismatch");
+
 // ---------------------------------------------------------------------------
 // playerlib.obj — Part 1 (Procs 1..114, retail 0x005a1470..0x005a6b4b)
 // ---------------------------------------------------------------------------
@@ -433,7 +446,30 @@ cdc::Vector3 PLAYER_LocalToWorld(const cdc::Vector3& localVec);
 void playerInvGrappleBlingProcess();
 
 // ---------------------------------------------------------------------------
-// TODO(playerlib Part 3): Procs 177..198 (PDB 0x005af950..0x005b56a8)
+// playerlib.obj — Part 3 (Procs 177..198, retail 0x005ad050..0x005b2da8)
 // ---------------------------------------------------------------------------
+
+void playerDeactivateRagdoll(bool keepProxyDisabled);
+void playerActivateRagdoll();
+cdc::Vector3 PLAYER_VectorToLinearFourBlend(const cdc::Vector3& vec, float maxSpeed, const cdc::Vector3& forward, const cdc::Vector3& right, const cdc::Vector3& up);
+void PLAYER_UpdateLowerBodyAnimation(const cdc::Vector3& desiredVel, cdc::Vector3& currentVel, const LowerBodyTuneData& tuneData);
+void PLAYER_SetStandingUpon(Instance* instance, BaseInstance* standingUpon);
+bool playerCheckWeaponReload();
+void playerEndGearUse(signed char item);
+void playerInvPutItemAway();
+void playerInvCreateItem(signed char itemType, signed char subType, unsigned char count);
+void playerInvScriptGiveItem(Instance* instance, signed char itemType, signed char subType);
+void PLAYER_DrawIndicators();
+bool playerStartAttack(bool freeFire);
+bool playerInvHandleAnimDone(Instance* instance);
+void PLAYER_GetVelocity(cdc::Vector3* outVel);
+void PLAYER_WeaponCheat(signed char weaponSubType);
+bool razEngageObject(PlayerData* pd);
+void playerStartGearUse(signed char item);
+void playerInvInit();
+void playerInvSelectFromList(signed char listIdx, signed char delta);
+void playerHandleWeaponsFire();
+void playerInvProcess(Instance* instance);
+Message* playerHandleCombatMessages(PlayerData* pd, Message* msg);
 
 #endif // GAME_PLAYER_PLAYERLIB_H
