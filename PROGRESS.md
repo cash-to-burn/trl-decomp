@@ -1534,14 +1534,14 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
 
 | Priority | Category | Unstarted `.obj`s | Unstarted `.text` | Partial `.obj`s | Combined `.text` |
 |---|---|---:|---:|---:|---:|
-| **1** | Player State Machine & Actions | 2 | 35,957 B | 1 (`player.obj`) | **329,950 B** |
+| **1** | Player State Machine & Actions | 0 | 0 B | 1 (`player.obj`) | **294,341 B** |
 | **2** | Weapons, Combat & Inventory | 0 | 0 B | 0 | **0 B** |
-| **3** | AI / Enemies / NPCs | 7 | 233,721 B | 0 | **233,721 B** |
+| **3** | AI / Enemies / NPCs | 0 | 0 B | 2 (`enemybehaviorb.obj`, `enemystateb.obj`) | **179,904 B** |
 | **4** | Events, Scripting & DTP Data | 0 | 0 B | 0 | **0 B** |
-| **5** | Rendering, FX & UI/HUD | 139 | 512,401 B | 3 (`rnd_d3d.obj`, `PCDeviceManager.obj`, `gamewindow.obj`) | **536,886 B** |
+| **5** | Rendering, FX & UI/HUD | 47 (`92/139` done) | 159,402 B | 2 (`PCDeviceManager.obj`, `gamewindow.obj`) | **159,402 B** |
 | — | *Supporting Runtime, Audio, Input & Platform* | 42 | 99,357 B | 2 (`Camera.obj`, `inpsku.obj`) | *130,124 B* |
 
-#### Priority 1: Player State Machine & Actions (`329,950 B` remaining — **`playerlib.obj` 100% DONE**; 21 modules completed)
+#### Priority 1: Player State Machine & Actions (`294,341 B` remaining — **`playerlib.obj` 100% DONE**; 23 modules completed, 1 partial `player.obj`)
 - **Core Player & State Framework**:
   - `game/player/player.obj` (`294,341 B`, 1,177 procs) `[PAUSED / PARTIAL — early 199-LOC stub in src/game/player/player.cpp]`
   - ~~`game/player/playerlib.obj` (`70,944 B` / `69.3 KB`, 198/198 procs)~~ `[DONE — 100% COMPLETE]` (`src/game/player/playerlib.{h,cpp}`)
@@ -1698,7 +1698,7 @@ Excludes CRT/SDK libraries, third-party `cdc/3rdparty/fmod_cd/fmod.lib` (23 objs
     30. ~~`game/Objects/rigidBodyUtil.obj`~~ (`3,540 B`, 22 procs) [DONE — Batch 10]
     31. ~~`game/Objects/rigidbodysimple.obj`~~ (`2,338 B`, 4 procs) [DONE — Batch 10]
     32. ~~`game/Objects/rigidbodycompound.obj`~~ (`14,674 B`, 26 procs) [DONE — Batch 10]
-- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`12,051 B` remaining — Batch 11–13)**:
+- **Tier D — Cinematics Runtime (`cdcCine`) & Game Cutscene Handler (`0 B` remaining — **100% COMPLETE**, Batch 11–13)**:
   - **Batch 11 (`cdcCine` Core & Spline — `15,470 B` — COMPLETE)**:
     33. ~~`cdc/runtime/cdcCine/CineCommand.obj` (`247 B`, 7 procs)~~ `[DONE — Batch 11]`
     34. ~~`cdc/runtime/cdcCine/CineCommandFactory.obj` (`255 B`, 3 procs)~~ `[DONE — Batch 11]`
