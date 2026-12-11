@@ -51,6 +51,14 @@ set(TRL_HOOK_TIER3_MULTIBODY_SRCS
     "${TRL_SRC_DIR}/game/Multibody/src/Tunnel.cpp"
 )
 
+# Tier 4 HUD/2D/Font & PlayerLib translation units linked directly from src/
+set(TRL_HOOK_TIER4_SDK_SRCS
+    "${TRL_SRC_DIR}/game/Draw2D.cpp"
+    "${TRL_SRC_DIR}/game/HUDMeter.cpp"
+    "${TRL_SRC_DIR}/game/font.cpp"
+    "${TRL_SRC_DIR}/game/player/playerlib.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -58,11 +66,13 @@ add_library(trl_hook_dll SHARED
     hooks_tier1.cpp
     hooks_tier2_collision.cpp
     hooks_tier3_multibody.cpp
+    hooks_tier4_sdk.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
     ${TRL_HOOK_TIER2_COLLISION_SRCS}
     ${TRL_HOOK_TIER3_MULTIBODY_SRCS}
+    ${TRL_HOOK_TIER4_SDK_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -80,6 +90,7 @@ target_compile_definitions(trl_hook_dll PRIVATE
     _WIN32
     WIN32_LEAN_AND_MEAN
     NOMINMAX
+    TRL_USE_RETAIL_GLOBALS
 )
 
 target_compile_options(trl_hook_dll PRIVATE
@@ -101,6 +112,11 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--enable-stdcall-fixup
     -Wl,--defsym,_g_gameTracker=0x010E52B0
     -Wl,--defsym,_MB_CurrentEntity=0x01116144
+    -Wl,--defsym,_gPlayer=0x0111707C
+    -Wl,--defsym,_gPlayerSM=0x01117494
+    -Wl,--defsym,_playerData=0x01116F90
+    -Wl,--defsym,_s_playerInstance=0x010E52BC
+    -Wl,--defsym,_s_timeScale=0x010E53D8
     # Route cross-TU Tier 2 collision calls from Tier 3A through Tier 2 differential hooks
     -Wl,--wrap=_Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_
     -Wl,--wrap=_Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f

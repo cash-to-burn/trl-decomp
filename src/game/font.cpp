@@ -15,16 +15,29 @@ static Font::FontInfo s_fontInfoPool[8];
 static int s_fontCount = 0;
 
 static char s_mainFontName[64] = "main";
+#ifdef TRL_USE_RETAIL_GLOBALS
+#define s_cursorX (*reinterpret_cast<float*>(0x0107f5ccu))
+#define s_cursorY (*reinterpret_cast<float*>(0x0107f5d0u))
+#define s_cursorOffsetX (*reinterpret_cast<float*>(0x0107f5d4u))
+#define s_cursorOffsetY (*reinterpret_cast<float*>(0x0107f5d8u))
+#define s_scaleX (*reinterpret_cast<float*>(0x01077194u))
+#define s_scaleY (*reinterpret_cast<float*>(0x0107f1a0u))
+#define s_lineLeading (*reinterpret_cast<float*>(0x0107f5c8u))
+#define s_forceWidth (*reinterpret_cast<float*>(0x0107f1b0u))
+#define s_zSortValue (*reinterpret_cast<float*>(0x00f145b0u))
+#define s_rgba (*reinterpret_cast<uint32_t*>(0x0107f1b4u))
+#else
 static float s_cursorX = 0.0f;          // 0x0107f5cc
 static float s_cursorY = 0.0f;          // 0x0107f5d0
-static float s_cursorOffsetX = 0.0f;
-static float s_cursorOffsetY = 0.0f;
-static float s_scaleX = 1.0f;
-static float s_scaleY = 1.0f;
-static float s_lineLeading = 16.0f;
-static float s_forceWidth = 0.0f;
-static float s_zSortValue = 0.05f;
-static uint32_t s_rgba = 0xFFFFFFFFu;
+static float s_cursorOffsetX = 0.0f;    // 0x0107f5d4
+static float s_cursorOffsetY = 0.0f;    // 0x0107f5d8
+static float s_scaleX = 1.0f;           // 0x01077194
+static float s_scaleY = 1.0f;           // 0x0107f1a0
+static float s_lineLeading = 16.0f;     // 0x0107f5c8
+static float s_forceWidth = 0.0f;       // 0x0107f1b0
+static float s_zSortValue = 0.05f;      // 0x00f145b0
+static uint32_t s_rgba = 0xFFFFFFFFu;   // 0x0107f1b4
+#endif
 
 static float s_backdropMinX = 0.0f;
 static float s_backdropMinY = 0.0f;
