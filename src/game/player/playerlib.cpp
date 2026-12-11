@@ -1201,16 +1201,26 @@ void PLAYER_PlayHostedAnimWithUserTransformSafely(Instance* host, unsigned int a
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + Player::vanim]
 int razQueryVAnim(CharacterState* cs, char section)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = int(__cdecl*)(CharacterState*, char);
+    return reinterpret_cast<Fn>(0x005a29b0u)(cs, section);
+#else
     (void)cs; (void)section;
     return (gPlayer != nullptr) ? gPlayer->vanim : -1;
+#endif
 }
 
 // 0x005a29f0 (PDB: 0x005a52c0 / ?playerQueryCombatBlendIndex@@YAHPAUInstance@@@Z)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + Player::iCurWeapon]
 int playerQueryCombatBlendIndex(Instance* instance)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = int(__cdecl*)(Instance*);
+    return reinterpret_cast<Fn>(0x005a29f0u)(instance);
+#else
     (void)instance;
     return (gPlayer != nullptr) ? static_cast<int>(gPlayer->iCurWeapon) : -1;
+#endif
 }
 
 // 0x005a2a50 (PDB: 0x005a5320 / ?razLaunchBubbles@@YAXHHH@Z)
@@ -1690,32 +1700,47 @@ void razSegmentCollisionOff(Instance* instance)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + playerSetWeaponIKFlags]
 bool playerWeaponSniper()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005a41f0u)();
+#else
     Instance* weap = razGetCurrentItem(false);
     if (weap == nullptr) {
         return false;
     }
     const uintptr_t weapProp = Retail_InstanceQuery(weap, 0x30);
     return (weapProp != 0) && ((FieldAt<uint32_t>(reinterpret_cast<void*>(weapProp), 0xa0) & 0x00000001u) != 0);
+#endif
 }
 
 // 0x005a4240 (PDB: 0x005a6b10 / ?playerWeaponAuto@@YA_NXZ)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + playerSetWeaponIKFlags]
 bool playerWeaponAuto()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005a4240u)();
+#else
     Instance* weap = razGetCurrentItem(false);
     if (weap == nullptr) {
         return false;
     }
     const uintptr_t weapProp = Retail_InstanceQuery(weap, 0x30);
     return (weapProp != 0) && ((FieldAt<uint32_t>(reinterpret_cast<void*>(weapProp), 0xa0) & 0x00000002u) != 0);
+#endif
 }
 
 // 0x005a4290 (PDB: 0x005a6b60 / ?playerInvItemThrown@@YA_ND@Z)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB]
 bool playerInvItemThrown(char item)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(char);
+    return reinterpret_cast<Fn>(0x005a4290u)(item);
+#else
     const signed char slot = (item == -1) ? gPlayer->iCurItem : static_cast<signed char>(item);
     return (slot == 3);
+#endif
 }
 
 // 0x005a42f0 (PDB: 0x005a6bc0 / ?playerInvIsWeapon@@YA_ND@Z)
@@ -1739,6 +1764,10 @@ bool playerInvIsWeapon(char item)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from playerInvIsWeapon (0x005a42f0)]
 bool playerInvIsGear(char item)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(char);
+    return reinterpret_cast<Fn>(0x005a4330u)(item);
+#else
     signed char slot = static_cast<signed char>(item);
     if (slot == -1) {
         slot = gPlayer->iCurItem;
@@ -1751,6 +1780,7 @@ bool playerInvIsGear(char item)
     }
     Instance* inst = InvItems(gPlayer)[slot].pInst;
     return (inst != nullptr) && (Retail_InstanceQuery(inst, 0x2f) != 0);
+#endif
 }
 
 // 0x005a4370 (PDB: 0x005a6c40 / ?playerInvUpdateBoneset@@YAXPAUInstance@@@Z)
@@ -1849,8 +1879,13 @@ void playerInvBoneSetAnimChange(Instance* instance)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + playerGetCombatTarget]
 SenseTarget* playerFindIncidentalTarget(bool checkActive)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = SenseTarget*(__cdecl*)(bool);
+    return reinterpret_cast<Fn>(0x005a45c0u)(checkActive);
+#else
     (void)checkActive;
     return playerGetCombatTarget();
+#endif
 }
 
 // 0x005a4640 (PDB: 0x005a6f10 / ?playerCombatMovement@@YA_NXZ)
@@ -1880,35 +1915,55 @@ bool playerCombatMovement()
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + Player::iCombatLockMode]
 bool playerCombatFreeFireMode()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005a4690u)();
+#else
     return (gPlayer != nullptr) && (gPlayer->iCombatLockMode == 0);
+#endif
 }
 
 // 0x005a46d0 (PDB: 0x005a6fa0 / ?PLAYER_MoveItemToReady@@YAXD@Z)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + Player::invItems]
 void PLAYER_MoveItemToReady(char item)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)(char);
+    reinterpret_cast<Fn>(0x005a46d0u)(item);
+#else
     if (gPlayer == nullptr || item == -1) {
         return;
     }
     gPlayer->iCurItem = static_cast<signed char>(item);
     Retail_PlayerInvSetState(2);
+#endif
 }
 
 // 0x005a48d0 (PDB: 0x005a71a0 / ?PLAYER_MoveItemToAway@@YAXXZ)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + Player::uInvState]
 void PLAYER_MoveItemToAway()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005a48d0u)();
+#else
     if (gPlayer == nullptr) {
         return;
     }
     Retail_PlayerInvSetState(0);
+#endif
 }
 
 // 0x005a4a20 (PDB: 0x005a72f0 / ?PLAYER_IsInWeaponCombatMode@@YA_NXZ)
 // [SecuROM-wrapped in retail trl.exe — reconstructed from PDB + playerInvIsWeapon/playerCombatMovement]
 bool PLAYER_IsInWeaponCombatMode()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005a4a20u)();
+#else
     return playerCombatMovement() && playerInvIsWeapon(-1);
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -4166,6 +4221,10 @@ void playerInvGiveItem(PlayerData* pd, Instance* item)
 // ---------------------------------------------------------------------------
 bool playerInvTestAutopickup(Instance* item)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)(Instance*);
+    return reinterpret_cast<Fn>(0x005a7390u)(item);
+#else
     if (!item) {
         return false;
     }
@@ -4181,6 +4240,7 @@ bool playerInvTestAutopickup(Instance* item)
         return false;
     }
     return InvItems(gPlayer)[slot].pInst != nullptr;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -4605,6 +4665,10 @@ void razInitIdle(Idle* idle)
 // ---------------------------------------------------------------------------
 void razDefaultIdle()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005a8080u)();
+#else
     void* tune = playerData;
     if (!tune) {
         return;
@@ -4613,6 +4677,7 @@ void razDefaultIdle()
     if (idleList && FieldAt<Idle*>(gPlayer, 0x5d4) != idleList) {
         razInitIdle(idleList);
     }
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -5350,6 +5415,10 @@ void playerDrawCombatReticle(const cdc::Vector3& worldPos, bool locked, bool inR
 // ---------------------------------------------------------------------------
 void playerInvEnterLockMode()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005a98e0u)();
+#else
     if (GetCurrentPlayerStateId() == 0x20) {
         return;
     }
@@ -5364,6 +5433,7 @@ void playerInvEnterLockMode()
     p->uCombatFlags &= ~0x01000000u;
     Retail_CombatReticleLockStatusChange(FieldAt<void*>(p, 0x538), true);
     FieldAt<float>(p, 0x700) = 0.0f;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -5372,9 +5442,14 @@ void playerInvEnterLockMode()
 // ---------------------------------------------------------------------------
 void playerInvStartLockCameraControl()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005a99f0u)();
+#else
     Player* p = gPlayer;
     p->uCombatFlags |= 0x00040000u;
     FieldAt<float>(p, 0x710) = -1.0f;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -5383,9 +5458,14 @@ void playerInvStartLockCameraControl()
 // ---------------------------------------------------------------------------
 void playerInvEndLockCameraControl()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005a9a80u)();
+#else
     Player* p = gPlayer;
     p->uCombatFlags &= ~0x00040000u;
     FieldAt<float>(p, 0x710) = -1.0f;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -6611,6 +6691,10 @@ void playerInvEnterIndicatorMode()
 // ---------------------------------------------------------------------------
 void playerInvEndCombatMode()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = void(__cdecl*)();
+    reinterpret_cast<Fn>(0x005ac0f0u)();
+#else
     Player* p = gPlayer;
     if ((p->uCombatFlags & 0x02000000u) != 0) {
         Retail_CombatReticleLockStatusChange(FieldAt<void*>(p, 0x538), false);
@@ -6621,6 +6705,7 @@ void playerInvEndCombatMode()
     p->uCombatFlags &= ~0x03080018u;
     FieldAt<float>(p, 0x700) = -1.0f;
     FieldAt<float>(p, 0x714) = -1.0f;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -8176,6 +8261,10 @@ void PLAYER_SetStandingUpon(Instance* instance, BaseInstance* standingUpon)
 // ---------------------------------------------------------------------------
 bool playerCheckWeaponReload()
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using Fn = bool(__cdecl*)();
+    return reinterpret_cast<Fn>(0x005af6e0u)();
+#else
     Player* p = gPlayer;
     if (p->iCurWeapon == -1) {
         return false;
@@ -8210,6 +8299,7 @@ bool playerCheckWeaponReload()
 
     playerInvSetState(10);
     return true;
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -9480,7 +9570,7 @@ void playerInvProcess(Instance* instance)
     }
 
     playerInvUpdateBoneset(instance);
-    playerUpdateAnimProcInterp();
+    playerInvTestAutopickup(instance);
     playerHandleWeaponsFire();
     FieldAt<uint32_t>(gPlayer, 0x508) = 0;
 
