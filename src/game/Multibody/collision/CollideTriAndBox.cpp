@@ -37,11 +37,47 @@ cdc::Vector3 MaxVec3(const cdc::Vector3& a, const cdc::Vector3& b)
         a.z > b.z ? a.z : b.z);
 }
 
-bool PassesTriAdjacencyFilter(uint8_t adj, int16_t e0, int16_t e1)
+// Retail ComputeBoxFaceContact (0x004ff53d..0x004ff5a7):
+// Only the three ordered pairs (0x20,0x08), (0x08,0x10), (0x10,0x20) are filtered when both e0>0 && e1>0.
+bool PassesBoxFaceAdjacencyFilter(uint8_t adj, int16_t e0, int16_t e1)
 {
     if (e0 > 0) {
         if (e1 > 0) {
-            return (adj & static_cast<uint8_t>(e0 | e1)) != 0;
+            if (e0 == 0x20 && e1 == 0x08) {
+                return (adj & 0x28u) != 0;
+            }
+            if (e0 == 0x08 && e1 == 0x10) {
+                return (adj & 0x18u) != 0;
+            }
+            if (e0 == 0x10 && e1 == 0x20) {
+                return (adj & 0x30u) != 0;
+            }
+            return true;
+        }
+        return (adj & static_cast<uint8_t>(e0)) != 0;
+    }
+    if (e1 > 0) {
+        return (adj & static_cast<uint8_t>(e1)) != 0;
+    }
+    return true;
+}
+
+// Retail ComputeTriFaceContact (0x004fff1e..0x004fff88):
+// Only the three ordered pairs (0x08,0x20), (0x10,0x08), (0x20,0x10) are filtered when both e0>0 && e1>0.
+bool PassesTriFaceAdjacencyFilter(uint8_t adj, int16_t e0, int16_t e1)
+{
+    if (e0 > 0) {
+        if (e1 > 0) {
+            if (e0 == 0x08 && e1 == 0x20) {
+                return (adj & 0x28u) != 0;
+            }
+            if (e0 == 0x10 && e1 == 0x08) {
+                return (adj & 0x18u) != 0;
+            }
+            if (e0 == 0x20 && e1 == 0x10) {
+                return (adj & 0x30u) != 0;
+            }
+            return true;
         }
         return (adj & static_cast<uint8_t>(e0)) != 0;
     }
@@ -137,7 +173,7 @@ int TriAndBox::ComputeBoxFaceContact(CPoint* cp, int maxContacts, AxisType faceA
         if (sep > 0.0f) {
             continue;
         }
-        if (!PassesTriAdjacencyFilter(adjacencyFlags, polyB[i].edge0, polyB[i].edge1)) {
+        if (!PassesBoxFaceAdjacencyFilter(adjacencyFlags, polyB[i].edge0, polyB[i].edge1)) {
             continue;
         }
 
@@ -261,7 +297,7 @@ int TriAndBox::ComputeTriFaceContact(CPoint* cp, int maxContacts)
         if (d > 0.0f) {
             continue;
         }
-        if (!PassesTriAdjacencyFilter(adjacencyFlags, src[i].clipEdge0, src[i].clipEdge1)) {
+        if (!PassesTriFaceAdjacencyFilter(adjacencyFlags, src[i].clipEdge0, src[i].clipEdge1)) {
             continue;
         }
 

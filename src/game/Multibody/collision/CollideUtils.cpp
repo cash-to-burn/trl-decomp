@@ -68,7 +68,7 @@ ClipPoint MakeClippedEdgePoint(
     out.pad18[1] = 0;
 
     if (dPrev < 0.0f) {
-        out.clipEdge0 = prev.clipEdge1;
+        out.clipEdge0 = twoVertMode ? prev.clipEdge0 : prev.clipEdge1;
         out.clipEdge1 = clipEdge;
         out.edge0 = prev.edge1;
         out.edge1 = -1;
