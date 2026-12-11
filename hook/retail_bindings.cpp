@@ -126,3 +126,39 @@ void ComputeSkewedBasis(cdc::Vector3* u, cdc::Vector3* v, const cdc::Vector3& n)
     u->Normalize3();
     cdc::Cross3(v, n, *u);
 }
+
+// ===========================================================================
+// Tier 5 Pipe3d runtime bindings (all verified __cdecl in retail trl.exe)
+// ===========================================================================
+
+struct BaseInstance;
+
+// 0x004068E0 (DRAW_AnimateAndScroll)
+void DRAW_AnimateAndScroll(void* scrollInfo, void* animatedInfo)
+{
+    using RetailFn = void(__cdecl*)(void*, void*);
+    reinterpret_cast<RetailFn>(0x004068E0)(scrollInfo, animatedInfo);
+}
+
+// 0x004556C0 (PDB: 0x00456D00 / ?INSTANCE_GetFadeValue@@YAMPAUBaseInstance@@@Z)
+float INSTANCE_GetFadeValue(BaseInstance* instance)
+{
+    using RetailFn = float(__cdecl*)(BaseInstance*);
+    return reinterpret_cast<RetailFn>(0x004556C0)(instance);
+}
+
+// 0x0044BF50 (PDB: 0x0044D270 / ?FX_WetDirtyDraw@@YAXPAUBaseInstance@@PAX11@Z)
+void FX_WetDirtyDraw(BaseInstance* inst, void* arg1, void* arg2, void* arg3)
+{
+    using RetailFn = void(__cdecl*)(BaseInstance*, void*, void*, void*);
+    reinterpret_cast<RetailFn>(0x0044BF50)(inst, arg1, arg2, arg3);
+}
+
+struct StreamUnit;
+
+// 0x005D4400 (PDB: 0x005D6EC0 / ?STREAM_GetStreamUnitWithID@@YAPAUStreamUnit@@H@Z)
+extern "C" StreamUnit* STREAM_GetStreamUnitWithID(int streamUnitID)
+{
+    using RetailFn = StreamUnit*(__cdecl*)(int);
+    return reinterpret_cast<RetailFn>(0x005D4400)(streamUnitID);
+}

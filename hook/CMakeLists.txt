@@ -59,6 +59,13 @@ set(TRL_HOOK_TIER4_SDK_SRCS
     "${TRL_SRC_DIR}/game/player/playerlib.cpp"
 )
 
+# Tier 5 PC Transform, RenderLayer & Pipe3d translation units linked directly from src/
+set(TRL_HOOK_TIER5_RENDER_SRCS
+    "${TRL_SRC_DIR}/game/pc/transform.cpp"
+    "${TRL_SRC_DIR}/game/pc/RenderLayer.cpp"
+    "${TRL_SRC_DIR}/game/Pipe3d.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -67,12 +74,14 @@ add_library(trl_hook_dll SHARED
     hooks_tier2_collision.cpp
     hooks_tier3_multibody.cpp
     hooks_tier4_sdk.cpp
+    hooks_tier5_render_player.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
     ${TRL_HOOK_TIER2_COLLISION_SRCS}
     ${TRL_HOOK_TIER3_MULTIBODY_SRCS}
     ${TRL_HOOK_TIER4_SDK_SRCS}
+    ${TRL_HOOK_TIER5_RENDER_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -111,6 +120,8 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--gc-sections
     -Wl,--enable-stdcall-fixup
     -Wl,--defsym,_g_gameTracker=0x010E52B0
+    -Wl,--defsym,_gameTrackerX=0x010E52B0
+    -Wl,--defsym,_theCamera=0x010FC5A0
     -Wl,--defsym,_MB_CurrentEntity=0x01116144
     -Wl,--defsym,_gPlayer=0x0111707C
     -Wl,--defsym,_gPlayerSM=0x01117494

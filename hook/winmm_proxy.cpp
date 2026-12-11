@@ -2,6 +2,7 @@
 #include "hooks_tier2_collision.h"
 #include "hooks_tier3_multibody.h"
 #include "hooks_tier4_sdk.h"
+#include "hooks_tier5_render_player.h"
 #include "log.h"
 
 #include <cstdio>
@@ -94,6 +95,7 @@ static void HookSystem_InstallOnce()
     HooksTier2_Install();
     HooksTier3_Install();
     HooksTier4_Install();
+    HooksTier5_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -134,7 +136,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier2_LogSummary();
             HooksTier3_LogSummary();
             HooksTier4_LogSummary();
+            HooksTier5_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier5_Remove();
                 HooksTier4_Remove();
                 HooksTier3_Remove();
                 HooksTier2_Remove();
