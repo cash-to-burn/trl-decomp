@@ -76,6 +76,14 @@ set(TRL_HOOK_TIER6_SHADOW_D3D_SRCS
     "${TRL_SRC_DIR}/game/pc/D3D/isse.cpp"
 )
 
+# Tier 7 PC D3D World & Character Renderer translation units
+set(TRL_HOOK_TIER7_D3D_WORLD_SRCS
+    "${TRL_SRC_DIR}/game/pc/D3D/d3dinstance.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/d3dterrain.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/pcbgobject.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/RenderRA.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -86,6 +94,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier4_sdk.cpp
     hooks_tier5_render_player.cpp
     hooks_tier6_shadow_d3d.cpp
+    hooks_tier7_d3d_world.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -94,6 +103,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER4_SDK_SRCS}
     ${TRL_HOOK_TIER5_RENDER_SRCS}
     ${TRL_HOOK_TIER6_SHADOW_D3D_SRCS}
+    ${TRL_HOOK_TIER7_D3D_WORLD_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES

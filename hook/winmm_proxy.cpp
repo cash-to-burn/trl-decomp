@@ -4,6 +4,7 @@
 #include "hooks_tier4_sdk.h"
 #include "hooks_tier5_render_player.h"
 #include "hooks_tier6_shadow_d3d.h"
+#include "hooks_tier7_d3d_world.h"
 #include "log.h"
 
 #include <cstdio>
@@ -98,6 +99,7 @@ static void HookSystem_InstallOnce()
     HooksTier4_Install();
     HooksTier5_Install();
     HooksTier6_Install();
+    HooksTier7_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -140,7 +142,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier4_LogSummary();
             HooksTier5_LogSummary();
             HooksTier6_LogSummary();
+            HooksTier7_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier7_Remove();
                 HooksTier6_Remove();
                 HooksTier5_Remove();
                 HooksTier4_Remove();
