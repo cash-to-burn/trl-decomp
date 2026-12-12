@@ -127,6 +127,21 @@ inline void* CallLoadRawFile(const char* filename) {
 #endif
 }
 
+inline void* CallAllocRaw(size_t size) {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    using InitHeapFn = void (*)();
+    if (*reinterpret_cast<uint8_t*>(0x01159cf4u) == 0) {
+        reinterpret_cast<InitHeapFn>(0x005d9a00u)();
+    }
+    void* heap = *reinterpret_cast<void**>(0x01159cfcu);
+    using AllocFn = void* (__thiscall*)(void*, size_t, int);
+    void** vtbl = *reinterpret_cast<void***>(heap);
+    return reinterpret_cast<AllocFn>(vtbl[0x34 / 4])(heap, size, 0);
+#else
+    return new uint8_t[size];
+#endif
+}
+
 inline void CallFreeRawFile(void* ptr) {
 #ifdef TRL_USE_RETAIL_GLOBALS
     using InitHeapFn = void (*)();
@@ -138,7 +153,7 @@ inline void CallFreeRawFile(void* ptr) {
     void** vtbl = *reinterpret_cast<void***>(heap);
     reinterpret_cast<FreeFn>(vtbl[0x38 / 4])(heap, ptr);
 #else
-    (void)ptr;
+    delete[] reinterpret_cast<uint8_t*>(ptr);
 #endif
 }
 
@@ -146,7 +161,7 @@ inline void CallFreeRawFile(void* ptr) {
 
 // Retail: 0x00401020 | PDB: 0x00401020
 PCImageHandle* IMAGE_CreateImage(int width, int height, int bppShift, int format) {
-    PCImageHandle* img = new PCImageHandle();
+    PCImageHandle* img = reinterpret_cast<PCImageHandle*>(CallAllocRaw(sizeof(PCImageHandle)));
     std::memset(img, 0, sizeof(PCImageHandle));
 
     img->magic = kImageMagic;
@@ -245,7 +260,7 @@ void IMAGE_FreeImage(PCImageHandle* image) {
             CallD3DTextrRelease(image->tpageIDs[ty][tx], 0u);
         }
     }
-    delete image;
+    CallFreeRawFile(image);
 }
 
 // Retail: 0x00401480 | PDB: 0x00401480

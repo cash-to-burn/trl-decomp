@@ -91,6 +91,14 @@ set(TRL_HOOK_TIER8_TERRAIN_FX_VRAM_SRCS
     "${TRL_SRC_DIR}/game/pc/vram.cpp"
 )
 
+# Tier 9 Light3d, Weather, ObjectFX & PC Image translation units
+set(TRL_HOOK_TIER9_LIGHT_WEATHER_OBJFX_IMAGE_SRCS
+    "${TRL_SRC_DIR}/game/Light3d.cpp"
+    "${TRL_SRC_DIR}/game/weather.cpp"
+    "${TRL_SRC_DIR}/game/Objects/objectFx.cpp"
+    "${TRL_SRC_DIR}/game/pc/image.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -103,6 +111,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier6_shadow_d3d.cpp
     hooks_tier7_d3d_world.cpp
     hooks_tier8_terrain_fx_vram.cpp
+    hooks_tier9_light_weather_objfx_image.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -113,6 +122,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER6_SHADOW_D3D_SRCS}
     ${TRL_HOOK_TIER7_D3D_WORLD_SRCS}
     ${TRL_HOOK_TIER8_TERRAIN_FX_VRAM_SRCS}
+    ${TRL_HOOK_TIER9_LIGHT_WEATHER_OBJFX_IMAGE_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES

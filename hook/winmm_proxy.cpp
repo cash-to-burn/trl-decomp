@@ -6,6 +6,7 @@
 #include "hooks_tier6_shadow_d3d.h"
 #include "hooks_tier7_d3d_world.h"
 #include "hooks_tier8_terrain_fx_vram.h"
+#include "hooks_tier9_light_weather_objfx_image.h"
 #include "log.h"
 
 #include <cstdio>
@@ -102,6 +103,7 @@ static void HookSystem_InstallOnce()
     HooksTier6_Install();
     HooksTier7_Install();
     HooksTier8_Install();
+    HooksTier9_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -146,7 +148,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier6_LogSummary();
             HooksTier7_LogSummary();
             HooksTier8_LogSummary();
+            HooksTier9_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier9_Remove();
                 HooksTier8_Remove();
                 HooksTier7_Remove();
                 HooksTier6_Remove();
