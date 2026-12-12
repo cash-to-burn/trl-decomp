@@ -147,20 +147,32 @@ float INSTANCE_GetFadeValue(BaseInstance* instance)
     return reinterpret_cast<RetailFn>(0x004556C0)(instance);
 }
 
-// 0x0044BF50 (PDB: 0x0044D270 / ?FX_WetDirtyDraw@@YAXPAUBaseInstance@@PAX11@Z)
-void FX_WetDirtyDraw(BaseInstance* inst, void* arg1, void* arg2, void* arg3)
-{
-    using RetailFn = void(__cdecl*)(BaseInstance*, void*, void*, void*);
-    reinterpret_cast<RetailFn>(0x0044BF50)(inst, arg1, arg2, arg3);
-}
-
 struct StreamUnit;
+struct Level;
 
 // 0x005D4400 (PDB: 0x005D6EC0 / ?STREAM_GetStreamUnitWithID@@YAPAUStreamUnit@@H@Z)
 extern "C" StreamUnit* STREAM_GetStreamUnitWithID(int streamUnitID)
 {
     using RetailFn = StreamUnit*(__cdecl*)(int);
     return reinterpret_cast<RetailFn>(0x005D4400)(streamUnitID);
+}
+
+// 0x005D43C0 (PDB: 0x005D6E80 / ?STREAM_GetLevelWithID@@YAPAULevel@@H@Z)
+extern "C" Level* STREAM_GetLevelWithID(int streamUnitID)
+{
+    using RetailFn = Level*(__cdecl*)(int);
+    return reinterpret_cast<RetailFn>(0x005D43C0)(streamUnitID);
+}
+
+namespace cdc {
+class RenderFSEffect;
+}
+
+// 0x004475D0 (PDB: 0x004488F0 / ?FXDRAW_DrawFSFX@@YAXPAVRenderFSEffect@cdc@@M@Z)
+void FXDRAW_DrawFSFX(cdc::RenderFSEffect* effect, float intensity)
+{
+    using RetailFn = void(__cdecl*)(cdc::RenderFSEffect*, float);
+    reinterpret_cast<RetailFn>(0x004475D0)(effect, intensity);
 }
 
 // ===========================================================================
