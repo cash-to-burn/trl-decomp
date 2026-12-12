@@ -162,3 +162,16 @@ extern "C" StreamUnit* STREAM_GetStreamUnitWithID(int streamUnitID)
     using RetailFn = StreamUnit*(__cdecl*)(int);
     return reinterpret_cast<RetailFn>(0x005D4400)(streamUnitID);
 }
+
+// ===========================================================================
+// Tier 6 DrawGroupController runtime binding (verified __cdecl in retail trl.exe)
+// ===========================================================================
+
+struct Instance;
+
+// 0x00455EA0 (PDB: 0x00457520 / ?INSTANCE_HideUnhideDrawGroup@@YAXPAUInstance@@HH@Z)
+void INSTANCE_HideUnhideDrawGroup(Instance* instance, int group, int hide)
+{
+    using RetailFn = void(__cdecl*)(Instance*, int, int);
+    reinterpret_cast<RetailFn>(0x00455EA0)(instance, group, hide);
+}

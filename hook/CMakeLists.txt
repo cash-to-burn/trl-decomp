@@ -66,6 +66,16 @@ set(TRL_HOOK_TIER5_RENDER_SRCS
     "${TRL_SRC_DIR}/game/Pipe3d.cpp"
 )
 
+# Tier 6 Shadow, PC D3D Texture/FX/Shadow & DrawGroupController translation units
+set(TRL_HOOK_TIER6_SHADOW_D3D_SRCS
+    "${TRL_SRC_DIR}/game/shadow.cpp"
+    "${TRL_SRC_DIR}/game/drawgroupcontroller.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/d3dshadow.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/d3dtextr.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/d3dfxdraw.cpp"
+    "${TRL_SRC_DIR}/game/pc/D3D/isse.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -75,6 +85,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier3_multibody.cpp
     hooks_tier4_sdk.cpp
     hooks_tier5_render_player.cpp
+    hooks_tier6_shadow_d3d.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -82,6 +93,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER3_MULTIBODY_SRCS}
     ${TRL_HOOK_TIER4_SDK_SRCS}
     ${TRL_HOOK_TIER5_RENDER_SRCS}
+    ${TRL_HOOK_TIER6_SHADOW_D3D_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
