@@ -133,25 +133,29 @@ struct PCIndexBufferLayout {
     uint32_t startIndex;// +0x0c
 };
 
-// Retail shadow tracker entry (stride 0x90 at g_shadowTracker + 4)
+// Retail _ShadowData entry (stride 0x130 at g_shadowTracker + 0x10, matching game/shadow.h)
 struct ShadowTrackerEntry {
-    cdc::Matrix frustumMat; // +0x00..+0x3f
-    float plane4X;          // +0x40
-    float plane4Y;          // +0x44
-    float plane4Z;          // +0x48
-    float plane4W;          // +0x4c
-    float plane5X;          // +0x50
-    float plane5Y;          // +0x54
-    float plane5Z;          // +0x58
-    float plane5W;          // +0x5c
-    uint8_t pad60[0x30];    // +0x60..+0x8f
+    uint8_t pad00[0xc0];    // +0x000..+0x0bf (viewMatrix, projMatrix, depthMatrix)
+    cdc::Matrix frustumMat; // +0x0c0..+0x0ff (frustumPlaneX/Y/Z/D)
+    float nearPlaneX;       // +0x100
+    float nearPlaneY;       // +0x104
+    float nearPlaneZ;       // +0x108
+    float nearPlaneW;       // +0x10c
+    void* instance;         // +0x110
+    float nearDist;         // +0x114
+    float farDist;          // +0x118
+    uint8_t pad11c[0x14];   // +0x11c..+0x12f
 };
-static_assert(sizeof(ShadowTrackerEntry) == 0x90, "ShadowTrackerEntry size mismatch");
+static_assert(sizeof(ShadowTrackerEntry) == 0x130, "ShadowTrackerEntry size mismatch");
+static_assert(offsetof(ShadowTrackerEntry, frustumMat) == 0xc0, "ShadowTrackerEntry::frustumMat offset mismatch");
+static_assert(offsetof(ShadowTrackerEntry, nearDist) == 0x114, "ShadowTrackerEntry::nearDist offset mismatch");
 
 struct ShadowTrackerLayout {
     int32_t numShadows;             // +0x00
-    ShadowTrackerEntry entries[1];  // +0x04
+    uint32_t pad04[3];              // +0x04..+0x0f
+    ShadowTrackerEntry entries[4];  // +0x10
 };
+static_assert(offsetof(ShadowTrackerLayout, entries) == 0x10, "ShadowTrackerLayout::entries offset mismatch");
 
 static inline cdc::Vector3 TransformPoint3x4(const cdc::Matrix& m, float x, float y, float z)
 {
@@ -1053,31 +1057,35 @@ uint32_t SetupShadowInfo(OctreeSphere* sphere, uint32_t shadowMask)
     }
 
     const TerrainGroup* group = g_curTerrainGroup();
-    const float sx = static_cast<float>(sphere->x) + group->globalOffset.x;
-    const float sy = static_cast<float>(sphere->y) + group->globalOffset.y;
-    const float sz = static_cast<float>(sphere->z) + group->globalOffset.z;
-    const float negRadius = -static_cast<float>(sphere->radius);
+    const float sx = sphere->x + group->globalOffset.x;
+    const float sy = sphere->y + group->globalOffset.y;
+    const float sz = sphere->z + group->globalOffset.z;
+    const float radius = sphere->radius;
+    const float negRadius = -radius;
 
     const ShadowTrackerLayout* tracker = g_shadowTracker();
-    uint32_t outMask = 0u;
+    uint32_t outMask = shadowMask;
+    uint32_t remaining = shadowMask;
 
-    for (int32_t i = 0; i < tracker->numShadows; ++i) {
-        const uint32_t bit = 1u << i;
-        if ((shadowMask & bit) == 0u) {
+    for (int32_t i = 0; remaining != 0u; ++i, remaining >>= 1u) {
+        if ((remaining & 1u) == 0u) {
             continue;
         }
         const ShadowTrackerEntry& entry = tracker->entries[i];
         const cdc::Matrix& m = entry.frustumMat;
-        const float d0 = m.col0.x * sx + m.col1.x * sy + m.col2.x * sz + m.col3.x;
-        const float d1 = m.col0.y * sx + m.col1.y * sy + m.col2.y * sz + m.col3.y;
-        const float d2 = m.col0.z * sx + m.col1.z * sy + m.col2.z * sz + m.col3.z;
-        const float d3 = m.col0.w * sx + m.col1.w * sy + m.col2.w * sz + m.col3.w;
-        const float d4 = entry.plane4X * sx + entry.plane4Y * sy + entry.plane4Z * sz + entry.plane4W;
-        const float d5 = entry.plane5X * sx + entry.plane5Y * sy + entry.plane5Z * sz + entry.plane5W;
+        const float vx = m.col0.x * sx + m.col1.x * sy + m.col2.x * sz + m.col3.x;
+        const float vy = m.col0.y * sx + m.col1.y * sy + m.col2.y * sz + m.col3.y;
+        const float vz = m.col0.z * sx + m.col1.z * sy + m.col2.z * sz + m.col3.z;
+        const float vw = m.col0.w * sx + m.col1.w * sy + m.col2.w * sz + m.col3.w;
+        const float dNear = entry.nearPlaneX * sx + entry.nearPlaneY * sy + entry.nearPlaneZ * sz + entry.nearPlaneW;
 
-        if (d0 >= negRadius && d1 >= negRadius && d2 >= negRadius &&
-            d3 >= negRadius && d4 >= negRadius && d5 >= negRadius) {
-            outMask |= bit;
+        if ((entry.nearDist - radius) > vx ||
+            (entry.farDist + radius) <= vx ||
+            vy <= negRadius ||
+            vz <= negRadius ||
+            vw <= negRadius ||
+            dNear <= negRadius) {
+            outMask ^= (1u << i);
         }
     }
 
