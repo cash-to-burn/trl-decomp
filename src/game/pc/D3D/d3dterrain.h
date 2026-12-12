@@ -82,18 +82,16 @@ static_assert(offsetof(TerrainGroup, sortedMaterials) == 0x94, "TerrainGroup::so
 
 // Retail OctreeSphere node layout (0x18 B header followed by numChildren OctreeSphere* pointers)
 struct OctreeSphere {
-    int16_t x;                      // +0x00
-    int16_t y;                      // +0x02
-    int16_t z;                      // +0x04
-    uint16_t radius;                // +0x06
-    uint32_t pad08;                 // +0x08
-    TerrainTextureStripInfo* strip; // +0x0c
-    uint32_t pad10;                 // +0x10
+    float x;                        // +0x00
+    float y;                        // +0x04
+    float z;                        // +0x08
+    float radius;                   // +0x0c
+    TerrainTextureStripInfo* strip; // +0x10
     int32_t numChildren;            // +0x14
     OctreeSphere* children[1];      // +0x18
 };
-static_assert(offsetof(OctreeSphere, radius) == 0x06, "OctreeSphere::radius offset mismatch");
-static_assert(offsetof(OctreeSphere, strip) == 0x0c, "OctreeSphere::strip offset mismatch");
+static_assert(offsetof(OctreeSphere, radius) == 0x0c, "OctreeSphere::radius offset mismatch");
+static_assert(offsetof(OctreeSphere, strip) == 0x10, "OctreeSphere::strip offset mismatch");
 static_assert(offsetof(OctreeSphere, numChildren) == 0x14, "OctreeSphere::numChildren offset mismatch");
 static_assert(offsetof(OctreeSphere, children) == 0x18, "OctreeSphere::children offset mismatch");
 
