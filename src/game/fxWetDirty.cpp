@@ -68,9 +68,9 @@ static inline void* TempAlloc(size_t size)
     return reinterpret_cast<void* (*)(size_t)>(0x004019c0)(size);
 }
 
-static inline void TempFree(void* ptr)
+static inline void TempFree(size_t size)
 {
-    reinterpret_cast<void (*)(void*)>(0x004019f0)(ptr);
+    reinterpret_cast<void (*)(size_t)>(0x004019f0)(size);
 }
 
 static inline Vec4f MulMatNormal(const void* mat, const Vec4f& n)
@@ -587,7 +587,7 @@ void FX_Update_WetDirty(FXWetDirty* fx)
     if (fx->perVertexColor != nullptr) {
         std::memcpy(colorBuf, scratch, static_cast<size_t>(numVerts));
     }
-    TempFree(scratch);
+    TempFree(static_cast<size_t>(numVerts));
 }
 
 // Retail: 0x0044cd60 | PDB: 0x0044e080 (247 B)
