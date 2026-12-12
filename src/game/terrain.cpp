@@ -10,7 +10,7 @@
 namespace {
 
 constexpr int kMaxFSFXStack = 4;
-constexpr int kMaxStreamUnits = 16;
+constexpr int kMaxStreamUnits = 8;
 constexpr int kNumWindVectors = 8;
 
 #ifdef TRL_USE_RETAIL_GLOBALS
