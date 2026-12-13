@@ -1419,7 +1419,11 @@ void D3D_PrevGen_EndScene()
         Call_StateSetVertexFormatNull(stateMgr, 0u);
     }
 
+#ifdef TRL_USE_RETAIL_GLOBALS
+    uint32_t dummyPrev = 0x00efe064u; // retail NullDrawableContext vtable (0x00414ff4)
+#else
     uint32_t dummyPrev = 0u;
+#endif
     Call_StateSetRenderState(stateMgr, 7u, 1u);           // ZENABLE = TRUE
     Call_StateSetRenderState(stateMgr, 0x34u, 1u);        // STENCILENABLE = TRUE
     Call_StateSetRenderState(stateMgr, 0x39u, 0xffu);     // STENCILREF = 0xff
