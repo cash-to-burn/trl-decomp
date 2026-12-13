@@ -306,9 +306,15 @@ static inline void Call_EffectMgrEndScene(void* effMgr, void* mainViewport)
 {
     reinterpret_cast<void (__thiscall*)(void*, void*)>(0x006180c0u)(effMgr, mainViewport);
 }
-static inline void* Call_AllocTempRenderTexture(uint32_t w, uint32_t h)
+static inline void* Call_AllocTempRenderTexture(void* effMgr)
 {
-    return reinterpret_cast<void* (*)(uint32_t, uint32_t)>(0x00ec25f0u)(w, h);
+    uint8_t* cache = *reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(effMgr) + 0x5cu);
+    if (cache == nullptr) {
+        return nullptr;
+    }
+    const uint32_t halfW = (*reinterpret_cast<const uint32_t*>(cache + 0x00u)) >> 1;
+    const uint32_t halfH = (*reinterpret_cast<const uint32_t*>(cache + 0x04u)) >> 1;
+    return reinterpret_cast<void* (__thiscall*)(void*, uint32_t, uint32_t)>(0x00ec25f0u)(cache, halfW, halfH);
 }
 static inline void Call_ReleaseDeviceTexture(void* tex)
 {
@@ -559,7 +565,7 @@ static inline cdc::PCDrawableList* Call_GetDOFList() { return nullptr; }
 static inline void Call_EffectMgrBeginScene(void*) {}
 static inline void Call_EffectMgrPrepareDOF(void*, cdc::PCDrawableList*) {}
 static inline void Call_EffectMgrEndScene(void*, void*) {}
-static inline void* Call_AllocTempRenderTexture(uint32_t, uint32_t) { return nullptr; }
+static inline void* Call_AllocTempRenderTexture(void*) { return nullptr; }
 static inline void Call_ReleaseDeviceTexture(void*) {}
 static inline void Call_RenderLayerBeginFrame() {}
 static inline void Call_RenderLayerEndFrame() {}
@@ -1481,7 +1487,7 @@ void D3D_PrevGen_EndScene()
 
     // Refraction / predator pass (pass 7) using temporary half-res backbuffer copy (slot 0x4ff)
     if (effMgr != nullptr) {
-        void* tempTex = Call_AllocTempRenderTexture(g_backbufferWidth() >> 1, g_backbufferHeight() >> 1);
+        void* tempTex = Call_AllocTempRenderTexture(effMgr);
         if (tempTex != nullptr) {
             void* dstSurf = static_cast<uint8_t*>(tempTex) + 0x10u;
             void* srcSurf = nullptr;
