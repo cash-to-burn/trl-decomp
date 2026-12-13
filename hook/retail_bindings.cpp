@@ -7,6 +7,7 @@
 #include <windows.h>
 
 #include "cdc/runtime/cdcMath/Math.h"
+#include "cdc/runtime/cdcRender/pc/shared/PCDeviceManager.h"
 #include "game/Multibody/collision/CollideBoxAndBox.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
@@ -29,6 +30,25 @@ Vector3 operator%(const Vector3& a, const Vector3& b)
     Vector3 out;
     Cross3(&out, a, b);
     return out;
+}
+
+// Retail PCDeviceManager bindings for rnd_d3d.cpp startup/shutdown wrappers
+PCDeviceManager* PCDeviceManager::CreateInstance()
+{
+    using RetailFn = PCDeviceManager* (__cdecl*)();
+    return reinterpret_cast<RetailFn>(0x00415EB0)();
+}
+
+void PCDeviceManager::DestroyInstance()
+{
+    using RetailFn = void (__cdecl*)();
+    reinterpret_cast<RetailFn>(0x00415E60)();
+}
+
+bool PCDeviceManager::CreateDevice(const PCVideoConfig* config)
+{
+    using RetailFn = bool (__thiscall*)(PCDeviceManager*, const PCVideoConfig*);
+    return reinterpret_cast<RetailFn>(0x00EC5F80)(this, config);
 }
 
 } // namespace cdc
