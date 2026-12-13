@@ -1318,8 +1318,8 @@ void D3D_ActivateMatrix(float zBias)
         std::memset(&biasMat, 0, sizeof(biasMat));
         biasMat.col0.x = 1.0f;
         biasMat.col1.y = 1.0f;
-        biasMat.col2.z = 1.0f - zBias;
-        biasMat.col3.z = zBias;
+        biasMat.col2.z = zBias;
+        biasMat.col3.z = 1.0f - zBias;
         biasMat.col3.w = 1.0f;
         mat = MulMatrix4(biasMat, g_projMatrix());
     }
