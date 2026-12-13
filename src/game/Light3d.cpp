@@ -379,7 +379,7 @@ void LIGHT_CalcShadowPositions()
                 (flags2 & 0x00110000u) == 0) {
                 inst[0xd2] = 0;
                 if ((flags & 0x08000000u) == 0) {
-                    struct ShadowRay {
+                    alignas(16) struct ShadowRay {
                         uint8_t pad00[0x18];
                         void*   hitPoly;    // +0x18
                         int     hitType;    // +0x1c
@@ -406,7 +406,7 @@ void LIGHT_CalcShadowPositions()
             } else {
                 if (inst == GlobalPtr(kGtPlayerInstanceAddr) && (flags & 0x08000000u) == 0) {
                     *reinterpret_cast<uint32_t*>(inst + 0xa4) = flags | 0x08000000u;
-                    struct PlayerShadowRay {
+                    alignas(16) struct PlayerShadowRay {
                         uint8_t pad00[0x18];
                         void*   hitPoly;    // +0x18
                         int     hitType;    // +0x1c
@@ -483,7 +483,7 @@ void LIGHT_UpdateDynamicLightPositions()
                 l.y = *reinterpret_cast<const float*>(mat + 0x34);
                 l.z = *reinterpret_cast<const float*>(mat + 0x38);
             } else {
-                float markerMat[16];
+                alignas(16) float markerMat[16];
                 reinterpret_cast<void (*)(BaseInstance*, int, float*, int)>(0x00425720)(
                     l.lightInstance, -static_cast<int>(l.segment), markerMat, 0);
                 l.x = markerMat[12];
@@ -618,7 +618,7 @@ LightInstance* LIGHT_CreateDynamicLight(
         chosen->y = *reinterpret_cast<const float*>(mat + 0x34);
         chosen->z = *reinterpret_cast<const float*>(mat + 0x38);
     } else {
-        float markerMat[16];
+        alignas(16) float markerMat[16];
         reinterpret_cast<void (*)(BaseInstance*, int, float*, int)>(0x00425720)(
             inst, -static_cast<int16_t>(segment), markerMat, 0);
         chosen->x = markerMat[12];
@@ -866,7 +866,7 @@ void LIGHT_IrradianceLightSetup(
     }
 
     if (fillRig != nullptr) {
-        float rotMat[16];
+        alignas(16) float rotMat[16];
         reinterpret_cast<void (__thiscall*)(float*)>(0x00403050)(rotMat);
         float angle = GlobalF32(kFillLightAngleAddr);
         reinterpret_cast<void (__thiscall*)(float*, float, float)>(0x005dda20)(
@@ -889,12 +889,12 @@ void LIGHT_IrradianceLightSetup(
             float          r  = static_cast<float>(*reinterpret_cast<const int32_t*>(fl + 0x0c));
             tmp.intensity     = static_cast<int16_t>((*reinterpret_cast<const float*>(fl + 0x14)) * 4096.0f);
 
-            float dirIn[4] = {
+            alignas(16) float dirIn[4] = {
                 static_cast<float>(*reinterpret_cast<const int32_t*>(fl + 0x00)),
                 static_cast<float>(*reinterpret_cast<const int32_t*>(fl + 0x04)),
                 static_cast<float>(*reinterpret_cast<const int32_t*>(fl + 0x08)),
                 0.0f};
-            float dirOut[4];
+            alignas(16) float dirOut[4];
             reinterpret_cast<float* (*)(float*, const float*, const float*)>(0x005dd7d0)(
                 dirOut, rotMat, dirIn);
 
