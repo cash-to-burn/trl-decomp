@@ -109,6 +109,15 @@ set(TRL_HOOK_TIER11_FXDRAW_SRCS
     "${TRL_SRC_DIR}/game/fxdraw.cpp"
 )
 
+# Tier 12 EnvironmentalAwareness & Core UI translation units
+set(TRL_HOOK_TIER12_ENV_UI_SRCS
+    "${TRL_SRC_DIR}/game/EnvironmentalAwareness.cpp"
+    "${TRL_SRC_DIR}/game/menu/UIFadeGroup.cpp"
+    "${TRL_SRC_DIR}/game/menu/UIAnimation.cpp"
+    "${TRL_SRC_DIR}/game/menu/UIScrollbar.cpp"
+    "${TRL_SRC_DIR}/game/menu/UIStyle.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -124,6 +133,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier9_light_weather_objfx_image.cpp
     hooks_tier10_rnd_d3d.cpp
     hooks_tier11_fxdraw_renderlayer.cpp
+    hooks_tier12_env_ui.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -137,6 +147,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER9_LIGHT_WEATHER_OBJFX_IMAGE_SRCS}
     ${TRL_HOOK_TIER10_RND_D3D_SRCS}
     ${TRL_HOOK_TIER11_FXDRAW_SRCS}
+    ${TRL_HOOK_TIER12_ENV_UI_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES

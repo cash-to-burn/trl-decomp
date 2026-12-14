@@ -10,8 +10,12 @@
 #include "cdc/runtime/cdcMath/Math.h"
 #include "cdc/runtime/cdcRender/pc/shared/PCDeviceManager.h"
 #include "game/Multibody/collision/CollideBoxAndBox.h"
+#include "game/anim/footlockcontroller.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
+#include "game/player/player.h"
+#include "game/player/playerik.h"
+#include "game/state.h"
 
 // Runtime address bindings connecting decompiled src/ translation units
 // directly to retail trl.exe symbols without modifying src/.
@@ -56,6 +60,27 @@ bool PCDeviceManager::CreateDevice(const PCVideoConfig* config)
 void Alloc::Init()
 {
     reinterpret_cast<void (__cdecl*)()>(0x005D9A00)();
+}
+
+// Tier 12 EnvironmentalAwareness math bindings
+Vector3* Mul3x3Vec(Vector3* out, const Matrix& m, const Vector3& v)
+{
+    return reinterpret_cast<Vector3* (__cdecl*)(Vector3*, const Matrix&, const Vector3&)>(0x005DD7D0)(out, m, v);
+}
+
+void InvertMatrix(Matrix* out, const Matrix& in)
+{
+    reinterpret_cast<void (__cdecl*)(Matrix*, const Matrix&)>(0x005DDBA0)(out, in);
+}
+
+void Mul3x3TransposeVec(Vector3* out, const Matrix& m, const Vector3& v)
+{
+    reinterpret_cast<void (__cdecl*)(Vector3*, const Matrix&, const Vector3&)>(0x004088B0)(out, m, v);
+}
+
+void MatrixFromEuler(Matrix* out, const Euler& euler)
+{
+    reinterpret_cast<Matrix& (__thiscall*)(Matrix*, const Euler&)>(0x005DECB0)(out, euler);
 }
 
 } // namespace cdc
@@ -273,4 +298,147 @@ int INSTANCE_Query(Instance* instance, int query)
 void INSTANCE_GetMarkerMatrix(Instance* instance, int markerId, cdc::Matrix* out, int flags)
 {
     reinterpret_cast<void(__cdecl*)(Instance*, int, cdc::Matrix*, int)>(0x00425720)(instance, markerId, out, flags);
+}
+
+// ===========================================================================
+// Tier 12 EnvironmentalAwareness runtime bindings (verified against trl.exe)
+// ===========================================================================
+
+class Body;
+class Geometry;
+struct TerrainGroup;
+struct InterpoBlend;
+struct LineProbeResult;
+
+// 0x00455130
+unsigned int INSTANCE_Query(Instance* instance, unsigned int query)
+{
+    return reinterpret_cast<unsigned int(__cdecl*)(Instance*, unsigned int)>(0x00455130)(instance, query);
+}
+
+// 0x00455180
+void INSTANCE_Post(Instance* instance, int message, int data)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*, int, int)>(0x00455180)(instance, message, data);
+}
+
+// 0x004553F0
+Instance* INSTANCE_Find(int introUniqueID)
+{
+    return reinterpret_cast<Instance*(__cdecl*)(int)>(0x004553F0)(introUniqueID);
+}
+
+// 0x00444600
+void FX_CheckWaterSplash(Instance* instance)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*)>(0x00444600)(instance);
+}
+
+// 0x004E0120
+void G2EulerAngles_FromMatrix(cdc::Euler* euler, cdc::Matrix* matrix, int order)
+{
+    reinterpret_cast<void(__cdecl*)(cdc::Euler*, cdc::Matrix*, int)>(0x004E0120)(euler, matrix, order);
+}
+
+// 0x004E1A70 (__thiscall)
+Body* GEOM_GetBody(Geometry* geom)
+{
+    return reinterpret_cast<Body*(__thiscall*)(Geometry*)>(0x004E1A70)(geom);
+}
+
+// 0x005A4640
+bool PLAYER_IsInCombat(void)
+{
+    return reinterpret_cast<bool(__cdecl*)()>(0x005A4640)();
+}
+
+// 0x005D4C30
+bool STREAM_CheckTerrainGroupFlag(Level* level, TerrainGroup* terrainGroup)
+{
+    return reinterpret_cast<bool(__cdecl*)(Level*, TerrainGroup*)>(0x005D4C30)(level, terrainGroup);
+}
+
+// 0x00562400 (__thiscall)
+void INTERPOBLEND_SetEdgeFlags(InterpoBlend* blend, int flags)
+{
+    reinterpret_cast<void(__thiscall*)(InterpoBlend*, int)>(0x00562400)(blend, flags);
+}
+
+// 0x00467AF0
+void SIGNAL_InWater(Instance* instance)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*)>(0x00467AF0)(instance);
+}
+
+// 0x00467AA0
+void SIGNAL_OutOfWater(Instance* instance)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*)>(0x00467AA0)(instance);
+}
+
+// 0x005317D0
+int OBJ_CheckFamily(Instance* instance, uint16_t family)
+{
+    return reinterpret_cast<int(__cdecl*)(Instance*, uint16_t)>(0x005317D0)(instance, family);
+}
+
+// 0x00555DD0
+bool MULTIBODY_LineProbe(
+    unsigned int flags, const cdc::Vector3* start, const cdc::Vector3* end,
+    LineProbeResult* result, BaseInstance* ignoreInstance)
+{
+    return reinterpret_cast<bool(__cdecl*)(
+        unsigned int, const cdc::Vector3*, const cdc::Vector3*, LineProbeResult*, BaseInstance*)>(
+        0x00555DD0)(flags, start, end, result, ignoreInstance);
+}
+
+// 0x00556060
+void MULTIBODY_LegacyLineProbe(unsigned int flags, PCollideInfo* info, BaseInstance* player)
+{
+    reinterpret_cast<void(__cdecl*)(unsigned int, PCollideInfo*, BaseInstance*)>(0x00556060)(flags, info, player);
+}
+
+// 0x00553170
+void MULTIBODY_ApplyExternalForces(
+    unsigned int flags, BaseInstance* instance, Instance* targetInstance,
+    const cdc::Vector3* v1, const cdc::Vector3* v2, const cdc::Vector3* v3, const cdc::Vector3* v4)
+{
+    reinterpret_cast<void(__cdecl*)(
+        unsigned int, BaseInstance*, Instance*,
+        const cdc::Vector3*, const cdc::Vector3*, const cdc::Vector3*, const cdc::Vector3*)>(
+        0x00553170)(flags, instance, targetInstance, v1, v2, v3, v4);
+}
+
+// 0x005B4790
+FootSupportEnum PLAYER_GetSupportFoot(void)
+{
+    return reinterpret_cast<FootSupportEnum(__cdecl*)()>(0x005B4790)();
+}
+
+// 0x00469A40
+int SetPhysicsDropOffData(
+    evPhysicsDropOffData* in, const cdc::Vector3& dir, float xOffset,
+    float yOffset, float DropOffset, float slipSlope, float UpperOffset)
+{
+    return reinterpret_cast<int(__cdecl*)(
+        evPhysicsDropOffData*, const cdc::Vector3&, float, float, float, float, float)>(
+        0x00469A40)(in, dir, xOffset, yOffset, DropOffset, slipSlope, UpperOffset);
+}
+
+// 0x004252B0
+void COLLIDE_UpdateAllTransformsf(BaseInstance* instance, const cdc::Vector3& offset)
+{
+    reinterpret_cast<void(__cdecl*)(BaseInstance*, const cdc::Vector3&)>(0x004252B0)(instance, offset);
+}
+
+// 0x00564950 (__thiscall)
+float FilteredInput::GetZDir()
+{
+    return reinterpret_cast<float(__thiscall*)(FilteredInput*)>(0x00564950)(this);
+}
+
+// 0x00477E20 (__thiscall)
+void FootLockController::RelocateLockPoint(const cdc::Vector3& offset)
+{
+    reinterpret_cast<void(__thiscall*)(FootLockController*, const cdc::Vector3&)>(0x00477E20)(this, offset);
 }

@@ -9,6 +9,7 @@
 #include "hooks_tier9_light_weather_objfx_image.h"
 #include "hooks_tier10_rnd_d3d.h"
 #include "hooks_tier11_fxdraw_renderlayer.h"
+#include "hooks_tier12_env_ui.h"
 #include "log.h"
 
 #include <cstdio>
@@ -108,6 +109,7 @@ static void HookSystem_InstallOnce()
     HooksTier9_Install();
     HooksTier10_Install();
     HooksTier11_Install();
+    HooksTier12_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -155,7 +157,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier9_LogSummary();
             HooksTier10_LogSummary();
             HooksTier11_LogSummary();
+            HooksTier12_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier12_Remove();
                 HooksTier11_Remove();
                 HooksTier10_Remove();
                 HooksTier9_Remove();
