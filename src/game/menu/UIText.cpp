@@ -12,6 +12,7 @@
 
 namespace {
 
+constexpr uintptr_t kAddr_MainFont          = 0x0107f5c0; // Font*
 constexpr uintptr_t kAddr_GlobalFadePercent = 0x010e5340; // float (0..100)
 constexpr uintptr_t kAddr_WidescreenScaleX  = 0x010fc860; // float
 constexpr uintptr_t kAddr_WidescreenScaleY  = 0x010fc864; // float
@@ -51,6 +52,18 @@ inline float Call_Font_GetLineHeight(Font* font)
 {
     using Fn = float (__thiscall*)(Font*);
     return reinterpret_cast<Fn>(0x00431ad0)(font);
+}
+
+// 0x00431b50 (Font::GetTextWidth)
+inline float Call_Font_GetTextWidth(Font* font, const char* text)
+{
+    using Fn = float (__thiscall*)(Font*, const char*);
+    return reinterpret_cast<Fn>(0x00431b50)(font, text);
+}
+
+inline Font* GetRetailMainFont()
+{
+    return *reinterpret_cast<Font**>(kAddr_MainFont);
 }
 
 // 0x00432080 (Font::PrintFormatted with shadow flag)
@@ -124,7 +137,7 @@ int GetEndOfLine(const char* text, const UIStyleText* style, bool applyWidescree
         Call_UTF8_DecodeChar(&codePoint, &text[pos], charBytes);
 
         float charW = 0.0f;
-        Call_Font_MeasureChar(g_mainFont, &charW, nullptr, codePoint);
+        Call_Font_MeasureChar(GetRetailMainFont(), &charW, nullptr, codePoint);
         pixelWidth += charW;
         normWidth = pixelWidth * kInvVirtualW;
         if (applyWidescreen) {
@@ -171,7 +184,7 @@ float Draw(const char* text, const cdc::Vector3* pos, const UIStyleText* style, 
     float curY  = pos->y;
     float savedZ = FONT_SetZSortValue(pos->z);
 
-    float lineH = Call_Font_GetLineHeight(g_mainFont) * kInvVirtualH;
+    float lineH = Call_Font_GetLineHeight(GetRetailMainFont()) * kInvVirtualH;
     float wrapWidth = style->wrapWidth;
 
     float wsScaleX = *reinterpret_cast<const float*>(kAddr_WidescreenScaleX);
@@ -218,7 +231,7 @@ float Draw(const char* text, const cdc::Vector3* pos, const UIStyleText* style, 
             }
 
             float charW = 0.0f;
-            Call_Font_MeasureChar(g_mainFont, &charW, nullptr, codePoint);
+            Call_Font_MeasureChar(GetRetailMainFont(), &charW, nullptr, codePoint);
             pixelWidth += charW;
             normWidth = pixelWidth * kInvVirtualW;
             if (applyWidescreen) {
@@ -256,7 +269,7 @@ float Draw(const char* text, const cdc::Vector3* pos, const UIStyleText* style, 
         }
 
         if (dstPos > 0) {
-            float lineW = g_mainFont->GetTextWidth(lineBuf) * kInvVirtualW * wsScaleX;
+            float lineW = Call_Font_GetTextWidth(GetRetailMainFont(), lineBuf) * kInvVirtualW * wsScaleX;
             float drawX = baseX;
             if (textAlign == kTextAlignCenter) {
                 drawX = baseX - lineW * 0.5f;
@@ -267,7 +280,7 @@ float Draw(const char* text, const cdc::Vector3* pos, const UIStyleText* style, 
             Call_UIMouse_AddRegion(drawX, curY, drawX + lineW, curY + lineH, 0);
             Font::SetCursor(drawX * kVirtualWidth, curY * kVirtualHeight);
             if (alpha > 0.0f) {
-                Call_Font_PrintFormatted(g_mainFont, lineBuf, false);
+                Call_Font_PrintFormatted(GetRetailMainFont(), lineBuf, false);
             }
         }
 
