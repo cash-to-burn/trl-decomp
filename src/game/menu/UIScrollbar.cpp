@@ -38,9 +38,9 @@ inline void Call_UIMouse_AddRegion(float x0, float y0, float x1, float y1, int f
 }
 
 // 0x004f62e0 (UIMouse::SetRegionTypeScrollbar)
-inline void Call_UIMouse_SetRegionTypeScrollbar(const UIScrollbar* scrollbar, float thumbTop, float thumbBottom)
+inline void Call_UIMouse_SetRegionTypeScrollbar(const UIScrollbar* scrollbar, float barY, float barHeight)
 {
-    reinterpret_cast<void (*)(const UIScrollbar*, float, float)>(0x004f62e0)(scrollbar, thumbTop, thumbBottom);
+    reinterpret_cast<void (*)(const UIScrollbar*, float, float)>(0x004f62e0)(scrollbar, barY, barHeight);
 }
 
 // 0x004eb540 (UIItem::GetColor)
@@ -96,15 +96,17 @@ void UIScrollbar::Draw(UIItem* owner, int startIndex, int endIndex, int totalIte
     float totalF = static_cast<float>(totalItems);
     float thumbHeight = static_cast<float>(endIndex - startIndex) * height / totalF;
     float drawRight = drawX + width;
-    float thumbBottom = thumbHeight + drawY;
     float thumbTop = static_cast<float>(startIndex) * height / totalF + drawY;
 
-    float regionX0 = (drawX - 0.5f) * wsScaleX + 0.5f;
-    float regionY0 = (drawY - 0.5f) * wsScaleY + 0.5f;
-    float regionX1 = (drawRight - 0.5f) * wsScaleX + 0.5f;
-    float regionY1 = (thumbBottom - 0.5f) * wsScaleY + 0.5f;
+    // Retail 0x004f81a7..0x004f821e: pass full scrollbar track (x0,y0,x1,y1)
+    // transformed by widescreen scale to AddRegion, and (thumbTop, thumbHeight)
+    // to SetRegionTypeScrollbar.
+    float regionX0 = (x0 - 0.5f) * wsScaleX + 0.5f;
+    float regionY0 = (y0 - 0.5f) * wsScaleY + 0.5f;
+    float regionX1 = (x1 - 0.5f) * wsScaleX + 0.5f;
+    float regionY1 = (y1 - 0.5f) * wsScaleY + 0.5f;
     Call_UIMouse_AddRegion(regionX0, regionY0, regionX1, regionY1, 0);
-    Call_UIMouse_SetRegionTypeScrollbar(this, thumbTop, thumbBottom);
+    Call_UIMouse_SetRegionTypeScrollbar(this, thumbTop, thumbHeight);
 
     float ndcLeft   = drawX * 2.0f - 1.0f;
     float ndcTop    = thumbTop * 2.0f - 1.0f;
