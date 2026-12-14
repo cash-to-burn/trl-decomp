@@ -104,6 +104,11 @@ set(TRL_HOOK_TIER10_RND_D3D_SRCS
     "${TRL_SRC_DIR}/game/pc/D3D/rnd_d3d.cpp"
 )
 
+# Tier 11 FXDraw translation unit (RenderLayer.cpp already linked in Tier 5)
+set(TRL_HOOK_TIER11_FXDRAW_SRCS
+    "${TRL_SRC_DIR}/game/fxdraw.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -118,6 +123,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier8_terrain_fx_vram.cpp
     hooks_tier9_light_weather_objfx_image.cpp
     hooks_tier10_rnd_d3d.cpp
+    hooks_tier11_fxdraw_renderlayer.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -130,6 +136,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER8_TERRAIN_FX_VRAM_SRCS}
     ${TRL_HOOK_TIER9_LIGHT_WEATHER_OBJFX_IMAGE_SRCS}
     ${TRL_HOOK_TIER10_RND_D3D_SRCS}
+    ${TRL_HOOK_TIER11_FXDRAW_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -176,7 +183,10 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--defsym,_playerData=0x01116F90
     -Wl,--defsym,_s_playerInstance=0x010E52BC
     -Wl,--defsym,_s_timeScale=0x010E53D8
+    -Wl,--defsym,_gRndSeed=0x010E591C
     -Wl,--defsym,__ZN3cdc15PCDeviceManager11s_pInstanceE=0x01392D58
+    -Wl,--defsym,__ZN3cdc5Alloc13s_initializedE=0x01159CF4
+    -Wl,--defsym,__ZN3cdc5Alloc14s_defAllocatorE=0x01159CFC
     # Route cross-TU Tier 2 collision calls from Tier 3A through Tier 2 differential hooks
     -Wl,--wrap=_Z16CollideBoxAndBoxP6CPointRKN3cdc7Vector3ES4_S4_S4_RKNS1_4QuatES7_
     -Wl,--wrap=_Z20CollideBoxAndCapsuleP6CPointRKN3cdc7Vector3ERKNS1_4QuatES4_S4_S4_f

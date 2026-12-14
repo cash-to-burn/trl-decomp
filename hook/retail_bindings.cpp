@@ -6,6 +6,7 @@
 #include <cstring>
 #include <windows.h>
 
+#include "cdc/cdcSys/Allocator.h"
 #include "cdc/runtime/cdcMath/Math.h"
 #include "cdc/runtime/cdcRender/pc/shared/PCDeviceManager.h"
 #include "game/Multibody/collision/CollideBoxAndBox.h"
@@ -49,6 +50,12 @@ bool PCDeviceManager::CreateDevice(const PCVideoConfig* config)
 {
     using RetailFn = bool (__thiscall*)(PCDeviceManager*, const PCVideoConfig*);
     return reinterpret_cast<RetailFn>(0x00EC5F80)(this, config);
+}
+
+// 0x005D9A00 (cdc::Alloc::Init)
+void Alloc::Init()
+{
+    reinterpret_cast<void (__cdecl*)()>(0x005D9A00)();
 }
 
 } // namespace cdc
@@ -188,22 +195,82 @@ namespace cdc {
 class RenderFSEffect;
 }
 
-// 0x004475D0 (PDB: 0x004488F0 / ?FXDRAW_DrawFSFX@@YAXPAVRenderFSEffect@cdc@@M@Z)
-void FXDRAW_DrawFSFX(cdc::RenderFSEffect* effect, float intensity)
-{
-    using RetailFn = void(__cdecl*)(cdc::RenderFSEffect*, float);
-    reinterpret_cast<RetailFn>(0x004475D0)(effect, intensity);
-}
-
 // ===========================================================================
 // Tier 6 DrawGroupController runtime binding (verified __cdecl in retail trl.exe)
 // ===========================================================================
 
 struct Instance;
+struct Object;
+struct DRAWVERTEX;
+struct DRAWSPRITE;
 
 // 0x00455EA0 (PDB: 0x00457520 / ?INSTANCE_HideUnhideDrawGroup@@YAXPAUInstance@@HH@Z)
 void INSTANCE_HideUnhideDrawGroup(Instance* instance, int group, int hide)
 {
     using RetailFn = void(__cdecl*)(Instance*, int, int);
     reinterpret_cast<RetailFn>(0x00455EA0)(instance, group, hide);
+}
+
+// ===========================================================================
+// Tier 11 FXDraw runtime bindings (all verified __cdecl in retail trl.exe)
+// ===========================================================================
+
+// 0x00405E30
+void DRAW_DrawQuads(int blendMode, int tpageid, DRAWVERTEX* verts, int count)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWVERTEX*, int)>(0x00405E30)(blendMode, tpageid, verts, count);
+}
+
+// 0x00405FE0
+void DRAW_DrawSprites(int blendMode, int tpageid, DRAWSPRITE* sprites, int count)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWSPRITE*, int)>(0x00405FE0)(blendMode, tpageid, sprites, count);
+}
+
+// 0x00406230
+void DRAW_DrawQuads2DForceSort(int blendMode, int tpageid, DRAWVERTEX* verts, int count, float sortZ)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWVERTEX*, int, float)>(0x00406230)(blendMode, tpageid, verts, count, sortZ);
+}
+
+// 0x00406630
+void DRAW_DrawTriangles(int blendMode, int tpageid, DRAWVERTEX* verts, int count)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWVERTEX*, int)>(0x00406630)(blendMode, tpageid, verts, count);
+}
+
+// 0x00406930
+void DRAW_DrawFSFX(cdc::RenderFSEffect* effect, float intensity)
+{
+    reinterpret_cast<void(__cdecl*)(cdc::RenderFSEffect*, float)>(0x00406930)(effect, intensity);
+}
+
+// 0x00406AE0
+void DRAW_DrawQuads2D(int blendMode, int tpageid, DRAWVERTEX* verts, int count)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWVERTEX*, int)>(0x00406AE0)(blendMode, tpageid, verts, count);
+}
+
+// 0x00406B10
+void DRAW_DrawQuads2DNoZbuffer(int blendMode, int tpageid, DRAWVERTEX* verts, int count)
+{
+    reinterpret_cast<void(__cdecl*)(int, int, DRAWVERTEX*, int)>(0x00406B10)(blendMode, tpageid, verts, count);
+}
+
+// 0x004368F0
+int FX_GetTexture(Object* obj, int modelIdx, int texIdx)
+{
+    return reinterpret_cast<int(__cdecl*)(Object*, int, int)>(0x004368F0)(obj, modelIdx, texIdx);
+}
+
+// 0x00455130
+int INSTANCE_Query(Instance* instance, int query)
+{
+    return reinterpret_cast<int(__cdecl*)(Instance*, int)>(0x00455130)(instance, query);
+}
+
+// 0x00425720
+void INSTANCE_GetMarkerMatrix(Instance* instance, int markerId, cdc::Matrix* out, int flags)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*, int, cdc::Matrix*, int)>(0x00425720)(instance, markerId, out, flags);
 }

@@ -2,7 +2,9 @@
 #include "game/g2/quatg2.h"
 #include <cmath>
 
+#ifndef TRL_USE_RETAIL_GLOBALS
 unsigned int gRndSeed = 0; // 0x010e591c (PDB: ?gRndSeed@@3IA)
+#endif
 
 namespace {
 

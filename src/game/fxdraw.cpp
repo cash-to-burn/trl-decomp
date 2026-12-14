@@ -98,6 +98,73 @@ struct FSFXQueueEntry {
 };
 
 constexpr int kMaxFSFXEntries = 5;
+
+#ifdef TRL_USE_RETAIL_GLOBALS
+#define s_fsfxQueue       (reinterpret_cast<FSFXQueueEntry*>(0x010c08f4u))
+#define s_fsfxCount       (*reinterpret_cast<int*>(0x010c0920u))
+#define s_waterFXMode     (*reinterpret_cast<int*>(0x010c091cu))
+#define s_waterPhase0     (*reinterpret_cast<float*>(0x00f1462cu))
+#define s_waterPhase1     (*reinterpret_cast<float*>(0x00f14630u))
+#define s_waterPhase2     (*reinterpret_cast<float*>(0x00f14634u))
+#define s_waterPhase3     (*reinterpret_cast<float*>(0x00f14638u))
+#define s_predatorUScale  (*reinterpret_cast<float*>(0x0100242cu))
+#define s_predatorVScale  (*reinterpret_cast<float*>(0x01002430u))
+#define s_fxObject        (*reinterpret_cast<Object**>(0x00f15464u))
+#define s_grappleInstance (*reinterpret_cast<Instance**>(0x011174a0u))
+#define s_grappleColor    (*reinterpret_cast<unsigned int*>(0x011174a4u))
+#define s_weatherPrims    (reinterpret_cast<WeatherPrim*>(0x0107f678u))
+#define s_numSnowPrims    (*reinterpret_cast<int*>(0x01089d80u))
+#define s_numRainPrims    (*reinterpret_cast<int*>(0x01089d84u))
+
+void* SCRATCHPAD_Alloc(uint32_t size)
+{
+    return reinterpret_cast<void* (*)(int)>(0x004019c0u)(static_cast<int>(size));
+}
+
+void SCRATCHPAD_Free(uint32_t size)
+{
+    reinterpret_cast<void (*)(int)>(0x004019f0u)(static_cast<int>(size));
+}
+
+void TRANS_SetMatrix(const cdc::Matrix* mat)
+{
+    if (mat != nullptr) {
+        reinterpret_cast<void (*)(const cdc::Matrix*)>(0x00402700u)(mat);
+    }
+}
+
+void TRANS_TransToDrawVertex(DRAWVERTEX* dst, float x, float y, float z)
+{
+    reinterpret_cast<void (*)(DRAWVERTEX*, float, float, float)>(0x004028c0u)(dst, x, y, z);
+}
+
+void TRANS_TransToDrawVertexVec(DRAWVERTEX* dst, const cdc::Vector3* v)
+{
+    reinterpret_cast<void (*)(DRAWVERTEX*, const cdc::Vector3*)>(0x00402990u)(dst, v);
+}
+
+void TRANS_TransToDrawSprite(DRAWSPRITE* dst, float x, float y, float z)
+{
+    const cdc::Matrix& m = *reinterpret_cast<const cdc::Matrix*>(0x00f3c500u);
+    const float tx = m.col0.x * x + m.col1.x * y + m.col2.x * z + m.col3.x;
+    const float ty = m.col0.y * x + m.col1.y * y + m.col2.y * z + m.col3.y;
+    const float tz = m.col0.z * x + m.col1.z * y + m.col2.z * z + m.col3.z;
+    dst->z = tz;
+    if (tz > 0.0f) {
+        const float invZ = theCamera.core.projDistance / tz;
+        dst->x = tx * invZ * theCamera.core.screenXRatio * (1.0f / 256.0f);
+        dst->y = -ty * invZ * theCamera.core.screenYRatio * (1.0f / 224.0f);
+    } else {
+        dst->x = 0.0f;
+        dst->y = 0.0f;
+    }
+}
+
+void TRANS_InvertMatrix(cdc::Matrix* out, const cdc::Matrix* in)
+{
+    reinterpret_cast<void (*)(cdc::Matrix*, const cdc::Matrix*)>(0x00402da0u)(out, in);
+}
+#else
 FSFXQueueEntry s_fsfxQueue[kMaxFSFXEntries]; // 0x010c08f4
 int s_fsfxCount = 0;                         // 0x010c0920
 int s_waterFXMode = 1;                       // 0x010c091c
@@ -213,6 +280,7 @@ void TRANS_InvertMatrix(cdc::Matrix* out, const cdc::Matrix* in)
     out->col3.z = -(out->col0.z * tx + out->col1.z * ty + out->col2.z * tz);
     out->col3.w = 1.0f;
 }
+#endif
 
 // Fixed-point 12-bit trig (0..4095 -> 0..2*pi, output scaled by 4096)
 // Retail 0x00402480 / 0x004024d0
