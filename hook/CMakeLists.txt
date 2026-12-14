@@ -127,6 +127,18 @@ set(TRL_HOOK_TIER13_UI_CORE_SRCS
     "${TRL_SRC_DIR}/game/menu/UIMouse.cpp"
 )
 
+# Tier 14 Fullscreen Post-Processing FX (cdcRender/pc/fsfx) translation units
+set(TRL_HOOK_TIER14_FSFX_SRCS
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/shared/PCInternalResource.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCBloomEffect.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCColorDOFEffect.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCEffectManager.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCFeedbackEffect.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCFinishEffect.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCNoiseEffect.cpp"
+    "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCWaterEffect.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -144,6 +156,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier11_fxdraw_renderlayer.cpp
     hooks_tier12_env_ui.cpp
     hooks_tier13_ui_core.cpp
+    hooks_tier14_fsfx.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -159,6 +172,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER11_FXDRAW_SRCS}
     ${TRL_HOOK_TIER12_ENV_UI_SRCS}
     ${TRL_HOOK_TIER13_UI_CORE_SRCS}
+    ${TRL_HOOK_TIER14_FSFX_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
