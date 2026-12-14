@@ -401,7 +401,7 @@ void UIAnimRun::StackAnimation(UIAnimStack* stack, bool advanceTime)
         return;
     }
 
-    if (timer <= 0.0f) {
+    if (timer < 0.0f) {
         timer = 0.0f;
     } else if (advanceTime) {
         uint32_t us = *reinterpret_cast<const uint32_t*>(kAddr_FrameDeltaMicros);
