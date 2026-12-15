@@ -175,8 +175,16 @@ void VM_ProcessVMObjectList(Level* level, CameraCore* cameraCore)
             continue;
         }
 
-        cdc::Vector3 sphere = cdc::Vector3::Make(vmo->posX, vmo->posY, vmo->posZ, vmo->radius);
-        if (CAMERA_SphereIntersectsViewVolume(&sphere, cameraCore) == 0) {
+        // Retail CAMERA_SphereIntersectsViewVolume (0x0048da60) reads radius at +0x10 (MSphere),
+        // while decomp cameravv.cpp currently reads sphere->w at +0x0c; populate both.
+        struct alignas(16) VMSphere {
+            cdc::Vector3 center;
+            float radius;
+        };
+        VMSphere sphere;
+        sphere.center = cdc::Vector3::Make(vmo->posX, vmo->posY, vmo->posZ, vmo->radius);
+        sphere.radius = vmo->radius;
+        if (CAMERA_SphereIntersectsViewVolume(&sphere.center, cameraCore) == 0) {
             continue;
         }
 

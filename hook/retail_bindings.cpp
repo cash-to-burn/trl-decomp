@@ -574,3 +574,15 @@ MSSave* MSSavePtr()
 {
     return reinterpret_cast<MSSave*(__cdecl*)()>(0x005BB5C0)();
 }
+
+// ============================================================================
+// Tier 16 Math3D / G2 / Spline / VM / ForceManager retail bindings
+// ============================================================================
+
+struct CameraCore;
+
+// 0x0048DA60 (PDB: 0x0048F570 / ?CAMERA_SphereIntersectsViewVolume@@YAHPAVSphere@cdc@@PAUCameraCore@@@Z)
+int CAMERA_SphereIntersectsViewVolume(cdc::Vector3* sphere, CameraCore* camera)
+{
+    return reinterpret_cast<int(__cdecl*)(cdc::Vector3*, CameraCore*)>(0x0048DA60)(sphere, camera);
+}

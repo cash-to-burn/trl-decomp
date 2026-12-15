@@ -13,6 +13,7 @@
 #include "hooks_tier13_ui_core.h"
 #include "hooks_tier14_fsfx.h"
 #include "hooks_tier15_gameplay.h"
+#include "hooks_tier16_math_g2_spline_vm.h"
 #include "log.h"
 
 #include <cstdio>
@@ -116,6 +117,7 @@ static void HookSystem_InstallOnce()
     HooksTier13_Install();
     HooksTier14_Install();
     HooksTier15_Install();
+    HooksTier16_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -167,7 +169,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier13_LogSummary();
             HooksTier14_LogSummary();
             HooksTier15_LogSummary();
+            HooksTier16_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier16_Remove();
                 HooksTier15_Remove();
                 HooksTier14_Remove();
                 HooksTier13_Remove();

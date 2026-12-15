@@ -150,6 +150,16 @@ set(TRL_HOOK_TIER15_GAMEPLAY_SRCS
     "${TRL_SRC_DIR}/game/TimeTrial.cpp"
 )
 
+# Tier 16 Math3D, G2 Pool/Timer/Quat, Splines, Vertex Morph & Player ForceManager
+# (game/math3d.cpp and game/g2/quatg2.cpp are already linked in Tier 1)
+set(TRL_HOOK_TIER16_MATH_G2_SPLINE_VM_SRCS
+    "${TRL_SRC_DIR}/game/g2/poolmmg2.cpp"
+    "${TRL_SRC_DIR}/game/g2/timerg2.cpp"
+    "${TRL_SRC_DIR}/game/spline.cpp"
+    "${TRL_SRC_DIR}/game/vm.cpp"
+    "${TRL_SRC_DIR}/game/player/playerforcemanager.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -169,6 +179,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier13_ui_core.cpp
     hooks_tier14_fsfx.cpp
     hooks_tier15_gameplay.cpp
+    hooks_tier16_math_g2_spline_vm.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -186,6 +197,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER13_UI_CORE_SRCS}
     ${TRL_HOOK_TIER14_FSFX_SRCS}
     ${TRL_HOOK_TIER15_GAMEPLAY_SRCS}
+    ${TRL_HOOK_TIER16_MATH_G2_SPLINE_VM_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
