@@ -234,14 +234,14 @@ void MATH3D_QuatLogToMatrix(cdc::Matrix* mat, const cdc::Quat* q)
 // 0x0045f800 (PDB: 0x00460fb0)
 float MATH3D_AngleFromVector(const cdc::Vector3* vec)
 {
-    float angle = std::atan2(-vec->x, -vec->y) - kHalfPi;
+    float angle = std::atan2(-vec->y, -vec->x) - kHalfPi;
     return WrapAngle0ToTwoPi(angle);
 }
 
 // 0x0045f840 (PDB: 0x00460ff0)
 float MATH3D_AngleFromPosToPosf(const cdc::Vector3* from, const cdc::Vector3* to)
 {
-    float angle = std::atan2(from->x - to->x, from->y - to->y) - kHalfPi;
+    float angle = std::atan2(from->y - to->y, from->x - to->x) - kHalfPi;
     return WrapAngle0ToTwoPi(angle);
 }
 
@@ -411,7 +411,7 @@ cdc::Euler MATH3D_EulerFromPosToPos(const cdc::Vector3* from, const cdc::Vector3
     cdc::Euler out;
     out.x = MATH3D_ElevationFromPosToPosf(from, to);
     out.y = 0.0f;
-    out.z = WrapAngle0ToTwoPi(std::atan2(from->x - to->x, from->y - to->y) - kHalfPi);
+    out.z = WrapAngle0ToTwoPi(std::atan2(from->y - to->y, from->x - to->x) - kHalfPi);
     out.w = 0.0f;
     return out;
 }
