@@ -86,14 +86,13 @@ static inline void LogMilestone(const char* name, LONG hit)
 }
 
 enum Tier11Index {
-    // game/fxdraw.cpp (11)
+    // game/fxdraw.cpp (10; FXDRAW_Lightning @ 0x00447850 deferred pending full 5 KB retail match)
     T11_RAND_FLOAT = 0,
     T11_DRAW_GLOW_QUAD,
     T11_DRAW_SCREEN_POLY,
     T11_DRAW_SNOW,
     T11_DRAW_FSFX,
     T11_RENDER_FSFX,
-    T11_LIGHTNING,
     T11_PARTICLE_RIBBON,
     T11_HALVE_PLANE_RING,
     T11_DRAW_RING2,
@@ -193,18 +192,7 @@ static void __cdecl Detour_FXDRAW_RenderFSFX()
     }
 }
 
-static void __cdecl Detour_FXDRAW_Lightning(
-    _FXLightning* lightning, cdc::Matrix* wcTransform, cdc::Matrix* instMatrix,
-    cdc::Vector3* startPos, cdc::Vector3* endPos)
-{
-    LONG hit = InterlockedIncrement(&g_tier11Hooks[T11_LIGHTNING].hits);
-    FXDRAW_Lightning(lightning, wcTransform, instMatrix, startPos, endPos);
-    if (hit == 1) {
-        HookLog("FIRST HIT [FXDRAW_Lightning] fx=%p", lightning);
-    } else {
-        LogMilestone("FXDRAW_Lightning", hit);
-    }
-}
+// Deferred: FXDRAW_Lightning @ 0x00447850 (5,072 B retail) until fully matched instruction-by-instruction.
 
 static void __cdecl Detour_FXDRAW_Draw_Particle_Ribbon(
     cdc::Matrix* wcTransform, FXParticleGen* gen, _FXTracker* fxTracker)
@@ -428,14 +416,13 @@ static void __cdecl Detour_RL_SetupViewport()
 }
 
 Tier11Entry g_tier11Hooks[T11_COUNT] = {
-    // game/fxdraw.cpp (11)
+    // game/fxdraw.cpp (10; FXDRAW_Lightning @ 0x00447850 deferred pending full retail match)
     { "MATH3D_RandFloat",                             0x004462B0, reinterpret_cast<void*>(&Detour_MATH3D_RandFloat),                             kPrologue_RandFloat,        sizeof(kPrologue_RandFloat),        {}, 0 },
     { "FXDRAW_DrawGlowQuad",                          0x004462F0, reinterpret_cast<void*>(&Detour_FXDRAW_DrawGlowQuad),                          kPrologue_DrawGlowQuad,     sizeof(kPrologue_DrawGlowQuad),     {}, 0 },
     { "FXDRAW_DrawScreenPoly",                        0x00446490, reinterpret_cast<void*>(&Detour_FXDRAW_DrawScreenPoly),                        kPrologue_DrawScreenPoly,   sizeof(kPrologue_DrawScreenPoly),   {}, 0 },
     { "FXDRAW_DrawSnow",                              0x004465D0, reinterpret_cast<void*>(&Detour_FXDRAW_DrawSnow),                              kPrologue_DrawSnow,         sizeof(kPrologue_DrawSnow),         {}, 0 },
     { "FXDRAW_DrawFSFX",                              0x004475D0, reinterpret_cast<void*>(&Detour_FXDRAW_DrawFSFX),                              kPrologue_DrawFSFX,         sizeof(kPrologue_DrawFSFX),         {}, 0 },
     { "FXDRAW_RenderFSFX",                            0x00447600, reinterpret_cast<void*>(&Detour_FXDRAW_RenderFSFX),                            kPrologue_RenderFSFX,       sizeof(kPrologue_RenderFSFX),       {}, 0 },
-    { "FXDRAW_Lightning",                             0x00447850, reinterpret_cast<void*>(&Detour_FXDRAW_Lightning),                             kPrologue_FrameAlign16,     sizeof(kPrologue_FrameAlign16),     {}, 0 },
     { "FXDRAW_Draw_Particle_Ribbon",                  0x00448C20, reinterpret_cast<void*>(&Detour_FXDRAW_Draw_Particle_Ribbon),                  kPrologue_FrameAlign16,     sizeof(kPrologue_FrameAlign16),     {}, 0 },
     { "FXDRAW_HalvePlaneGetRingPoints",               0x0044A6C0, reinterpret_cast<void*>(&Detour_FXDRAW_HalvePlaneGetRingPoints),               kPrologue_FrameAlign16,     sizeof(kPrologue_FrameAlign16),     {}, 0 },
     { "FXDRAW_DrawRing2",                             0x0044A850, reinterpret_cast<void*>(&Detour_FXDRAW_DrawRing2),                             kPrologue_FrameAlign16,     sizeof(kPrologue_FrameAlign16),     {}, 0 },

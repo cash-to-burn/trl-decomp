@@ -164,6 +164,11 @@ void TRANS_InvertMatrix(cdc::Matrix* out, const cdc::Matrix* in)
 {
     reinterpret_cast<void (*)(cdc::Matrix*, const cdc::Matrix*)>(0x00402da0u)(out, in);
 }
+
+void Call_FX_Die(_FX_PRIM* prim, _FXTracker* fxTracker)
+{
+    reinterpret_cast<void (*)(_FX_PRIM*, _FXTracker*)>(0x00435d80u)(prim, fxTracker);
+}
 #else
 FSFXQueueEntry s_fsfxQueue[kMaxFSFXEntries]; // 0x010c08f4
 int s_fsfxCount = 0;                         // 0x010c0920
@@ -279,6 +284,11 @@ void TRANS_InvertMatrix(cdc::Matrix* out, const cdc::Matrix* in)
     out->col3.y = -(out->col0.y * tx + out->col1.y * ty + out->col2.y * tz);
     out->col3.z = -(out->col0.z * tx + out->col1.z * ty + out->col2.z * tz);
     out->col3.w = 1.0f;
+}
+
+void Call_FX_Die(_FX_PRIM* prim, _FXTracker* fxTracker)
+{
+    FX_Die(prim, fxTracker);
 }
 #endif
 
@@ -1249,92 +1259,220 @@ void FXDRAW_Lightning(
 
 // Retail 0x00448c20 / PDB 0x00449f40
 void FXDRAW_Draw_Particle_Ribbon(
-    cdc::Matrix* wcTransform,
+    cdc::Matrix* /*wcTransform*/,
     FXParticleGen* gen,
-    _FXTracker* /*fxTracker*/)
+    _FXTracker* fxTracker)
 {
+    const float halfProjDist = theCamera.core.projDistance * 0.5f;
     if (gen == nullptr || gen->prim_ptr == nullptr) {
         return;
     }
 
-    TRANS_SetMatrix(wcTransform);
+    _FX_PRIM* prim = gen->prim_ptr;
+    int canDraw = 1;
+    int hasBladeStart = 0;
 
-    // Walk linked particle chain from gen->prim_ptr via node.next
-    int count = 0;
-    _FX_PRIM* prims[128];
-    _FX_PRIM* cur = gen->prim_ptr;
-    while (cur != nullptr && count < 128) {
-        prims[count++] = cur;
-        cur = reinterpret_cast<_FX_PRIM*>(cur->node.next);
+    const unsigned int flagBits = gen->flag_bits;
+    DRAWVERTEX* quad = static_cast<DRAWVERTEX*>(SCRATCHPAD_Alloc(0x200u));
+    const unsigned int startColor = gen->currentStartColor;
+
+    int blendMode;
+    switch (gen->colorSizeList[0x0a] & 0x0fu) {
+    case 1:
+        blendMode = 2;
+        break;
+    case 4:
+        blendMode = 3;
+        break;
+    case 5:
+        blendMode = 4;
+        break;
+    default:
+        blendMode = 1;
+        break;
     }
-    if (count < 2) {
-        return;
+
+    BaseInstance* inst = gen->header.fxInstance;
+    const int startSeg = static_cast<int>(gen->startSegment);
+    cdc::Matrix startMarkerMat;
+    const cdc::Matrix* startMat = nullptr;
+    if (startSeg < 0) {
+        INSTANCE_GetMarkerMatrix(reinterpret_cast<Instance*>(inst), -startSeg, &startMarkerMat, 0);
+        startMat = &startMarkerMat;
+    } else {
+        startMat = &inst->matrix[startSeg];
     }
 
-    const uint32_t spineBytes = static_cast<uint32_t>(count) * sizeof(DRAWVERTEX);
-    const uint32_t quadBytes = static_cast<uint32_t>((count - 1) * 4) * sizeof(DRAWVERTEX);
-    DRAWVERTEX* spine = static_cast<DRAWVERTEX*>(SCRATCHPAD_Alloc(spineBytes));
-    DRAWVERTEX* quads = static_cast<DRAWVERTEX*>(SCRATCHPAD_Alloc(quadBytes));
+    DRAWVERTEX prevCenter;
+    if (gen->header.lifeTime == 0) {
+        TRANS_TransToDrawVertex(&quad[0], prim->position.x, prim->position.y, prim->position.z);
+        const unsigned int fadeCol = gen->currentStartColor & 0x00ffffffu;
+        quad[0].color = fadeCol;
+        quad[2].color = fadeCol;
+        prevCenter = quad[0];
+    } else if (gen->endSegment != static_cast<int8_t>(0x81) && (flagBits & 0x10000u) == 0) {
+        hasBladeStart = 1;
+        TRANS_TransToDrawVertex(&quad[0], startMat->col3.x, startMat->col3.y, startMat->col3.z);
 
-    for (int i = 0; i < count; ++i) {
-        TRANS_TransToDrawVertexVec(&spine[i], &prims[i]->position);
-        spine[i].color = prims[i]->color;
-    }
-
-    const float projDist = theCamera.core.projDistance;
-    const float invCount = 1.0f / static_cast<float>(count - 1);
-    const bool isPredator = (gen->predator_offset != 0);
-    const int blendMode = isPredator ? 0x82 : 1;
-
-    DRAWVERTEX prevL, prevR;
-    int validQuads = 0;
-    for (int i = 0; i < count; ++i) {
-        const int prevIdx = (i > 0) ? (i - 1) : 0;
-        const int nextIdx = (i < count - 1) ? (i + 1) : (count - 1);
-        const float halfW = (prims[i]->v0.x > 0.0f) ? prims[i]->v0.x : gen->startScale;
-
-        DRAWVERTEX curL, curR;
-        FXDRAW_Get_Rope_Edge_Points(
-            &spine[prevIdx],
-            &spine[i],
-            &spine[nextIdx],
-            &curL,
-            &curR,
-            halfW,
-            projDist);
-
-        curL.color = spine[i].color;
-        curR.color = spine[i].color;
-        if (isPredator) {
-            const float off = static_cast<float>(gen->predator_offset * 2);
-            PredatorUVConvertXY(&curL, off, off);
-            PredatorUVConvertXY(&curR, off, off);
+        const int endSeg = static_cast<int>(gen->endSegment);
+        cdc::Matrix endMarkerMat;
+        const cdc::Matrix* endMat = nullptr;
+        if (endSeg < 0) {
+            INSTANCE_GetMarkerMatrix(reinterpret_cast<Instance*>(inst), -endSeg, &endMarkerMat, 0);
+            endMat = &endMarkerMat;
         } else {
-            const float vCoord = static_cast<float>(i) * invCount;
-            curL.u = 0.0f;
-            curR.u = 1.0f;
-            curL.v = vCoord;
-            curR.v = vCoord;
+            endMat = &inst->matrix[endSeg];
         }
 
-        if (i > 0 && spine[i - 1].z > 20.0f && spine[i].z > 20.0f) {
-            DRAWVERTEX* q = quads + validQuads * 4;
-            q[0] = prevL;
-            q[1] = prevR;
-            q[2] = curL;
-            q[3] = curR;
-            ++validQuads;
+        TRANS_TransToDrawVertex(&quad[2], endMat->col3.x, endMat->col3.y, endMat->col3.z);
+        quad[2].color = startColor;
+        quad[0].color = startColor;
+
+        cdc::Vector3 mid;
+        mid.x = (startMat->col3.x + endMat->col3.x) * 0.5f + gen->lastStartingOffset.x;
+        mid.y = (startMat->col3.y + endMat->col3.y) * 0.5f + gen->lastStartingOffset.y;
+        mid.z = (startMat->col3.z + endMat->col3.z) * 0.5f + gen->lastStartingOffset.z;
+        mid.w = 1.0f;
+        TRANS_TransToDrawVertexVec(&prevCenter, &mid);
+
+        if (gen->header.lifeTime == 0) {
+            canDraw = 0;
         }
-        prevL = curL;
-        prevR = curR;
+    } else {
+        cdc::Vector3 startPos;
+        startPos.x = startMat->col3.x + gen->lastStartingOffset.x;
+        startPos.y = startMat->col3.y + gen->lastStartingOffset.y;
+        startPos.z = startMat->col3.z + gen->lastStartingOffset.z;
+        startPos.w = startMat->col3.w;
+        TRANS_TransToDrawVertexVec(&prevCenter, &startPos);
+        quad[0].color = gen->currentStartColor;
+        quad[2].color = gen->currentStartColor;
     }
 
-    if (validQuads > 0) {
-        DRAW_DrawQuads2D(blendMode, gen->tpageid, quads, validQuads);
-    }
+    quad[0].u = 0.0f;
+    quad[0].v = 0.0f;
+    quad[1].u = 0.0f;
+    quad[1].v = 1.0f;
+    quad[2].u = 1.0f;
+    quad[2].v = 0.0f;
+    quad[3].u = 1.0f;
+    quad[3].v = 1.0f;
 
-    SCRATCHPAD_Free(quadBytes);
-    SCRATCHPAD_Free(spineBytes);
+    int segIdx = 0;
+    _FX_PRIM* prevPrim = nullptr;
+    const bool axisX = (flagBits & 0x10u) != 0;
+    const bool axisY = (flagBits & 0x20u) != 0;
+
+    do {
+        _FX_PRIM* nextPrim = static_cast<_FX_PRIM*>(prim->ptrs.raw);
+
+        DRAWVERTEX targetProj;
+        if (nextPrim != nullptr) {
+            TRANS_TransToDrawVertexVec(&targetProj, &nextPrim->position);
+        } else {
+            TRANS_TransToDrawVertexVec(&targetProj, &prim->position);
+        }
+
+        float scaledWidth = halfProjDist * prim->v0.x;
+        const unsigned int primColor = prim->color;
+        if ((prim->flags & 0x80u) != 0 && prim->v0.y != 1.0f) {
+            scaledWidth *= prim->v0.y;
+        }
+
+        float offX = 0.0f;
+        float offY = 0.0f;
+        if (axisX) {
+            offX = scaledWidth / (targetProj.z * 320.0f);
+            offY = 0.0f;
+        } else if (axisY) {
+            offX = 0.0f;
+            offY = scaledWidth / (targetProj.z * 320.0f);
+        } else {
+            const float dx = targetProj.x - prevCenter.x;
+            const float dy = targetProj.y - prevCenter.y;
+            const float denom = std::sqrt(dx * dx + dy * dy) * targetProj.z * 320.0f;
+            if (denom != 0.0f) {
+                const float invDenom = 1.0f / denom;
+                offX = dy * scaledWidth * invDenom;
+                offY = dx * scaledWidth * invDenom;
+            }
+        }
+
+        DRAWVERTEX curCenter;
+        TRANS_TransToDrawVertexVec(&curCenter, &prim->position);
+
+        quad[3].x = curCenter.x - offX;
+        quad[3].y = curCenter.y + offY;
+        quad[3].z = curCenter.z;
+        quad[1].x = curCenter.x + offX;
+        quad[1].y = curCenter.y - offY;
+        quad[1].z = curCenter.z;
+        quad[1].color = primColor;
+        quad[3].color = primColor;
+
+        if (segIdx == 0) {
+            if (hasBladeStart != 0) {
+                const int ax = static_cast<int>(quad[3].x - quad[2].x);
+                const int by = static_cast<int>(quad[1].y - quad[0].y);
+                const int bx = static_cast<int>(quad[1].x - quad[0].x);
+                const int ay = static_cast<int>(quad[3].y - quad[2].y);
+                if (ax * by - bx * ay < 0) {
+                    const float tmpX = static_cast<float>(static_cast<int>(quad[0].x));
+                    const float tmpY = static_cast<float>(static_cast<int>(quad[0].y));
+                    const float tmpZ = static_cast<float>(static_cast<int>(quad[0].z));
+                    quad[0].x = quad[2].x;
+                    quad[0].y = quad[2].y;
+                    quad[0].z = quad[2].z;
+                    quad[2].x = tmpX;
+                    quad[2].y = tmpY;
+                    quad[2].z = tmpZ;
+                }
+            } else {
+                quad[2].x = prevCenter.x - offX;
+                quad[2].y = prevCenter.y + offY;
+                quad[2].z = prevCenter.z;
+                quad[0].x = prevCenter.x + offX;
+                quad[0].y = prevCenter.y - offY;
+                quad[0].z = prevCenter.z;
+                quad[2].color = primColor;
+                quad[0].color = primColor;
+            }
+        }
+
+        if (canDraw != 0 && curCenter.z > 20.0f) {
+            DRAW_DrawQuads2D(blendMode, static_cast<int>(prim->tpageid), quad, 1);
+            canDraw = 1;
+        } else {
+            canDraw = (curCenter.z > 20.0f) ? 1 : 0;
+        }
+
+        if (prim->timeToLive == 0) {
+            if (prevPrim != nullptr) {
+                prevPrim->ptrs.raw = nextPrim;
+            } else {
+                gen->prim_ptr = nextPrim;
+            }
+            Call_FX_Die(prim, fxTracker);
+        } else {
+            prevPrim = prim;
+        }
+
+        prevCenter.x = curCenter.x;
+        prevCenter.y = curCenter.y;
+        prevCenter.z = curCenter.z;
+
+        quad[2] = quad[3];
+        quad[0] = quad[1];
+        quad[2].u = 1.0f;
+        quad[2].v = 0.0f;
+        quad[0].u = 0.0f;
+        quad[0].v = 0.0f;
+
+        prim = nextPrim;
+        ++segIdx;
+    } while (prim != nullptr);
+
+    SCRATCHPAD_Free(0x200u);
 }
 
 // Retail 0x00449270 / PDB 0x0044a590
