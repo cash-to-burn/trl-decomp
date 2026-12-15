@@ -139,6 +139,17 @@ set(TRL_HOOK_TIER14_FSFX_SRCS
     "${TRL_SRC_DIR}/cdc/runtime/cdcRender/pc/fsfx/PCWaterEffect.cpp"
 )
 
+# Tier 15 Core Gameplay Systems (List, GameValue, Rewards, stats, unlocks, chronicle, TimeTrial)
+set(TRL_HOOK_TIER15_GAMEPLAY_SRCS
+    "${TRL_SRC_DIR}/game/List.cpp"
+    "${TRL_SRC_DIR}/game/GameValue.cpp"
+    "${TRL_SRC_DIR}/game/Rewards.cpp"
+    "${TRL_SRC_DIR}/game/stats.cpp"
+    "${TRL_SRC_DIR}/game/unlocks.cpp"
+    "${TRL_SRC_DIR}/game/chronicle.cpp"
+    "${TRL_SRC_DIR}/game/TimeTrial.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -157,6 +168,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier12_env_ui.cpp
     hooks_tier13_ui_core.cpp
     hooks_tier14_fsfx.cpp
+    hooks_tier15_gameplay.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -173,6 +185,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER12_ENV_UI_SRCS}
     ${TRL_HOOK_TIER13_UI_CORE_SRCS}
     ${TRL_HOOK_TIER14_FSFX_SRCS}
+    ${TRL_HOOK_TIER15_GAMEPLAY_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -220,6 +233,9 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--defsym,_s_playerInstance=0x010E52BC
     -Wl,--defsym,_s_timeScale=0x010E53D8
     -Wl,--defsym,_gRndSeed=0x010E591C
+    -Wl,--defsym,_globalInfo=0x010C0998
+    -Wl,--defsym,_GlobalSave=0x0113F794
+    -Wl,--defsym,_GlobalSaved=0x0113F798
     -Wl,--defsym,__ZN3cdc15PCDeviceManager11s_pInstanceE=0x01392D58
     -Wl,--defsym,__ZN3cdc5Alloc13s_initializedE=0x01159CF4
     -Wl,--defsym,__ZN3cdc5Alloc14s_defAllocatorE=0x01159CFC

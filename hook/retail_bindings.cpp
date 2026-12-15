@@ -10,9 +10,13 @@
 #include "cdc/runtime/cdcMath/Math.h"
 #include "cdc/runtime/cdcRender/pc/shared/PCDeviceManager.h"
 #include "game/Multibody/collision/CollideBoxAndBox.h"
+#include "game/Save/MSSave.h"
+#include "game/Save/SaveInfo.h"
 #include "game/anim/footlockcontroller.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
+#include "game/gameloop.h"
+#include "game/pc/pclocals.h"
 #include "game/player/player.h"
 #include "game/player/playerik.h"
 #include "game/state.h"
@@ -441,4 +445,132 @@ float FilteredInput::GetZDir()
 void FootLockController::RelocateLockPoint(const cdc::Vector3& offset)
 {
     reinterpret_cast<void(__thiscall*)(FootLockController*, const cdc::Vector3&)>(0x00477E20)(this, offset);
+}
+
+// ============================================================================
+// Tier 15 Core Gameplay retail bindings (SaveInfo / GameLoop / pclocals)
+// ============================================================================
+
+extern "C" {
+
+// 0x004E4010
+void localstr_set_language(int langId)
+{
+    reinterpret_cast<void(__cdecl*)(int)>(0x004E4010)(langId);
+}
+
+// 0x0044F710
+void GAMELOOP_ResetGameStates(void)
+{
+    reinterpret_cast<void(__cdecl*)()>(0x0044F710)();
+}
+
+// 0x0044FDE0
+void GAMELOOP_SetLoadingDisplay(int display)
+{
+    reinterpret_cast<void(__cdecl*)(int)>(0x0044FDE0)(display);
+}
+
+// 0x00451360
+void GAMELOOP_ChangeMode(int newMode)
+{
+    reinterpret_cast<void(__cdecl*)(int)>(0x00451360)(newMode);
+}
+
+} // extern "C"
+
+// 0x005BD990
+int SAVE_GetCurrentChapter()
+{
+    return reinterpret_cast<int(__cdecl*)()>(0x005BD990)();
+}
+
+// 0x005BE570
+void SAVE_SetLevelStartPlayTime(int chapter, uint64_t playTime)
+{
+    reinterpret_cast<void(__cdecl*)(int, uint64_t)>(0x005BE570)(chapter, playTime);
+}
+
+// 0x005BE6F0
+void SAVE_SaveCheckpointReplayGameRewards()
+{
+    reinterpret_cast<void(__cdecl*)()>(0x005BE6F0)();
+}
+
+// 0x005BE7F0
+void SAVE_SetCurrentChapterPercentComplete(unsigned int percent, bool updateSaved)
+{
+    reinterpret_cast<void(__cdecl*)(unsigned int, bool)>(0x005BE7F0)(percent, updateSaved);
+}
+
+// 0x005BE820
+bool SAVE_IsCurrentChapterCompleted()
+{
+    return reinterpret_cast<bool(__cdecl*)()>(0x005BE820)();
+}
+
+// 0x005BE850
+bool SAVE_WasChapterCompleted(int chapter)
+{
+    return reinterpret_cast<bool(__cdecl*)(int)>(0x005BE850)(chapter);
+}
+
+// 0x005BE8A0
+bool SAVE_WasChapterTimeTrialCompleted(int chapter)
+{
+    return reinterpret_cast<bool(__cdecl*)(int)>(0x005BE8A0)(chapter);
+}
+
+// 0x005BE900
+bool SAVE_WereAllTimeTrialsCompleted()
+{
+    return reinterpret_cast<bool(__cdecl*)()>(0x005BE900)();
+}
+
+// 0x005BE970
+bool SAVE_WasChapterCompletedOnHard(int chapter)
+{
+    return reinterpret_cast<bool(__cdecl*)(int)>(0x005BE970)(chapter);
+}
+
+// 0x005BE9E0
+bool SAVE_WasMansionPuzzleCompleted()
+{
+    return reinterpret_cast<bool(__cdecl*)()>(0x005BE9E0)();
+}
+
+// 0x005BEA00
+bool SAVE_RememberPickedUpReward(int uniqueID)
+{
+    return reinterpret_cast<bool(__cdecl*)(int)>(0x005BEA00)(uniqueID);
+}
+
+// 0x005BEA50
+void SAVE_RekillPickedUpRewards()
+{
+    reinterpret_cast<void(__cdecl*)()>(0x005BEA50)();
+}
+
+// 0x005BECF0
+void SAVE_ClearChapterForReplay(int chapter, bool save)
+{
+    reinterpret_cast<void(__cdecl*)(int, bool)>(0x005BECF0)(chapter, save);
+}
+
+// 0x005BEDB0
+SaveGameFlow* SAVE_GetSaveFlow(int chapter)
+{
+    return reinterpret_cast<SaveGameFlow*(__cdecl*)(int)>(0x005BEDB0)(chapter);
+}
+
+// 0x005C05F0
+void SAVE_SaveEverythingInMemory()
+{
+    reinterpret_cast<void(__cdecl*)()>(0x005C05F0)();
+}
+
+// 0x005BB5C0
+MSSave* MSSavePtr()
+{
+    return reinterpret_cast<MSSave*(__cdecl*)()>(0x005BB5C0)();
 }

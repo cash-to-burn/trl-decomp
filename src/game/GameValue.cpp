@@ -76,7 +76,7 @@ inline void PADSHOCK_Shock1(int time, int volume)
 }
 
 // 0x004e5d00: Menu condition dispatch table lookup (condition 0x14 = IsMansionChapter)
-using MenuConditionFn = bool (*)();
+using MenuConditionFn = bool (*)(void*);
 inline MenuConditionFn GetMenuConditionFn(int conditionId)
 {
     return reinterpret_cast<MenuConditionFn (*)(int)>(0x004e5d00)(conditionId);
@@ -84,6 +84,22 @@ inline MenuConditionFn GetMenuConditionFn(int conditionId)
 
 constexpr int kSavedOptionCount = 33;
 
+#ifdef TRL_USE_RETAIL_GLOBALS
+inline GameValueEntry* GetGameValueTable()
+{
+    return reinterpret_cast<GameValueEntry*>(0x00f14710u);
+}
+#define s_gameValueTable GetGameValueTable()
+#define sSavedOptions (reinterpret_cast<float*>(0x010c26a8u))
+#define s_gameTextIDs (reinterpret_cast<int16_t*>(0x010c272cu))
+#define g_timeTrialDisplaySeconds (*reinterpret_cast<float*>(0x010c2744u))
+#define sOptionsSaved (*reinterpret_cast<bool*>(0x010c2748u))
+#define g_pcContrast (*reinterpret_cast<int*>(0x00f12710u))
+#define g_pcBrightness (*reinterpret_cast<int*>(0x00f48a48u))
+#define g_pcMouseSensitivityInt (*reinterpret_cast<int*>(0x00f11c8cu))
+#define g_pcMouseSensitivityScale (*reinterpret_cast<float*>(0x00f12730u))
+#define s_currentCostumeObjectID (*reinterpret_cast<int*>(0x010e56e4u))
+#else
 struct GameValueTableInit {
     GameValueEntry entries[kGameValueCount];
 
@@ -141,8 +157,15 @@ int g_pcContrast = 0;                                                 // 0x00f12
 int g_pcBrightness = 0;                                               // 0x00f48a48
 int g_pcMouseSensitivityInt = 0;                                      // 0x00f11c8c
 float g_pcMouseSensitivityScale = 3.6f;                               // 0x00f12730
-void** g_inputSystemDevices = reinterpret_cast<void**>(0x011015c0);   // [2] = InputRemapDevice*
 int s_currentCostumeObjectID = 0;                                     // 0x010e56e4
+#endif
+
+// Retail 0x011015c0 holds InputSystem*; InputRemapDevice* is at [InputSystem + 0x08]
+inline void* GetGamepadRemapDevice()
+{
+    void** inputSys = *reinterpret_cast<void***>(0x011015c0u);
+    return inputSys[2];
+}
 
 struct CostumeSlotMapping {
     float costumeId;
@@ -342,13 +365,13 @@ void GVApplyMouseSensitivity(float value)
 // 0x00452470 (PDB: 0x004539d0 / ?GVApplyGamepadInvertX@@YAXM@Z)
 void GVApplyGamepadInvertX(float value)
 {
-    InputRemapDevice_InvertAxis(g_inputSystemDevices[2], 2, value != 0.0f);
+    InputRemapDevice_InvertAxis(GetGamepadRemapDevice(), 2, value != 0.0f);
 }
 
 // 0x004524b0 (PDB: 0x00453a10 / ?GVApplyGamepadInvertY@@YAXM@Z)
 void GVApplyGamepadInvertY(float value)
 {
-    InputRemapDevice_InvertAxis(g_inputSystemDevices[2], 3, value != 0.0f);
+    InputRemapDevice_InvertAxis(GetGamepadRemapDevice(), 3, value != 0.0f);
 }
 
 // 0x004524f0 (PDB: 0x00453a50 / ?GVApplyCombatMode@@YAXM@Z)
@@ -550,7 +573,7 @@ void GVApplyPlayerCostume(float value)
 {
     const int costumeVal = static_cast<int>(value);
     const MenuConditionFn isMansionFn = GetMenuConditionFn(0x14);
-    const bool isMansion = isMansionFn();
+    const bool isMansion = isMansionFn(nullptr);
 
     if (isMansion) {
         GlobalSave->mansionPlayerCostume = static_cast<int16_t>(costumeVal);
