@@ -18,6 +18,7 @@
 #include "log.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <windows.h>
 
 namespace {
@@ -37,6 +38,26 @@ int g_resolvedExports = 0;
 
 volatile LONG g_winmmLoadState = 0; // 0 = uninit, 1 = loading, 2 = loaded
 volatile LONG g_hookInitState = 0;  // 0 = uninit, 1 = initing, 2 = installed
+int g_maxTier = 17;
+int g_skipTier = 0;
+
+static bool IsTierEnabled(int tier)
+{
+    return tier <= g_maxTier && tier != g_skipTier;
+}
+
+static void ReadTierEnvOverrides()
+{
+    char buf[32] = {};
+    if (GetEnvironmentVariableA("TRL_MAX_TIER", buf, sizeof(buf)) > 0) {
+        g_maxTier = std::atoi(buf);
+        HookLog("ENV override: TRL_MAX_TIER=%d", g_maxTier);
+    }
+    if (GetEnvironmentVariableA("TRL_SKIP_TIER", buf, sizeof(buf)) > 0) {
+        g_skipTier = std::atoi(buf);
+        HookLog("ENV override: TRL_SKIP_TIER=%d", g_skipTier);
+    }
+}
 
 } // namespace
 
@@ -103,23 +124,25 @@ static void HookSystem_InstallOnce()
                 static_cast<unsigned long>(GetLastError()));
     }
 
-    HooksTier1_Install();
-    HooksTier2_Install();
-    HooksTier3_Install();
-    HooksTier4_Install();
-    HooksTier5_Install();
-    HooksTier6_Install();
-    HooksTier7_Install();
-    HooksTier8_Install();
-    HooksTier9_Install();
-    HooksTier10_Install();
-    HooksTier11_Install();
-    HooksTier12_Install();
-    HooksTier13_Install();
-    HooksTier14_Install();
-    HooksTier15_Install();
-    HooksTier16_Install();
-    HooksTier17_Install();
+    ReadTierEnvOverrides();
+
+    if (IsTierEnabled(1))  HooksTier1_Install();
+    if (IsTierEnabled(2))  HooksTier2_Install();
+    if (IsTierEnabled(3))  HooksTier3_Install();
+    if (IsTierEnabled(4))  HooksTier4_Install();
+    if (IsTierEnabled(5))  HooksTier5_Install();
+    if (IsTierEnabled(6))  HooksTier6_Install();
+    if (IsTierEnabled(7))  HooksTier7_Install();
+    if (IsTierEnabled(8))  HooksTier8_Install();
+    if (IsTierEnabled(9))  HooksTier9_Install();
+    if (IsTierEnabled(10)) HooksTier10_Install();
+    if (IsTierEnabled(11)) HooksTier11_Install();
+    if (IsTierEnabled(12)) HooksTier12_Install();
+    if (IsTierEnabled(13)) HooksTier13_Install();
+    if (IsTierEnabled(14)) HooksTier14_Install();
+    if (IsTierEnabled(15)) HooksTier15_Install();
+    if (IsTierEnabled(16)) HooksTier16_Install();
+    if (IsTierEnabled(17)) HooksTier17_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -156,41 +179,41 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
     }
     case DLL_PROCESS_DETACH:
         if (g_hookInitState == 2) {
-            HooksTier1_LogSummary();
-            HooksTier2_LogSummary();
-            HooksTier3_LogSummary();
-            HooksTier4_LogSummary();
-            HooksTier5_LogSummary();
-            HooksTier6_LogSummary();
-            HooksTier7_LogSummary();
-            HooksTier8_LogSummary();
-            HooksTier9_LogSummary();
-            HooksTier10_LogSummary();
-            HooksTier11_LogSummary();
-            HooksTier12_LogSummary();
-            HooksTier13_LogSummary();
-            HooksTier14_LogSummary();
-            HooksTier15_LogSummary();
-            HooksTier16_LogSummary();
-            HooksTier17_LogSummary();
+            if (IsTierEnabled(1))  HooksTier1_LogSummary();
+            if (IsTierEnabled(2))  HooksTier2_LogSummary();
+            if (IsTierEnabled(3))  HooksTier3_LogSummary();
+            if (IsTierEnabled(4))  HooksTier4_LogSummary();
+            if (IsTierEnabled(5))  HooksTier5_LogSummary();
+            if (IsTierEnabled(6))  HooksTier6_LogSummary();
+            if (IsTierEnabled(7))  HooksTier7_LogSummary();
+            if (IsTierEnabled(8))  HooksTier8_LogSummary();
+            if (IsTierEnabled(9))  HooksTier9_LogSummary();
+            if (IsTierEnabled(10)) HooksTier10_LogSummary();
+            if (IsTierEnabled(11)) HooksTier11_LogSummary();
+            if (IsTierEnabled(12)) HooksTier12_LogSummary();
+            if (IsTierEnabled(13)) HooksTier13_LogSummary();
+            if (IsTierEnabled(14)) HooksTier14_LogSummary();
+            if (IsTierEnabled(15)) HooksTier15_LogSummary();
+            if (IsTierEnabled(16)) HooksTier16_LogSummary();
+            if (IsTierEnabled(17)) HooksTier17_LogSummary();
             if (lpvReserved == nullptr) {
-                HooksTier17_Remove();
-                HooksTier16_Remove();
-                HooksTier15_Remove();
-                HooksTier14_Remove();
-                HooksTier13_Remove();
-                HooksTier12_Remove();
-                HooksTier11_Remove();
-                HooksTier10_Remove();
-                HooksTier9_Remove();
-                HooksTier8_Remove();
-                HooksTier7_Remove();
-                HooksTier6_Remove();
-                HooksTier5_Remove();
-                HooksTier4_Remove();
-                HooksTier3_Remove();
-                HooksTier2_Remove();
-                HooksTier1_Remove();
+                if (IsTierEnabled(17)) HooksTier17_Remove();
+                if (IsTierEnabled(16)) HooksTier16_Remove();
+                if (IsTierEnabled(15)) HooksTier15_Remove();
+                if (IsTierEnabled(14)) HooksTier14_Remove();
+                if (IsTierEnabled(13)) HooksTier13_Remove();
+                if (IsTierEnabled(12)) HooksTier12_Remove();
+                if (IsTierEnabled(11)) HooksTier11_Remove();
+                if (IsTierEnabled(10)) HooksTier10_Remove();
+                if (IsTierEnabled(9))  HooksTier9_Remove();
+                if (IsTierEnabled(8))  HooksTier8_Remove();
+                if (IsTierEnabled(7))  HooksTier7_Remove();
+                if (IsTierEnabled(6))  HooksTier6_Remove();
+                if (IsTierEnabled(5))  HooksTier5_Remove();
+                if (IsTierEnabled(4))  HooksTier4_Remove();
+                if (IsTierEnabled(3))  HooksTier3_Remove();
+                if (IsTierEnabled(2))  HooksTier2_Remove();
+                if (IsTierEnabled(1))  HooksTier1_Remove();
                 if (g_realWinmm != nullptr) {
                     FreeLibrary(g_realWinmm);
                     g_realWinmm = nullptr;
