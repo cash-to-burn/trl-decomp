@@ -271,10 +271,19 @@ inline cdc::RenderFSEffect* CallDtpGetPointer(uint32_t dtpid) {
 #endif
 }
 
-// Retail: 0x0045fb40 / 0x00426b00 — builds plane (n, d) and computes signed distance n.pt - d
-inline float SignedDistanceToPortalPlane(const cdc::Vector& v0, const cdc::Vector& normal, const cdc::Vector& pt) {
-    const float d = normal.x * v0.x + normal.y * v0.y + normal.z * v0.z;
-    return (normal.x * pt.x + normal.y * pt.y + normal.z * pt.z) - d;
+// Retail: 0x0045fb40 (MATH3D_NearestPointOnPlane) + 0x00426b00 (3D Euclidean distance)
+inline float NearestPointOnPortalPlane(const cdc::Vector& v0, const cdc::Vector& normal,
+                                       const cdc::Vector& pt, cdc::Vector* outNearest) {
+    const float planeD = normal.x * v0.x + normal.y * v0.y + normal.z * v0.z;
+    const float signedDist = (normal.x * pt.x + normal.y * pt.y + normal.z * pt.z) - planeD;
+    outNearest->x = pt.x - normal.x * signedDist;
+    outNearest->y = pt.y - normal.y * signedDist;
+    outNearest->z = pt.z - normal.z * signedDist;
+    outNearest->w = pt.w;
+    const float dx = outNearest->x - pt.x;
+    const float dy = outNearest->y - pt.y;
+    const float dz = outNearest->z - pt.z;
+    return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 
 // Retail: 0x0045fdb0 — Euclidean distance from point `pt` to 3D line segment [a, b]
@@ -796,7 +805,7 @@ void TERRAIN_DrawUnits(StreamUnit* unit) {
             clipRight = static_cast<float>(x + w) * 512.0f * kInv512;
             clipBottom = static_cast<float>(y + h) * 384.0f * kInv448;
 
-            if ((clipRight - clipLeft) > minClipW && (clipBottom - clipTop) > minClipH) {
+            if ((clipRight - clipLeft) >= minClipW && (clipBottom - clipTop) >= minClipH) {
                 CallCameraSetClipRect(cam);
                 TERRAIN_CommonRenderLevel(reinterpret_cast<StreamUnit*>(u));
             }
@@ -951,14 +960,15 @@ void TERRAIN_CalculateFogging(StreamUnit* unit) {
         const cdc::Vector& v3 = *reinterpret_cast<const cdc::Vector*>(portal + 0x80);
         const cdc::Vector& normal = *reinterpret_cast<const cdc::Vector*>(portal + 0x90);
 
-        const float planeDist = SignedDistanceToPortalPlane(v0, normal, focusPos);
+        cdc::Vector nearestPt;
+        const float planeDist = NearestPointOnPortalPlane(v0, normal, focusPos, &nearestPt);
         float rem = blendDist - planeDist;
         if (rem <= 0.0f) {
             continue;
         }
 
-        if (!OLDCOLLIDE_PointInTrianglef(&v0, &v1, &v3, &focusPos, &normal) &&
-            !OLDCOLLIDE_PointInTrianglef(&v1, &v2, &v3, &focusPos, &normal)) {
+        if (!OLDCOLLIDE_PointInTrianglef(&v0, &v1, &v3, &nearestPt, &normal) &&
+            !OLDCOLLIDE_PointInTrianglef(&v1, &v2, &v3, &nearestPt, &normal)) {
             float minEdgeDist = blendDist + 1.0f;
             float d = DistPointToSegment3D(v0, v1, focusPos);
             if (d < minEdgeDist) {

@@ -61,21 +61,21 @@ static const TerrainD3DVertexElement9 kTerrainDeclVMOEnv[] = {
     { 255, 0, 17, 0, 0,  0 }, // D3DDECL_END()
 };
 
-// Retail dynamic light entry (stride 0x64 at 0x010e4c60)
+// Retail dynamic light entry (stride 0x64 at 0x010e4c60, matching LightInstance in Light3d.h)
 struct TerrainDynamicLight {
     float posX;         // +0x00
     float posY;         // +0x04
     float posZ;         // +0x08
-    float pad0C;        // +0x0c
+    float radius;       // +0x0c
     float colorR;       // +0x10
     float colorG;       // +0x14
     float colorB;       // +0x18
-    float pad1C;        // +0x1c
-    int32_t enabled;    // +0x20
-    float radius;       // +0x24
-    uint8_t pad28[0x3c];// +0x28..0x63
+    int32_t enabled;    // +0x1c (LightInstance::lightInstance pointer; non-null = active)
+    uint8_t pad20[0x44];// +0x20..0x63
 };
 static_assert(sizeof(TerrainDynamicLight) == 0x64, "TerrainDynamicLight size mismatch");
+static_assert(offsetof(TerrainDynamicLight, radius) == 0x0c, "TerrainDynamicLight::radius offset mismatch");
+static_assert(offsetof(TerrainDynamicLight, enabled) == 0x1c, "TerrainDynamicLight::enabled offset mismatch");
 
 // Retail VMO object entry (stride 0x70 at Terrain::vmoList +0x3c)
 struct TerrainVMOObject {
@@ -519,24 +519,31 @@ int D3D_ActivateLights(uint32_t lightMask)
     const TerrainDynamicLight* lights = g_dynamicLights();
 
     int count = 0;
-    for (int i = 0; i < 16 && count < 6; ++i) {
+    for (int i = 0; i < 16; ++i) {
+        const TerrainDynamicLight& light = lights[i];
+        if (light.enabled == 0 || enabledFlags[i] == 0u) {
+            continue;
+        }
+        if (light.colorR == 0.0f && light.colorG == 0.0f && light.colorB == 0.0f) {
+            continue;
+        }
         if ((lightMask & (1u << i)) == 0u) {
             continue;
         }
-        if (enabledFlags[i] == 0u) {
-            continue;
+        if (count == 6) {
+            break;
         }
-        const TerrainDynamicLight& light = lights[i];
         const float radius = light.radius;
-        const float colorScale = (1.0f / 256.0f) / radius;
+        const float invRadius = 1.0f / radius;
+        constexpr float kInv256 = 1.0f / 256.0f; // retail 0x00efd9f0
         float* dst = &constants[count * 8];
         dst[0] = light.posX;
         dst[1] = light.posY;
         dst[2] = light.posZ;
         dst[3] = radius;
-        dst[4] = light.colorR * colorScale;
-        dst[5] = light.colorG * colorScale;
-        dst[6] = light.colorB * colorScale;
+        dst[4] = (invRadius * light.colorR) * kInv256;
+        dst[5] = (invRadius * light.colorG) * kInv256;
+        dst[6] = (invRadius * light.colorB) * kInv256;
         dst[7] = 0.0f;
         ++count;
     }
@@ -783,31 +790,41 @@ bool TerrainDrawable::Compare(uint32_t pass, TerrainDrawableBase* otherBase)
 // Retail: 0x0040af10 | PDB: 0x0040b6d0
 uint32_t BuildLightList(OctreeSphere* sphere, uint32_t lightMask)
 {
-    if (lightMask == 0u) {
-        return 0u;
+    (void)lightMask;
+    const uint8_t* enabledFlags = g_lightEnabledFlags();
+    const TerrainDynamicLight* lights = g_dynamicLights();
+
+    uint32_t candidateMask = 0xffffu;
+    for (int i = 0; i < 16; ++i) {
+        const TerrainDynamicLight& light = lights[i];
+        if (light.enabled == 0 || enabledFlags[i] == 0u ||
+            (light.colorR == 0.0f && light.colorG == 0.0f && light.colorB == 0.0f)) {
+            candidateMask &= ~(1u << i);
+        }
     }
 
     const TerrainGroup* group = g_curTerrainGroup();
-    const float sx = static_cast<float>(sphere->x) + group->globalOffset.x;
-    const float sy = static_cast<float>(sphere->y) + group->globalOffset.y;
-    const float sz = static_cast<float>(sphere->z) + group->globalOffset.z;
-    const float sr = static_cast<float>(sphere->radius);
+    const float sx = sphere->x;
+    const float sy = sphere->y;
+    const float sz = sphere->z;
+    const float sr = sphere->radius;
+    const float gx = group->globalOffset.x;
+    const float gy = group->globalOffset.y;
+    const float gz = group->globalOffset.z;
 
-    const TerrainDynamicLight* lights = g_dynamicLights();
     uint32_t activeMask = 0u;
-
     for (int i = 0; i < 16; ++i) {
         const uint32_t bit = 1u << i;
-        if ((lightMask & bit) == 0u) {
+        if ((candidateMask & bit) == 0u) {
             continue;
         }
         const TerrainDynamicLight& light = lights[i];
-        const float dx = sx - light.posX;
-        const float dy = sy - light.posY;
-        const float dz = sz - light.posZ;
+        const float dx = sx - (light.posX - gx);
+        const float dy = sy - (light.posY - gy);
+        const float dz = sz - (light.posZ - gz);
         const float distSq = dx * dx + dy * dy + dz * dz;
-        const float maxDist = sr + light.radius;
-        if (distSq < maxDist * maxDist) {
+        const float maxDist = light.radius + sr;
+        if (maxDist * maxDist > distSq) {
             activeMask |= bit;
         }
     }
@@ -1128,12 +1145,12 @@ void DrawOctreeSphere(OctreeSphere* sphere, uint32_t lightMask, uint32_t shadowM
     const cdc::Vector3 fB = TransformPoint3x4(g_frustumMatB(), sx, sy, sz);
 
     // Reject if outside any of the 6 frustum planes
-    if (fA.x < negRadius ||
-        (g_cameraFarPlane() + radius) < fA.x ||
-        fA.y < negRadius ||
-        fA.z < negRadius ||
-        fB.x < negRadius ||
-        fB.y < negRadius) {
+    if (fA.x <= negRadius ||
+        (g_cameraFarPlane() + radius) <= fA.x ||
+        fA.y <= negRadius ||
+        fA.z <= negRadius ||
+        fB.x <= negRadius ||
+        fB.y <= negRadius) {
         return;
     }
 

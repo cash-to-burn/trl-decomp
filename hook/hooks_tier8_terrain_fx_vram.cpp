@@ -2,6 +2,7 @@
 #include "detour.h"
 #include "log.h"
 
+#include <cmath>
 #include <cstdint>
 #include <windows.h>
 
@@ -140,6 +141,30 @@ enum Tier8Slot {
 
 InlineDetour g_detours[T8_COUNT];
 volatile LONG g_hits[T8_COUNT] = {};
+volatile LONG g_portalDiffs = 0;
+volatile LONG g_fogBadFarPlane = 0;
+bool g_inPortalRetailCheck = false;
+
+struct PortalUnitSnapshot {
+    int16_t x;
+    int16_t y;
+    int16_t w;
+    int16_t h;
+    int32_t drawState;
+};
+
+static void SnapshotPortalUnits(PortalUnitSnapshot out[8])
+{
+    const uint8_t* streamList = reinterpret_cast<const uint8_t*>(0x01158238u);
+    for (int i = 0; i < 8; ++i) {
+        const uint8_t* u = streamList + i * 0x5c;
+        out[i].x = *reinterpret_cast<const int16_t*>(u + 0x3c);
+        out[i].y = *reinterpret_cast<const int16_t*>(u + 0x3e);
+        out[i].w = *reinterpret_cast<const int16_t*>(u + 0x40);
+        out[i].h = *reinterpret_cast<const int16_t*>(u + 0x42);
+        out[i].drawState = *reinterpret_cast<const int32_t*>(u + 0x44);
+    }
+}
 
 inline bool IsMilestone(LONG count)
 {
@@ -301,9 +326,18 @@ void __cdecl Hook_TERRAIN_FSFXStack_Relocate(const cdc::Vector3& offset)
 void __cdecl Hook_TERRAIN_CalculateFogging(StreamUnit* unit)
 {
     ::TERRAIN_CalculateFogging(unit);
+    const float farPlane = *reinterpret_cast<const float*>(0x010FC850u);
+    if (!std::isfinite(farPlane) || farPlane <= 0.0f) {
+        const LONG bad = InterlockedIncrement(&g_fogBadFarPlane);
+        if (bad <= 10) {
+            HookLog("WARN [TERRAIN_CalculateFogging] bad farPlane=%.3f unit=%p",
+                    static_cast<double>(farPlane), static_cast<void*>(unit));
+        }
+    }
     const LONG hit = InterlockedIncrement(&g_hits[T8_TERRAIN_CalculateFogging]);
     if (hit == 1) {
-        HookLog("FIRST HIT [TERRAIN_CalculateFogging] unit=%p", static_cast<void*>(unit));
+        HookLog("FIRST HIT [TERRAIN_CalculateFogging] unit=%p farPlane=%.1f",
+                static_cast<void*>(unit), static_cast<double>(farPlane));
     } else {
         CheckMilestone("TERRAIN_CalculateFogging", hit);
     }
@@ -311,6 +345,10 @@ void __cdecl Hook_TERRAIN_CalculateFogging(StreamUnit* unit)
 
 int __cdecl Hook_TERRAIN_GetClipRect(StreamUnitPortal* portal, RECT_PSX* rect)
 {
+    if (g_inPortalRetailCheck && g_detours[T8_TERRAIN_GetClipRect].trampoline != nullptr) {
+        using RetailFn = int (__cdecl*)(StreamUnitPortal*, RECT_PSX*);
+        return reinterpret_cast<RetailFn>(g_detours[T8_TERRAIN_GetClipRect].trampoline)(portal, rect);
+    }
     const int ret = ::TERRAIN_GetClipRect(portal, rect);
     const LONG hit = InterlockedIncrement(&g_hits[T8_TERRAIN_GetClipRect]);
     if (hit == 1) {
@@ -323,7 +361,47 @@ int __cdecl Hook_TERRAIN_GetClipRect(StreamUnitPortal* portal, RECT_PSX* rect)
 
 void __cdecl Hook_TERRAIN_DeterminePortals(StreamUnit* unit)
 {
+    PortalUnitSnapshot retailSnap[8];
+    bool haveRetail = false;
+    if (g_detours[T8_TERRAIN_DeterminePortals].trampoline != nullptr) {
+        using RetailFn = void (__cdecl*)(StreamUnit*);
+        g_inPortalRetailCheck = true;
+        reinterpret_cast<RetailFn>(g_detours[T8_TERRAIN_DeterminePortals].trampoline)(unit);
+        g_inPortalRetailCheck = false;
+        SnapshotPortalUnits(retailSnap);
+        haveRetail = true;
+    }
+
     ::TERRAIN_DeterminePortals(unit);
+
+    if (haveRetail) {
+        PortalUnitSnapshot decompSnap[8];
+        SnapshotPortalUnits(decompSnap);
+        for (int i = 0; i < 8; ++i) {
+            const bool stateDiff = (decompSnap[i].drawState != retailSnap[i].drawState);
+            const bool rectDiff = (decompSnap[i].drawState == 1 && retailSnap[i].drawState == 1) &&
+                                  (decompSnap[i].x != retailSnap[i].x ||
+                                   decompSnap[i].y != retailSnap[i].y ||
+                                   decompSnap[i].w != retailSnap[i].w ||
+                                   decompSnap[i].h != retailSnap[i].h);
+            if (stateDiff || rectDiff) {
+                const LONG d = InterlockedIncrement(&g_portalDiffs);
+                if (d <= 20) {
+                    HookLog("DIFF #%ld [TERRAIN_DeterminePortals] slot=%d "
+                            "decomp=(state=%d rect=%d,%d,%d,%d) retail=(state=%d rect=%d,%d,%d,%d)",
+                            static_cast<long>(d), i,
+                            static_cast<int>(decompSnap[i].drawState),
+                            static_cast<int>(decompSnap[i].x), static_cast<int>(decompSnap[i].y),
+                            static_cast<int>(decompSnap[i].w), static_cast<int>(decompSnap[i].h),
+                            static_cast<int>(retailSnap[i].drawState),
+                            static_cast<int>(retailSnap[i].x), static_cast<int>(retailSnap[i].y),
+                            static_cast<int>(retailSnap[i].w), static_cast<int>(retailSnap[i].h));
+                }
+                break;
+            }
+        }
+    }
+
     const LONG hit = InterlockedIncrement(&g_hits[T8_TERRAIN_DeterminePortals]);
     if (hit == 1) {
         HookLog("FIRST HIT [TERRAIN_DeterminePortals] unit=%p", static_cast<void*>(unit));
@@ -570,4 +648,6 @@ void HooksTier8_LogSummary()
                 g_detours[i].installed ? "ACTIVE" : "INACTIVE",
                 static_cast<long>(g_hits[i]));
     }
+    HookLog("  (Diagnostics: TERRAIN_DeterminePortals diffs=%ld, TERRAIN_CalculateFogging badFarPlane=%ld)",
+            static_cast<long>(g_portalDiffs), static_cast<long>(g_fogBadFarPlane));
 }
