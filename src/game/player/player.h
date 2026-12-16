@@ -718,7 +718,9 @@ struct Player {
     /* 0xba0 */ Instance* jumpTargetInst;
     /* 0xba4 */ uint8_t padBA4[0xc00 - 0xba4];
     /* 0xc00 */ MarkUpBox* attachedMarkup;
-    /* 0xc04 */ uint8_t padC04[0xc74 - 0xc04];
+    /* 0xc04 */ uint8_t padC04[0xc30 - 0xc04];
+    /* 0xc30 */ cdc::Vector3 attachedMarkupNormal;
+    /* 0xc40 */ uint8_t padC40[0xc74 - 0xc40];
     /* 0xc74 */ MarkUpBox* lastAttachedMarkup;
     /* 0xc78 */ float lastAttachedMarkupT;
     /* 0xc7c */ int lastAttachedMarkupPState;

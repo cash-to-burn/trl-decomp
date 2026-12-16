@@ -25,7 +25,7 @@ void AngleMoveToward(float* current, float target, float step); // 0x0048cc50 (P
 void Decouple_AngleMoveToward(float* current, float target, float step); // 0x0048cc70 (PDB: 0x0048e780)
 float CAMERA_CalcZRotation(const cdc::Vector3* target, const cdc::Vector3* source); // 0x0048d340 (PDB: 0x0048ee50)
 float CAMERA_AngleDifference(float a, float b); // 0x0048d380 (PDB: 0x0048ee90)
-float CAMERA_LimitRotation(Camera* camera, float rotZ); // 0x0048d410 (PDB: 0x0048ef20)
+float CAMERA_LimitRotation(Camera* camera, float rotZ, int useSoftRange = 0); // 0x0048d410 (PDB: 0x0048ef20)
 void CAMERA_CalcPosition(cdc::Vector3* outPos, const cdc::Vector3* focusPos, const cdc::Euler* rot, float dist); // 0x0048d580 (PDB: 0x0048f090)
 
 #endif // GAME_CAMERA_CAMERASUPPORT_H

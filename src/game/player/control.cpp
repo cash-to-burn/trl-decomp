@@ -3,13 +3,21 @@
 #include "game/physicslegacy.h"
 
 // Subsystem globals (Original: f:\tr7\game\player\control.c)
+#ifndef TRL_USE_RETAIL_GLOBALS
 Force ExternalForces[4] = {};          // 0x01118720 (PDB seg3:0x00209980)
+#endif
 
 namespace {
 
+#ifdef TRL_USE_RETAIL_GLOBALS
+static float& FallMaxZSpeed = *reinterpret_cast<float*>(0x01118710);
+static float& FallMaxSideSpeed = *reinterpret_cast<float*>(0x01118714);
+static cdc::Vector3& InitialVel = *reinterpret_cast<cdc::Vector3*>(0x011187a0);
+#else
 float FallMaxZSpeed = 0.0f;            // 0x01118710 (PDB seg3:0x00209970)
 float FallMaxSideSpeed = 0.0f;         // 0x01118714 (PDB seg3:0x00209974)
 cdc::Vector3 InitialVel = {};          // 0x011187a0 (PDB seg3:0x00209a00)
+#endif
 
 // 0x005b3260 (PDB: 0x005b5b60 / LPROC ApplyExternalLocalForces)
 void ApplyExternalLocalForces(Player* player, Instance* instance, Force* Forces, int MaxForces, cdc::Vector3* Out)

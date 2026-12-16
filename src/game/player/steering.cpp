@@ -32,10 +32,12 @@ inline cdc::Vector3 MulComp(const cdc::Vector3& a, const cdc::Vector3& b)
 } // namespace
 
 // Steering globals (steering.obj)
+#ifndef TRL_USE_RETAIL_GLOBALS
 AnimFrameRange** adjustmentTable = nullptr; // 0x011187d0 (PDB: 0x0111ba30)
 float adjustmentMaxSpeed = 0.0f;            // 0x011187d4 (PDB: 0x0111ba34)
 cdc::Euler targetRot = {};                  // 0x011187e0 (PDB: 0x0111ba40)
 cdc::Euler currentRot = {};                 // 0x011187f0 (PDB: 0x0111ba50)
+#endif
 
 // 0x005b7e60 (PDB: 0x005ba7d0 / ?DecodeDirection@@YAHMM@Z)
 int DecodeDirection(float Source, float Destination)
@@ -477,7 +479,11 @@ static void SteerAdjustAnimationRotation(Instance* instance)
 // 0x005b8d10 (PDB: 0x005bb680 / ?ProcessMovement@@YAHPAUInstance@@@Z)
 int ProcessMovement(Instance* instance)
 {
+#ifdef TRL_USE_RETAIL_GLOBALS
+    int& cycleColorIdx = *reinterpret_cast<int*>(0x01118800);
+#else
     static int cycleColorIdx = 0; // 0x01118800 (PDB: 0x0111ba60)
+#endif
 
     const float analogX = gPlayerControl_Enabled
         ? INPUT_instances[0]->GetAxisValue(INPUTAXIS_LANALOGUEX)

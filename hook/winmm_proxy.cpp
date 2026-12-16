@@ -14,6 +14,7 @@
 #include "hooks_tier14_fsfx.h"
 #include "hooks_tier15_gameplay.h"
 #include "hooks_tier16_math_g2_spline_vm.h"
+#include "hooks_tier17_player_camera_phys.h"
 #include "log.h"
 
 #include <cstdio>
@@ -118,6 +119,7 @@ static void HookSystem_InstallOnce()
     HooksTier14_Install();
     HooksTier15_Install();
     HooksTier16_Install();
+    HooksTier17_Install();
 
     InterlockedExchange(&g_hookInitState, 2);
 }
@@ -170,7 +172,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
             HooksTier14_LogSummary();
             HooksTier15_LogSummary();
             HooksTier16_LogSummary();
+            HooksTier17_LogSummary();
             if (lpvReserved == nullptr) {
+                HooksTier17_Remove();
                 HooksTier16_Remove();
                 HooksTier15_Remove();
                 HooksTier14_Remove();

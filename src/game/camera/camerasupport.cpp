@@ -1,6 +1,8 @@
 #include "game/camera/camerasupport.h"
 #include "game/camera/camera.h"
 #include "game/main.h"
+#include "game/player/player.h"
+#include <algorithm>
 #include <cmath>
 
 static const float CS_PI = 3.14159265358979323846f;
@@ -96,7 +98,10 @@ bool CAMERA_FocusInstanceMoved(Camera* camera)
 {
     if (camera->oldFocusInstancePos.x != camera->newFocusInstancePos.x ||
         camera->oldFocusInstancePos.y != camera->newFocusInstancePos.y ||
-        camera->oldFocusInstancePos.z != camera->newFocusInstancePos.z) {
+        camera->oldFocusInstancePos.z != camera->newFocusInstancePos.z ||
+        camera->OldFocusInstanceRot.x != camera->NewFocusInstanceRot.x ||
+        camera->OldFocusInstanceRot.y != camera->NewFocusInstanceRot.y ||
+        camera->OldFocusInstanceRot.z != camera->NewFocusInstanceRot.z) {
         return true;
     }
     return false;
@@ -142,43 +147,55 @@ void Decouple_AngleMoveToward(float* current, float target, float step)
 // 0x0048c6d0 (PDB: 0x0048e1e0)
 void CriticalDampValue(int smoothType, float* current, float target, float* vel, float* acc, float maxVel)
 {
-    if (smoothType == 0) {
+    if (maxVel == 0.0f) {
         *current = target;
         return;
     }
 
-    float factor = 0.25f;
-    switch (smoothType) {
-    case 7:
-        factor = 0.5f;
-        break;
-    case 8:
-        factor = 1.0f / 6.0f;
-        break;
-    case 9:
-        factor = 0.125f;
-        break;
-    default:
-        factor = 0.25f;
-        break;
+    if (maxVel < 0.0f) {
+        maxVel = -4096.0f / maxVel;
     }
 
-    float diff = (target - *current) * factor;
-    float a = diff - *vel;
-    *acc = a;
-    float v = *vel + a;
-    *vel = v;
+    switch (smoothType) {
+    case 0: {
+        float a = (target - *current) * 0.25f - *vel;
+        *acc = a;
+        float v = *vel + a;
+        *vel = v;
+        *current += (v * g_gameTracker.timeMult) * 2.0f;
+        break;
+    }
+    case 3:
+    case 7:
+    case 8:
+    case 9: {
+        float factor = 0.25f;
+        if (smoothType == 7) {
+            factor = 0.5f;
+        } else if (smoothType == 8) {
+            factor = 1.0f / 6.0f;
+        } else if (smoothType == 9) {
+            factor = 0.125f;
+        }
 
-    if (v > maxVel) {
-        *vel = maxVel;
-        *current += maxVel * g_gameTracker.timeMult * 2.0f;
-    } else if (v < -maxVel) {
-        *vel = -maxVel;
-        *current += maxVel * g_gameTracker.timeMult * -2.0f;
-    } else if (smoothType == 0 || smoothType == 1 || smoothType == 6 || smoothType >= 7) {
-        *current += v;
-    } else {
-        *current += v * g_gameTracker.timeMult * 2.0f;
+        float a = (target - *current) * factor - *vel;
+        *acc = a;
+        float v = *vel + a;
+        *vel = v;
+
+        if (v > maxVel) {
+            *vel = maxVel;
+            *current += (maxVel * g_gameTracker.timeMult) * 2.0f;
+        } else if (v < -maxVel) {
+            *vel = -maxVel;
+            *current += (maxVel * g_gameTracker.timeMult) * -2.0f;
+        } else {
+            *current += v;
+        }
+        break;
+    }
+    default:
+        break;
     }
 
     if (*vel == 0.0f) {
@@ -197,10 +214,10 @@ void CriticalDampValueControl(float* current, float target, float* vel, float* a
 
     if (v > maxVel) {
         *vel = maxVel;
-        *current += maxVel * g_gameTracker.timeMult * 2.0f;
+        *current += (maxVel * g_gameTracker.timeMult) * 2.0f;
     } else if (v < -maxVel) {
         *vel = -maxVel;
-        *current += maxVel * g_gameTracker.timeMult * -2.0f;
+        *current += (maxVel * g_gameTracker.timeMult) * -2.0f;
     } else {
         *current += v;
     }
@@ -209,41 +226,113 @@ void CriticalDampValueControl(float* current, float target, float* vel, float* a
 // 0x0048ccc0 (PDB: 0x0048e7d0)
 void CriticalDampPosition(int smoothType, cdc::Vector3* current, const cdc::Vector3* target, cdc::Vector3* vel, cdc::Vector3* acc, float maxVel)
 {
-    CriticalDampValue(smoothType, &current->x, target->x, &vel->x, &acc->x, maxVel);
-    CriticalDampValue(smoothType, &current->y, target->y, &vel->y, &acc->y, maxVel);
-    CriticalDampValue(smoothType, &current->z, target->z, &vel->z, &acc->z, maxVel);
+    if (maxVel == 0.0f) {
+        *current = *target;
+        return;
+    }
+
+    if (maxVel < 0.0f) {
+        maxVel = -4096.0f / maxVel;
+    }
+
+    switch (smoothType) {
+    case 0: {
+        cdc::Vector3 diff = (*target - *current) / 4.0f;
+        *acc = diff - *vel;
+        *vel += *acc;
+        *current += *vel;
+        break;
+    }
+    case 3:
+    case 7:
+    case 8:
+    case 9: {
+        float divisor = 4.0f;
+        if (smoothType == 7) {
+            divisor = 2.0f;
+        } else if (smoothType == 8) {
+            divisor = 6.0f;
+        } else if (smoothType == 9) {
+            divisor = 8.0f;
+        }
+
+        cdc::Vector3 diff = (*target - *current) / divisor;
+        *acc = diff - *vel;
+        *vel += *acc;
+
+        float len = vel->Len3();
+        if (len > maxVel) {
+            *vel = (*vel) * (maxVel / len);
+            *current += (*vel) * g_gameTracker.timeMult;
+        } else {
+            *current += *vel;
+        }
+        break;
+    }
+    case 5: {
+        cdc::Vector3 diff = *target - *current;
+        float len = diff.Len3();
+        if (len < maxVel) {
+            *current = *target;
+        } else {
+            *current += diff * (maxVel / len);
+        }
+        break;
+    }
+    case 6: {
+        cdc::Vector3 diff = *target - *current;
+        *acc = (diff / 4.0f) - *vel;
+
+        if (diff.x > 0.0f) {
+            acc->x = std::min(0.0f, acc->x);
+        } else {
+            acc->x = std::max(0.0f, acc->x);
+        }
+        if (diff.y > 0.0f) {
+            acc->y = std::min(0.0f, acc->y);
+        } else {
+            acc->y = std::max(0.0f, acc->y);
+        }
+        if (diff.z > 0.0f) {
+            acc->z = std::min(0.0f, acc->z);
+        } else {
+            acc->z = std::max(0.0f, acc->z);
+        }
+
+        *vel += *acc;
+        float velLen = vel->Len3();
+        float diffLen = diff.Len3();
+        if (diffLen < velLen) {
+            *current = *target;
+        } else if (velLen < maxVel) {
+            *current += *vel;
+        } else {
+            *vel = (*vel) * (maxVel / velLen);
+            *current += (*vel) * g_gameTracker.timeMult;
+        }
+        break;
+    }
+    default:
+        break;
+    }
 }
 
 // 0x0048d100 (PDB: 0x0048ec10)
 void CriticalDampPositionControl(cdc::Vector3* current, const cdc::Vector3* target, cdc::Vector3* vel, cdc::Vector3* acc, float maxVel, float dampDivisor, float* transition)
 {
-    cdc::Vector3 diff;
-    diff.x = (target->x - current->x) / dampDivisor;
-    diff.y = (target->y - current->y) / dampDivisor;
-    diff.z = (target->z - current->z) / dampDivisor;
+    cdc::Vector3 diff = (*target - *current) / dampDivisor;
+    *acc = diff - *vel;
+    *vel += *acc;
 
-    acc->x = diff.x - vel->x;
-    acc->y = diff.y - vel->y;
-    acc->z = diff.z - vel->z;
-
-    vel->x += acc->x;
-    vel->y += acc->y;
-    vel->z += acc->z;
-
-    float mag = std::sqrt(vel->x * vel->x + vel->y * vel->y + vel->z * vel->z);
-    if (mag > maxVel && mag > 0.0f) {
+    float mag = vel->Len3();
+    if (mag > maxVel) {
         if (transition != nullptr) {
             *transition = 0.0f;
         }
-        float scale = maxVel / mag;
-        vel->x *= scale;
-        vel->y *= scale;
-        vel->z *= scale;
+        *vel = (*vel) * (maxVel / mag);
     }
 
-    current->x += vel->x * g_gameTracker.timeMult;
-    current->y += vel->y * g_gameTracker.timeMult;
-    current->z += vel->z * g_gameTracker.timeMult;
+    *current += (*vel) * g_gameTracker.timeMult;
 }
 
 // 0x0048d200 (PDB: 0x0048ed10)
@@ -251,7 +340,7 @@ void CriticalDampAngle(int smoothType, float* current, float target, float* vel,
 {
     float cur = CAMERA_CircleAnglef(*current);
     float tgt = CAMERA_CircleAnglef(target);
-    if (tgt - cur > CS_PI) {
+    if (tgt - cur >= CS_PI) {
         cur += CS_TWOPI;
     } else if (cur - tgt > CS_PI) {
         tgt += CS_TWOPI;
@@ -265,7 +354,7 @@ void CriticalDampAngleControl(float* current, float target, float* vel, float* a
 {
     float cur = CAMERA_CircleAnglef(*current);
     float tgt = CAMERA_CircleAnglef(target);
-    if (tgt - cur > CS_PI) {
+    if (tgt - cur >= CS_PI) {
         cur += CS_TWOPI;
     } else if (cur - tgt > CS_PI) {
         tgt += CS_TWOPI;
@@ -275,50 +364,59 @@ void CriticalDampAngleControl(float* current, float target, float* vel, float* a
 }
 
 // 0x0048d410 (PDB: 0x0048ef20)
-float CAMERA_LimitRotation(Camera* camera, float rotZ)
+float CAMERA_LimitRotation(Camera* camera, float rotZ, int useSoftRange)
 {
-    if (camera->followRotationRangeStart == 0.0f && camera->followRotationRangeEnd == 0.0f) {
+    if (camera->followRotationRangeStart == camera->followRotationRangeEnd) {
         return rotZ;
     }
-    float wrapped = CAMERA_CircleAnglef(rotZ);
-    float diff = CAMERA_SignedAngleDifference(wrapped, camera->followRotationRangeEnd);
-    if (diff > camera->followRotationRangeSoftRange) {
-        return CAMERA_CircleAnglef(camera->followRotationRangeEnd + camera->followRotationRangeSoftRange);
+
+    float baseAngle = 0.0f;
+    float softRange = 0.0f;
+
+    if (camera->rotationRangePlayerRelative != 0) {
+        baseAngle = CAMERA_CircleAnglef(camera->focusInstance->rotation.z);
+        if (gPlayer->attachedMarkup != nullptr) {
+            baseAngle = CAMERA_CircleAnglef(
+                std::atan2(gPlayer->attachedMarkupNormal.y, gPlayer->attachedMarkupNormal.x) - CS_HALF_PI);
+        }
     }
-    return wrapped;
+
+    if (useSoftRange != 0) {
+        softRange = camera->followRotationRangeSoftRange;
+    }
+
+    const float halfSpan = (camera->followRotationRangeEnd - camera->followRotationRangeStart) * 0.5f + softRange;
+    const float midAngle = CAMERA_CircleAnglef(
+        (camera->followRotationRangeEnd + camera->followRotationRangeStart) * 0.5f + baseAngle);
+    const float diff = CAMERA_SignedAngleDifference(CAMERA_CircleAnglef(rotZ), midAngle);
+
+    if (diff < 0.0f) {
+        if (-diff > halfSpan) {
+            return CAMERA_CircleAnglef(baseAngle + camera->followRotationRangeStart - softRange);
+        }
+    } else {
+        if (std::fabs(diff) > halfSpan) {
+            return CAMERA_CircleAnglef(softRange + camera->followRotationRangeEnd + baseAngle);
+        }
+    }
+
+    return rotZ;
 }
 
 // 0x0048d580 (PDB: 0x0048f090)
 void CAMERA_CalcPosition(cdc::Vector3* outPos, const cdc::Vector3* focusPos, const cdc::Euler* rot, float dist)
 {
-    float sx = std::sin(rot->x);
-    float cx = std::cos(rot->x);
-    float sy = std::sin(rot->y);
-    float cy = std::cos(rot->y);
-    float sz = std::sin(rot->z);
-    float cz = std::cos(rot->z);
+    cdc::Matrix mat;
+    mat.Identity();
+    mat.RotX(std::sin(rot->x), std::cos(rot->x));
+    mat.RotY(std::sin(rot->y), std::cos(rot->y));
+    mat.RotZ(std::sin(rot->z), std::cos(rot->z));
 
-    // Local offset (0, -dist, 0) rotated by Euler X, Y, Z
-    float vx = 0.0f;
-    float vy = -dist;
-    float vz = 0.0f;
+    const cdc::Vector3 localOffset = cdc::Vector3::Make(0.0f, -dist, 0.0f, 0.0f);
+    const cdc::Vector3 rotated = cdc::Mul3x3(mat, localOffset);
 
-    // Apply RotX
-    float y1 = vy * cx - vz * sx;
-    float z1 = vy * sx + vz * cx;
-    float x1 = vx;
-
-    // Apply RotY
-    float x2 = x1 * cy + z1 * sy;
-    float y2 = y1;
-    float z2 = -x1 * sy + z1 * cy;
-
-    // Apply RotZ
-    float x3 = x2 * cz - y2 * sz;
-    float y3 = x2 * sz + y2 * cz;
-    float z3 = z2;
-
-    outPos->x = focusPos->x + x3;
-    outPos->y = focusPos->y + y3;
-    outPos->z = focusPos->z + z3;
+    outPos->x = focusPos->x + rotated.x;
+    outPos->y = focusPos->y + rotated.y;
+    outPos->z = focusPos->z + rotated.z;
+    outPos->w = focusPos->w + rotated.w;
 }

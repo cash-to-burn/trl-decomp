@@ -160,6 +160,13 @@ set(TRL_HOOK_TIER16_MATH_G2_SPLINE_VM_SRCS
     "${TRL_SRC_DIR}/game/player/playerforcemanager.cpp"
 )
 
+# Tier 17 Player Control, Steering, Legacy Physics & Camera Support
+# (game/physicslegacy.cpp and game/camera/camerasupport.cpp are already linked in Tier 1)
+set(TRL_HOOK_TIER17_PLAYER_CAMERA_PHYS_SRCS
+    "${TRL_SRC_DIR}/game/player/control.cpp"
+    "${TRL_SRC_DIR}/game/player/steering.cpp"
+)
+
 add_library(trl_hook_dll SHARED
     winmm_proxy.cpp
     detour.cpp
@@ -180,6 +187,7 @@ add_library(trl_hook_dll SHARED
     hooks_tier14_fsfx.cpp
     hooks_tier15_gameplay.cpp
     hooks_tier16_math_g2_spline_vm.cpp
+    hooks_tier17_player_camera_phys.cpp
     retail_bindings.cpp
     winmm.def
     ${TRL_HOOK_TIER1_SRCS}
@@ -198,6 +206,7 @@ add_library(trl_hook_dll SHARED
     ${TRL_HOOK_TIER14_FSFX_SRCS}
     ${TRL_HOOK_TIER15_GAMEPLAY_SRCS}
     ${TRL_HOOK_TIER16_MATH_G2_SPLINE_VM_SRCS}
+    ${TRL_HOOK_TIER17_PLAYER_CAMERA_PHYS_SRCS}
 )
 
 set_target_properties(trl_hook_dll PROPERTIES
@@ -244,6 +253,15 @@ target_link_options(trl_hook_dll PRIVATE
     -Wl,--defsym,_playerData=0x01116F90
     -Wl,--defsym,_s_playerInstance=0x010E52BC
     -Wl,--defsym,_s_timeScale=0x010E53D8
+    -Wl,--defsym,_ControlFlag=0x01117078
+    -Wl,--defsym,_ExternalForces=0x01118720
+    -Wl,--defsym,_adjustmentTable=0x011187D0
+    -Wl,--defsym,_adjustmentMaxSpeed=0x011187D4
+    -Wl,--defsym,_targetRot=0x011187E0
+    -Wl,--defsym,_currentRot=0x011187F0
+    -Wl,--defsym,_debugRazielFlags1=0x01075AC8
+    -Wl,--defsym,_gPlayerControl_Enabled=0x00F159F4
+    -Wl,--defsym,_INPUT_instances=0x011015C0
     -Wl,--defsym,_gRndSeed=0x010E591C
     -Wl,--defsym,_globalInfo=0x010C0998
     -Wl,--defsym,_GlobalSave=0x0113F794

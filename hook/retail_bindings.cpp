@@ -12,10 +12,13 @@
 #include "game/Multibody/collision/CollideBoxAndBox.h"
 #include "game/Save/MSSave.h"
 #include "game/Save/SaveInfo.h"
+#include "game/anim/anim.h"
 #include "game/anim/footlockcontroller.h"
 #include "game/camera/cameracollide.h"
 #include "game/collide.h"
+#include "game/g2/emulateg2.h"
 #include "game/gameloop.h"
+#include "game/input/inputsystem.h"
 #include "game/pc/pclocals.h"
 #include "game/player/player.h"
 #include "game/player/playerik.h"
@@ -585,4 +588,82 @@ struct CameraCore;
 int CAMERA_SphereIntersectsViewVolume(cdc::Vector3* sphere, CameraCore* camera)
 {
     return reinterpret_cast<int(__cdecl*)(cdc::Vector3*, CameraCore*)>(0x0048DA60)(sphere, camera);
+}
+
+// ============================================================================
+// Tier 17 Player Control / Steering / CameraSupport retail bindings
+// ============================================================================
+
+// 0x004707F0 (__thiscall / AnimProcessor::CurrentBlendId)
+int AnimProcessor::CurrentBlendId() const
+{
+    return reinterpret_cast<int(__thiscall*)(const AnimProcessor*)>(0x004707F0)(this);
+}
+
+// 0x00470860 (__thiscall / AnimProcessor::GetKeylist)
+AnimFragment* AnimProcessor::GetKeylist()
+{
+    return reinterpret_cast<AnimFragment*(__thiscall*)(AnimProcessor*)>(0x00470860)(this);
+}
+
+// 0x00470C30 (__thiscall / AnimProcessor::EnableController)
+void AnimProcessor::EnableController(int seg, int type)
+{
+    reinterpret_cast<void(__thiscall*)(AnimProcessor*, int, int)>(0x00470C30)(this, seg, type);
+}
+
+// 0x00470DD0 (__thiscall / AnimProcessor::DisableController)
+void AnimProcessor::DisableController(int seg, int type)
+{
+    reinterpret_cast<void(__thiscall*)(AnimProcessor*, int, int)>(0x00470DD0)(this, seg, type);
+}
+
+// 0x00470E10 (__thiscall / AnimProcessor::IsControllerActive)
+bool AnimProcessor::IsControllerActive(int seg, int type)
+{
+    return reinterpret_cast<bool(__thiscall*)(AnimProcessor*, int, int)>(0x00470E10)(this, seg, type);
+}
+
+// 0x00475490 (__thiscall / AnimProcessor::GetKeyframeNumber)
+int AnimProcessor::GetKeyframeNumber()
+{
+    return reinterpret_cast<int(__thiscall*)(AnimProcessor*)>(0x00475490)(this);
+}
+
+// 0x004775F0 (__thiscall / AnimProcessor::InterpDisableController)
+void AnimProcessor::InterpDisableController(int seg, int type, float duration)
+{
+    reinterpret_cast<void(__thiscall*)(AnimProcessor*, int, int, float)>(0x004775F0)(this, seg, type, duration);
+}
+
+// 0x004DEC80 (__cdecl / G2EmulationSetInterpController_Vector)
+void G2EmulationSetInterpController_Vector(
+    Instance* instance, int segment, int type, cdc::Vector3* vec, int Frames, int Data)
+{
+    reinterpret_cast<void(__cdecl*)(Instance*, int, int, cdc::Vector3*, int, int)>(0x004DEC80)(
+        instance, segment, type, vec, Frames, Data);
+}
+
+// 0x004E3C50 (__thiscall / InputSystem::GetAxisValue)
+float InputSystem::GetAxisValue(int axis)
+{
+    return reinterpret_cast<float(__thiscall*)(InputSystem*, int)>(0x004E3C50)(this, axis);
+}
+
+// 0x00564940 (__thiscall / FilteredInput::IsStandardGround)
+bool FilteredInput::IsStandardGround() const
+{
+    return reinterpret_cast<bool(__thiscall*)(const FilteredInput*)>(0x00564940)(this);
+}
+
+// 0x005796B0 (__thiscall / FilteredInput::SetFacing)
+void FilteredInput::SetFacing(float angle, bool force)
+{
+    reinterpret_cast<void(__thiscall*)(FilteredInput*, float, bool)>(0x005796B0)(this, angle, force);
+}
+
+// 0x0058A120 (__thiscall / FilteredInput::Update)
+void FilteredInput::Update(float analogX, float analogY)
+{
+    reinterpret_cast<void(__thiscall*)(FilteredInput*, float, float)>(0x0058A120)(this, analogX, analogY);
 }
